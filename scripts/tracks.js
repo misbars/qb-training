@@ -291,16 +291,32 @@ function trCardView(x, canAck) {
 /* الإدارة تنتقل بين المسارات، وتستورد تعريف مسار كاملًا دفعة واحدة:
    تأليف 35 محورًا يدويًا في نموذج غير عملي، والاستيراد يجعلها دقيقتين */
 function trAdmBar() {
-  const all = trAll();
-  return `<div class="card pad" style="margin-bottom:16px">
+  const all = trAll(), have = TR_GUIDES.filter(id => (DB.tracks || []).some(t => t.id === id)).length;
+  /* شاشة مدير التدريب لا تعرض JSON. أول ما رآه فيها «استيراد/تصدير
+     تعريف المسار» فظنّهما طريقه، فانتهى إلى مربّع فارغ ثم محرّر نصوص
+     فيه JSON خام. فصار الظاهر زرًّا واحدًا، وأدوات الملفات مطويّة */
+  const banner = have === 0
+    ? `<div class="card pad" style="margin-bottom:16px">
+       <h3 style="margin:0 0 6px">المسارات ما حُمّلت بعد</h3>
+       <p class="small muted" style="margin:0 0 12px">ستة مسارات — مسار لكل مسمّى في الإدارتين، و<span class="num">81</span> محورًا مأخوذة من أدلة الجمعية بدوراتها وروابطها. تُحمَّل بضغطة واحدة.</p>
+       <button class="btn" data-act="tr-seed">تحميل مسارات الأدلة</button></div>`
+    : have < TR_GUIDES.length
+      ? `<div class="note" style="margin-bottom:16px">${ico('alert')} حُمّل <b class="num">${have}</b> من <b class="num">${TR_GUIDES.length}</b> مسارات الأدلة. <button class="linkbtn" data-act="tr-seed">أكمل التحميل</button></div>`
+      : '';
+  return `${banner}<div class="card pad" style="margin-bottom:16px">
    <div class="row wrap" style="gap:8px;align-items:center">
     <b style="color:var(--navy)">المسار:</b>
     ${all.map(t => `<button class="btn ${t.id === TRACK.id ? '' : 'ghost'} sm" data-act="tr-pick" data-t="${esc(t.id)}">${esc(t.title)} <span class="small muted">${t.axes.length}</span></button>`).join('')}
-    <span style="flex:1"></span>
-    <button class="btn sec sm" data-act="tr-exp">تصدير تعريف المسار</button>
-    <button class="btn sec sm" data-act="tr-imp">استيراد مسار</button>
-    <button class="btn ${all.length > 1 ? 'sec' : ''} sm" data-act="tr-seed">تحميل مسارات الأدلة</button>
-   </div></div>`;
+   </div>
+   <details class="tr-adv" style="margin-top:12px">
+    <summary class="small muted" style="cursor:pointer">أدوات متقدّمة</summary>
+    <div class="row wrap" style="gap:8px;margin:10px 0 4px">
+     ${have ? `<button class="btn sec sm" data-act="tr-seed">إعادة تحميل مسارات الأدلة</button>` : ''}
+     <button class="btn sec sm" data-act="tr-imp">استيراد مسار من عندك</button>
+     <button class="btn sec sm" data-act="tr-exp">تصدير تعريف المسار</button>
+    </div>
+    <div class="small muted">لمسارٍ تكتبه بنفسك أو تحتفظ بنسخة منه. ومسارات الأدلة لا تحتاجها.</div>
+   </details></div>`;
 }
 function trImpModal() {
   mask(`${mHead('استيراد مسار تدريبي', 'ألصق تعريف المسار (JSON). يُنشئ مسارًا جديدًا أو يحدّث القائم بالمعرّف نفسه.')}<div class="m-b">
@@ -431,7 +447,9 @@ Object.assign(ACT, {
   'tr-imp'() { if (!needRole('trainmgr')) return; trImpModal() },
   'tr-imp-go'() {
     if (!needRole('trainmgr')) return;
-    let o; try { o = JSON.parse(fieldVal('tr_json')) } catch (e) { toast('JSON غير صالح', String(e.message || e).slice(0, 90)); return }
+    const raw = (fieldVal('tr_json') || '').trim();
+    if (!raw) { toast('المربّع فارغ', 'الصق تعريف المسار أولًا'); return }
+    let o; try { o = JSON.parse(raw) } catch (e) { toast('التعريف غير صالح', 'تأكّد أنك نسخت محتوى الملف كاملًا'); return }
     const r = trUpsert(o);
     if (!r.ok) { toast(r.msg); return }
     commit('tracks'); S.track = r.rec.id; closeLayer();
