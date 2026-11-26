@@ -299,6 +299,7 @@ function trAdmBar() {
     <span style="flex:1"></span>
     <button class="btn sec sm" data-act="tr-exp">تصدير تعريف المسار</button>
     <button class="btn sec sm" data-act="tr-imp">استيراد مسار</button>
+    <button class="btn ${all.length > 1 ? 'sec' : ''} sm" data-act="tr-seed">تحميل مسارات الأدلة</button>
    </div></div>`;
 }
 function trImpModal() {
@@ -326,6 +327,30 @@ function vTrackAdm() {
    ${(conf.extra || []).length ? `<div class="row wrap" style="gap:6px">${conf.extra.map(id => `<span class="tag">${esc((U(id) || {}).name || id)} <button class="linkbtn" data-act="tr-rm" data-u="${id}" aria-label="إزالة">✕</button></span>`).join('')}</div>` : ''}</div>`;
 }
 VIEWS.trackadm = vTrackAdm;
+
+/* ---------- التحقق من تعريف المسار وإنشاؤه ---------- */
+const TR_GUIDES = ['edu_mgr', 'edu_head', 'edu_staff', 'comm_mgr', 'comm_head', 'comm_staff'];
+function trUpsert(o) {
+  const no = m => ({ ok: false, msg: m });
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return no('المتوقع كائن واحد');
+  if (!/^[A-Za-z0-9_-]{2,40}$/.test(o.id || '')) return no('معرّف غير صالح — حروف لاتينية وأرقام و_ و- فقط');
+  if ((o.title || '').trim().length < 3) return no('العنوان مطلوب');
+  if (!Array.isArray(o.axes) || !o.axes.length) return no('المسار بلا محاور');
+  if (o.axes.length > 60) return no('عدد المحاور يتجاوز 60');
+  const bad = o.axes.findIndex(a => !a || typeof a !== 'object' || !a.n || !(a.t || '').trim());
+  if (bad >= 0) return no(`المحور رقم ${bad + 1} ناقص — كل محور يحتاج n وt`);
+  if (new Set(o.axes.map(a => +a.n)).size !== o.axes.length) return no('أرقام المحاور مكرّرة');
+  const keep = DB.tracks.find(x => x.id === o.id);
+  const rec = Object.assign(keep || { id: o.id, extra: [], off: [] }, {
+    title: String(o.title).trim(), cat: o.cat || 'lead', audience: o.audience || '', intro: o.intro || '',
+    roles: Array.isArray(o.roles) ? o.roles.filter(r => ROLES[r]) : [], start: o.start || { q: '', f: [] },
+    axes: o.axes, active: true
+  });
+  if (o.bonus) rec.bonus = o.bonus; else delete rec.bonus;
+  if (!keep) DB.tracks.push(rec);
+  audit(keep ? 'track.update' : 'track.create', 'track', rec.id, `${rec.title} — ${rec.axes.length} محورًا`);
+  return { ok: true, rec, isNew: !keep };
+}
 
 /* ---------- الإجراءات ---------- */
 Object.assign(ACT, {
@@ -407,24 +432,34 @@ Object.assign(ACT, {
   'tr-imp-go'() {
     if (!needRole('trainmgr')) return;
     let o; try { o = JSON.parse(fieldVal('tr_json')) } catch (e) { toast('JSON غير صالح', String(e.message || e).slice(0, 90)); return }
-    if (!o || typeof o !== 'object' || Array.isArray(o)) { toast('المتوقع كائن واحد'); return }
-    if (!/^[A-Za-z0-9_-]{2,40}$/.test(o.id || '')) { toast('معرّف غير صالح', 'حروف لاتينية وأرقام و_ و- فقط'); return }
-    if ((o.title || '').trim().length < 3) { toast('العنوان مطلوب'); return }
-    if (!Array.isArray(o.axes) || !o.axes.length) { toast('المسار بلا محاور'); return }
-    if (o.axes.length > 60) { toast('عدد المحاور يتجاوز 60'); return }
-    const bad = o.axes.findIndex(a => !a || typeof a !== 'object' || !a.n || !(a.t || '').trim());
-    if (bad >= 0) { toast(`المحور رقم ${bad + 1} ناقص`, 'كل محور يحتاج n وt'); return }
-    if (new Set(o.axes.map(a => +a.n)).size !== o.axes.length) { toast('أرقام المحاور مكرّرة'); return }
-    const keep = DB.tracks.find(x => x.id === o.id);
-    const rec = Object.assign(keep || { id: o.id, extra: [], off: [] }, {
-      title: String(o.title).trim(), cat: o.cat || 'lead', audience: o.audience || '', intro: o.intro || '',
-      roles: Array.isArray(o.roles) ? o.roles.filter(r => ROLES[r]) : [], start: o.start || { q: '', f: [] },
-      axes: o.axes, active: true
-    });
-    if (o.bonus) rec.bonus = o.bonus; else delete rec.bonus;
-    if (!keep) DB.tracks.push(rec);
-    commit('tracks'); audit(keep ? 'track.update' : 'track.create', 'track', rec.id, `${rec.title} — ${rec.axes.length} محورًا`);
-    S.track = rec.id; closeLayer(); toast(keep ? `حُدّث «${rec.title}»` : `أُنشئ «${rec.title}»`, `${rec.axes.length} محورًا`); draw();
+    const r = trUpsert(o);
+    if (!r.ok) { toast(r.msg); return }
+    commit('tracks'); S.track = r.rec.id; closeLayer();
+    toast(r.isNew ? `أُنشئ «${r.rec.title}»` : `حُدّث «${r.rec.title}»`, `${r.rec.axes.length} محورًا`); draw();
+  },
+  /* ستّ لصقات من ملفات JSON كانت عملًا شاقًّا على من لا يعرف JSON، وأوّل
+     ما يُطلب من مدير التدريب أن يفعله. فصارت ضغطة: الملفات تُستضاف مع
+     المنصة، والزرّ يجلبها ويمرّرها على التحقق نفسه */
+  'tr-seed'() {
+    if (!needRole('trainmgr')) return;
+    confirmBox('تحميل مسارات الأدلة', 'تُحمَّل ستة مسارات مستخرجة من أدلة الجمعية — مسار لكل مسمّى في الإدارتين. ولا يمسّ التحميل تقدّم المشاركين ولا قوائم المضافين، وتكراره يُحدّث التعريفات فقط.', 'tr-seed-go');
+  },
+  async 'tr-seed-go'() {
+    if (!needRole('trainmgr')) return;
+    closeLayer(); toast('جارٍ التحميل…');
+    const done = [], fail = [];
+    for (const id of TR_GUIDES) {
+      try {
+        const res = await fetch(`/tracks/${id}.json`, { cache: 'no-store' });
+        if (!res.ok) throw new Error('تعذّر الجلب (' + res.status + ')');
+        const r = trUpsert(await res.json());
+        r.ok ? done.push(r.rec) : fail.push(`${id}: ${r.msg}`);
+      } catch (e) { fail.push(`${id}: ${String(e.message || e).slice(0, 40)}`) }
+    }
+    if (done.length) { commit('tracks'); S.track = done[0].id }
+    draw();
+    toast(fail.length ? `حُمّل ${num(done.length)} من ${num(TR_GUIDES.length)}` : 'حُمّلت المسارات الستة',
+      fail.length ? fail.join(' · ') : `${num(done.reduce((t, x) => t + x.axes.length, 0))} محورًا جاهزة`);
   },
   'tr-rm'(t) { const c = DB.tracks.find(x => x.id === TRACK.id); if (!c) return; c.extra = (c.extra || []).filter(x => x !== t.dataset.u); commit('tracks'); draw() },
 });
