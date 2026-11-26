@@ -90,15 +90,19 @@ const TR_SEED = {
 };
 /* المسار صار سجلًّا في قاعدة البيانات لا ثابتًا في الشفرة. وTRACK يُقرأ حيًّا
    من المسار المختار، فبقيت الثلاثون إشارة إليه في هذا الملف كما هي. */
+/* المضمّنة: مسار القيادات ومسارات الأدلة الستة. موجودة بلا استيراد،
+   وسجلّ قاعدة البيانات يعلو عليها حين يُعدَّل أو يُضاف إليه مشاركون */
+const TR_BUILT = Object.assign({ [TR_SEED.id]: TR_SEED },
+  typeof TR_GUIDE_DEFS === 'object' && TR_GUIDE_DEFS ? TR_GUIDE_DEFS : {});
 function trackById(id) {
   const d = (DB.tracks || []).find(x => x.id === id);
-  const base = id === TR_SEED.id ? TR_SEED : null;
+  const base = TR_BUILT[id] || null;
   if (!d) return base;
   const axes = (d.axes && d.axes.length) ? d.axes : ((base || {}).axes || []);
   return Object.assign({}, base || {}, d, { axes });
 }
 function trAll() {
-  const ids = new Set((DB.tracks || []).map(t => t.id)); ids.add(TR_SEED.id);
+  const ids = new Set((DB.tracks || []).map(t => t.id)); Object.keys(TR_BUILT).forEach(k => ids.add(k));
   return [...ids].map(trackById).filter(t => t && t.axes && t.axes.length && t.active !== false);
 }
 function trEligible(u, t) {
@@ -291,19 +295,10 @@ function trCardView(x, canAck) {
 /* الإدارة تنتقل بين المسارات، وتستورد تعريف مسار كاملًا دفعة واحدة:
    تأليف 35 محورًا يدويًا في نموذج غير عملي، والاستيراد يجعلها دقيقتين */
 function trAdmBar() {
-  const all = trAll(), have = TR_GUIDES.filter(id => (DB.tracks || []).some(t => t.id === id)).length;
-  /* شاشة مدير التدريب لا تعرض JSON. أول ما رآه فيها «استيراد/تصدير
-     تعريف المسار» فظنّهما طريقه، فانتهى إلى مربّع فارغ ثم محرّر نصوص
-     فيه JSON خام. فصار الظاهر زرًّا واحدًا، وأدوات الملفات مطويّة */
-  const banner = have === 0
-    ? `<div class="card pad" style="margin-bottom:16px">
-       <h3 style="margin:0 0 6px">المسارات ما حُمّلت بعد</h3>
-       <p class="small muted" style="margin:0 0 12px">ستة مسارات — مسار لكل مسمّى في الإدارتين، و<span class="num">81</span> محورًا مأخوذة من أدلة الجمعية بدوراتها وروابطها. تُحمَّل بضغطة واحدة.</p>
-       <button class="btn" data-act="tr-seed">تحميل مسارات الأدلة</button></div>`
-    : have < TR_GUIDES.length
-      ? `<div class="note" style="margin-bottom:16px">${ico('alert')} حُمّل <b class="num">${have}</b> من <b class="num">${TR_GUIDES.length}</b> مسارات الأدلة. <button class="linkbtn" data-act="tr-seed">أكمل التحميل</button></div>`
-      : '';
-  return `${banner}<div class="card pad" style="margin-bottom:16px">
+  const all = trAll();
+  /* لا زرّ تحميل ولا استيراد في الواجهة: مسارات الأدلة مضمّنة فتوجد.
+     وأدوات الملفات مطويّة لمن يكتب مسارًا من عنده */
+  return `<div class="card pad" style="margin-bottom:16px">
    <div class="row wrap" style="gap:8px;align-items:center">
     <b style="color:var(--navy)">المسار:</b>
     ${all.map(t => `<button class="btn ${t.id === TRACK.id ? '' : 'ghost'} sm" data-act="tr-pick" data-t="${esc(t.id)}">${esc(t.title)} <span class="small muted">${t.axes.length}</span></button>`).join('')}
@@ -311,11 +306,10 @@ function trAdmBar() {
    <details class="tr-adv" style="margin-top:12px">
     <summary class="small muted" style="cursor:pointer">أدوات متقدّمة</summary>
     <div class="row wrap" style="gap:8px;margin:10px 0 4px">
-     ${have ? `<button class="btn sec sm" data-act="tr-seed">إعادة تحميل مسارات الأدلة</button>` : ''}
      <button class="btn sec sm" data-act="tr-imp">استيراد مسار من عندك</button>
      <button class="btn sec sm" data-act="tr-exp">تصدير تعريف المسار</button>
     </div>
-    <div class="small muted">لمسارٍ تكتبه بنفسك أو تحتفظ بنسخة منه. ومسارات الأدلة لا تحتاجها.</div>
+    <div class="small muted">لمسارٍ تكتبه بنفسك أو تحتفظ بنسخة منه. ومسارات الأدلة موجودة أصلًا ولا تحتاجها.</div>
    </details></div>`;
 }
 function trImpModal() {
@@ -345,7 +339,6 @@ function vTrackAdm() {
 VIEWS.trackadm = vTrackAdm;
 
 /* ---------- التحقق من تعريف المسار وإنشاؤه ---------- */
-const TR_GUIDES = ['edu_mgr', 'edu_head', 'edu_staff', 'comm_mgr', 'comm_head', 'comm_staff'];
 function trUpsert(o) {
   const no = m => ({ ok: false, msg: m });
   if (!o || typeof o !== 'object' || Array.isArray(o)) return no('المتوقع كائن واحد');
@@ -454,30 +447,6 @@ Object.assign(ACT, {
     if (!r.ok) { toast(r.msg); return }
     commit('tracks'); S.track = r.rec.id; closeLayer();
     toast(r.isNew ? `أُنشئ «${r.rec.title}»` : `حُدّث «${r.rec.title}»`, `${r.rec.axes.length} محورًا`); draw();
-  },
-  /* ستّ لصقات من ملفات JSON كانت عملًا شاقًّا على من لا يعرف JSON، وأوّل
-     ما يُطلب من مدير التدريب أن يفعله. فصارت ضغطة: الملفات تُستضاف مع
-     المنصة، والزرّ يجلبها ويمرّرها على التحقق نفسه */
-  'tr-seed'() {
-    if (!needRole('trainmgr')) return;
-    confirmBox('تحميل مسارات الأدلة', 'تُحمَّل ستة مسارات مستخرجة من أدلة الجمعية — مسار لكل مسمّى في الإدارتين. ولا يمسّ التحميل تقدّم المشاركين ولا قوائم المضافين، وتكراره يُحدّث التعريفات فقط.', 'tr-seed-go');
-  },
-  async 'tr-seed-go'() {
-    if (!needRole('trainmgr')) return;
-    closeLayer(); toast('جارٍ التحميل…');
-    const done = [], fail = [];
-    for (const id of TR_GUIDES) {
-      try {
-        const res = await fetch(`/tracks/${id}.json`, { cache: 'no-store' });
-        if (!res.ok) throw new Error('تعذّر الجلب (' + res.status + ')');
-        const r = trUpsert(await res.json());
-        r.ok ? done.push(r.rec) : fail.push(`${id}: ${r.msg}`);
-      } catch (e) { fail.push(`${id}: ${String(e.message || e).slice(0, 40)}`) }
-    }
-    if (done.length) { commit('tracks'); S.track = done[0].id }
-    draw();
-    toast(fail.length ? `حُمّل ${num(done.length)} من ${num(TR_GUIDES.length)}` : 'حُمّلت المسارات الستة',
-      fail.length ? fail.join(' · ') : `${num(done.reduce((t, x) => t + x.axes.length, 0))} محورًا جاهزة`);
   },
   'tr-rm'(t) { const c = DB.tracks.find(x => x.id === TRACK.id); if (!c) return; c.extra = (c.extra || []).filter(x => x !== t.dataset.u); commit('tracks'); draw() },
 });
