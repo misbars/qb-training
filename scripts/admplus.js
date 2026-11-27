@@ -22,7 +22,7 @@ VIEWS['adm-users'] = function () {
   const L = admUserList(), all = DB.users, nOn = all.filter(u => u.active !== false).length;
   const n = (x, one, two, few) => x === 1 ? one : x === 2 ? two : `${num(x)} ${few}`;
   const row = u => `<tr><td><b>${esc(u.name)}</b> ${demoTag(u)}<div class="small muted">${esc(u.title || '')}</div></td>
-    <td class="num small">${esc(u.email)}</td>
+    <td class="num small">${esc(u.email)}<div class="small muted" style="font-size:11px">${u.phone ? esc(u.phone) : 'بلا جوال'}</div></td>
     <td class="small">${u.roles.map(r => ROLES[r]).join('، ')}${u.commApprover === true ? '<div><span class="tag">معتمد اتصال مؤسسي</span></div>' : ''}</td>
     <td class="small">${esc(deptName(u.deptId))}</td>
     <td class="small">${esc((U(u.managerId) || {}).name || '—')}</td>
@@ -268,7 +268,7 @@ VIEWS['adm-audit'] = function () {
   const L = audFiltered(), f = S.af2;
   const who = [...new Map(DB.audit.map(a => [a.by, a.byName])).entries()].filter(([k, v]) => k && v);
   return `${pg('سجل التدقيق', `يسجّل العمليات المؤثرة: من فعل ماذا ومتى. السجل محدود بآخر ${N(3000)} عملية.`,
-    `<button class="btn ghost sm" data-act="exp-audit" data-fmt="xlsx">Excel</button><button class="btn ghost sm" data-act="exp-audit" data-fmt="csv">CSV</button>`)}
+    `<button class="btn ghost sm" data-act="exp-audit" data-fmt="xlsx">Excel</button>`)}
   <div class="adm-bar">
     <div class="adm-search"><input class="inp" id="aq" value="${esc(S.af.q)}" placeholder="بحث في الإجراء أو المستخدم أو التفاصيل" aria-label="بحث"></div>
     <select class="inp" data-act="af2-set" data-k="cat" aria-label="نوع العملية">${options(AUD_CATS.map(c => [c[0], c[1]]), f.cat, 'كل أنواع العمليات')}</select>

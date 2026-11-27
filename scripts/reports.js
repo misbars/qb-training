@@ -116,7 +116,7 @@ function vReportBuilder(){
       <span style="flex:1"></span>
       <button class="btn sm" data-act="rb-export" data-fmt="xlsx">${ico('file')} Excel</button>
       <button class="btn ghost sm" data-act="rb-export" data-fmt="pdf">PDF</button>
-      <button class="btn ghost sm" data-act="rb-export" data-fmt="csv">CSV</button>
+      
     </div>
   </div>
   <div id="rbrep" style="display:grid;grid-template-columns:minmax(0,1fr);gap:16px;background:var(--sand-2)">

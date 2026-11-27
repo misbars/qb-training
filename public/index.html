@@ -2324,7 +2324,7 @@ function libDash(){
     ${rows.length?`<div class="kv"><dt>متوسط نسبة الإتمام</dt><dd><b class="num">${num(avg(rows.map(r=>r.pct)),1)}%</b></dd><dt>متوسط درجة الاختبار</dt><dd>${scores.length?`<b class="num">${num(avg(scores),1)}%</b> <span class="small muted">(أفضل محاولة لكل متعلّم، ن=${scores.length})</span>`:'<span class="muted">لا اختبارات بعد</span>'}</dd><dt>الأكثر تشغيلًا</dt><dd>${most?esc(most.l.title)+' <span class="small muted">('+most.plays+' تشغيلًا)</span>':'—'}</dd><dt>الأقل إتمامًا</dt><dd>${least&&least.rate!=null?esc(least.l.title)+' <span class="small muted">('+num(least.rate,0)+'%)</span>':'—'}</dd></div>`:'<div class="empty">لا بيانات مطابقة للمرشّحات</div>'}</section>
    <section class="card pad"><h3>التوزيع حسب الإدارة</h3><div class="h-sub" style="margin-bottom:10px">عدد المستفيدين</div>${Object.keys(byDept).length?Object.entries(byDept).map(([d,s])=>`<div class="hb" style="grid-template-columns:150px 1fr 36px"><span class="t">${esc(d)}</span><div class="bar navy"><i style="width:${s.size/dmax*100}%"></i></div><b class="num">${s.size}</b></div>`).join(''):'<div class="muted">لا بيانات</div>'}</section>
   </div>
-  <section class="card"><div class="row between center pad" style="padding-bottom:0"><h3>سجل المتعلّمين</h3><div class="row" style="gap:8px"><button class="btn ghost sm" data-act="exp-lib" data-fmt="xlsx">Excel</button><button class="btn ghost sm" data-act="exp-lib" data-fmt="csv">CSV</button></div></div><div class="tbl-wrap"><table class="sm-t"><thead><tr><th>الموظف</th><th>الدورة</th><th>الإتمام</th><th>تشغيل</th><th>ساعات فعلية</th><th>الاختبار</th><th>الحالة</th><th>آخر مشاهدة</th><th></th></tr></thead><tbody>${rows.length?rows.map(r=>`<tr><td>${esc(r.u.name)} ${demoTag(r.u)}</td><td>${esc(r.l.title)}</td><td style="min-width:110px"><div class="pbar"><i style="width:${r.pct}%"></i></div><span class="small num">${r.pct}%</span></td><td class="num">${r.plays}</td><td class="num">${num(r.secs/3600,2)}</td><td>${r.best!=null?`<span style="white-space:nowrap"><b class="num">${r.best}%</b> <span class="small muted">(${r.att} ${r.att===1?'محاولة':r.att===2?'محاولتان':'محاولات'})</span></span>`:'—'}</td><td>${r.passed?'<span class="tag ok">ناجح</span>':'<span class="tag warn">غير مكتمل</span>'}${r.attested?' <span class="tag mini" title="إقرار ذاتي غير مُتحقَّق">إقرار</span>':''}</td><td class="small">${r.last?esc(fmt(r.last)):'—'}</td><td style="text-align:end"><button class="btn ghost sm" data-act="watch-detail" data-u="${r.u.id}" data-l="${r.l.id}">التفاصيل</button></td></tr>`).join(''):'<tr><td colspan="9" class="muted" style="text-align:center;padding:24px">لا بيانات</td></tr>'}</tbody></table></div></section>
+  <section class="card"><div class="row between center pad" style="padding-bottom:0"><h3>سجل المتعلّمين</h3><div class="row" style="gap:8px"><button class="btn ghost sm" data-act="exp-lib" data-fmt="xlsx">Excel</button></div></div><div class="tbl-wrap"><table class="sm-t"><thead><tr><th>الموظف</th><th>الدورة</th><th>الإتمام</th><th>تشغيل</th><th>ساعات فعلية</th><th>الاختبار</th><th>الحالة</th><th>آخر مشاهدة</th><th></th></tr></thead><tbody>${rows.length?rows.map(r=>`<tr><td>${esc(r.u.name)} ${demoTag(r.u)}</td><td>${esc(r.l.title)}</td><td style="min-width:110px"><div class="pbar"><i style="width:${r.pct}%"></i></div><span class="small num">${r.pct}%</span></td><td class="num">${r.plays}</td><td class="num">${num(r.secs/3600,2)}</td><td>${r.best!=null?`<span style="white-space:nowrap"><b class="num">${r.best}%</b> <span class="small muted">(${r.att} ${r.att===1?'محاولة':r.att===2?'محاولتان':'محاولات'})</span></span>`:'—'}</td><td>${r.passed?'<span class="tag ok">ناجح</span>':'<span class="tag warn">غير مكتمل</span>'}${r.attested?' <span class="tag mini" title="إقرار ذاتي غير مُتحقَّق">إقرار</span>':''}</td><td class="small">${r.last?esc(fmt(r.last)):'—'}</td><td style="text-align:end"><button class="btn ghost sm" data-act="watch-detail" data-u="${r.u.id}" data-l="${r.l.id}">التفاصيل</button></td></tr>`).join(''):'<tr><td colspan="9" class="muted" style="text-align:center;padding:24px">لا بيانات</td></tr>'}</tbody></table></div></section>
   <p class="ins" style="margin-top:10px">«ساعات التعلّم الإلكتروني» تُحسب من الثواني المُشغَّلة تشغيلًا متصلًا، وليست الساعات المعتمدة في الشهادة.</p>`;
 }
 function libCourses(){
@@ -3140,11 +3140,14 @@ function submitReadQuiz(userId,r,secId,answers){
 }
 
 /* ---------- التعليقات والتغذية الراجعة ---------- */
-const CM_KIND={comment:'تعليق',note:'ملاحظة',question:'استفسار'};
+const CM_KIND={comment:'تعليق',note:'ملاحظة',question:'استفسار',idea:'فكرة'};
 function cmTarget(c){
   if(c.targetType==='lib'){const l=libById(c.targetId);return l?{title:l.title,trainerId:l.trainerId,label:'دورة مسجلة'}:null}
   if(c.targetType==='reading'){const r=readById(c.targetId);return r?{title:r.title,trainerId:r.trainerId,label:'مادة مقروءة'}:null}
   if(c.targetType==='course'){const x=courseById(c.targetId);return x?{title:x.title,trainerId:x.trainerId,label:'دورة'}:null}
+  /* الأفكار لا تتعلّق بدورة، فلها هدفٌ عام. وهي كبقية التعليقات: الموظف
+     يرى ما كتبه هو، وإدارة التدريب ترى الكل — فلا تصير ساحة مفتوحة */
+  if(c.targetType==='general')return {title:'الأفكار والرؤى',trainerId:null,label:'عام'};
   return null;
 }
 function addComment(userId,type,targetId,text,anon,kind){
@@ -3158,7 +3161,7 @@ function addComment(userId,type,targetId,text,anon,kind){
   const c={id:uid('cm'),targetType:type,targetId,userId,anon:!!anon,kind,text,status:'new',at:nowISO(),replies:[],statusLog:[{at:nowISO(),by:userId,status:'new'}],demo:false};
   DB.comments.push(c);commit('comments');audit('comment.add','comment',c.id,`${t.title} (${anon?'دون اسم':'باسم ظاهر'})`);
   const who=anon?'موظف (دون إظهار الاسم)':u.name;
-  trainerUserOf(t.trainerId).forEach(tu=>notify(tu.id,`${CM_KIND[kind]} جديد على: ${t.title}`,`${CM_KIND[kind]} جديد`,`<p>من: ${esc(who)}</p><p>${esc(text)}</p>`,'فتح التعليقات','tdash'));
+  (t.trainerId?trainerUserOf(t.trainerId):[]).forEach(tu=>notify(tu.id,`${CM_KIND[kind]} جديد على: ${t.title}`,`${CM_KIND[kind]} جديد`,`<p>من: ${esc(who)}</p><p>${esc(text)}</p>`,'فتح التعليقات','tdash'));
   tmUsers().forEach(m=>notify(m.id,`${CM_KIND[kind]} جديد على: ${t.title}`,`${CM_KIND[kind]} جديد`,`<p>من: ${esc(u.name)}${anon?' (اختار إخفاء اسمه عن بقية المستخدمين)':''}</p><p>${esc(text)}</p>`,'متابعة','requests'));
   return {ok:true,comment:c};
 }
@@ -3806,7 +3809,7 @@ function vTrainerDash(){
       ...sc.courses.map(c=>{const en=DB.enrolls.filter(e=>e.courseId===c.id&&ACTIVE_ENR.includes(e.status));const ps=DB.tests.filter(x=>x.refId===c.id&&x.kind==='post'&&inc(x));const sv=DB.surveys.filter(s=>s.refId===c.id&&inc(s));return ['دورة حضورية',c.title,en.length,en.length?Math.round(DB.completions.filter(x=>x.refId===c.id).length/en.length*100)+'%':'—',ps.length?Math.round(avg(ps.map(x=>x.score)))+'%':'—',sv.length?num(avg(sv.map(surveyPct))/20,1)+' / 5':'—']}),
       ...sc.reads.map(r=>{const ps=DB.readprog.filter(p=>p.readingId===r.id&&inc(p));return ['مادة مقروءة',r.title,ps.length,ps.length?Math.round(ps.filter(p=>p.done).length/ps.length*100)+'%':'—','—','—']})];
     body=`<div id="trrep" class="card tbl-wrap"><div class="pad" style="padding-bottom:6px"><h3>تقرير أداء برامجي</h3><div class="h-sub">الأرقام من بيانات المنصة. تظهر «—» عند غياب بيانات كافية.</div></div><table class="sm-t"><thead><tr><th>النوع</th><th>البرنامج</th><th>المسجلون</th><th>نسبة الإكمال</th><th>متوسط نتائج الاختبارات</th><th>الرضا</th></tr></thead><tbody>${rows.map(r=>`<tr>${r.map((x,i)=>`<td class="${i>=2?'num':''}">${esc(String(x))}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="6" class="muted">لا برامج مسندة</td></tr>'}</tbody></table></div>
-    <div class="row" style="gap:8px;margin-top:12px"><button class="btn sec sm" data-act="tr-export" data-fmt="xlsx">${ico('download')}Excel</button><button class="btn sec sm" data-act="tr-export" data-fmt="csv">CSV</button></div>`;
+    <div class="row" style="gap:8px;margin-top:12px"><button class="btn sec sm" data-act="tr-export" data-fmt="xlsx">${ico('download')}Excel</button></div>`;
   }
   return `${pg('لوحة المدرب',`${esc(tr.name)} — برامجك ومتدربوك وتعليقاتهم`)}${tabsHtml('tdash',tabs)}${body}`;
 }
@@ -3847,7 +3850,7 @@ function vActivities(){
   const val={emp:r=>(U(r.userId)||{}).name||'',dept:r=>deptName(r.deptId),type:r=>ACT_TYPES[r.type],title:r=>r.title,status:r=>ST_AR[r.status]||'',date:r=>r.date||'',hours:r=>r.hours||0,dur:r=>r.durMin||0}[f.sort]||(r=>r.date||'');
   rows.sort((a,b)=>{const x=val(a),y=val(b);const c=typeof x==='number'?x-y:String(x).localeCompare(String(y),'ar');return f.desc?-c:c});
   const th=(k2,l)=>`<th><button class="btn ghost sm" style="padding:2px 6px" data-act="af-sort" data-k="${k2}">${l}${f.sort===k2?(f.desc?' ▼':' ▲'):''}</button></th>`;
-  return `${pg('الأنشطة والتطوير المهني','صورة شاملة لكل أنشطة التدريب والتطوير. تُحتسب الأنشطة المكتملة أو المعتمدة فقط، والساعات التدريبية منفصلة عن مدد التطوير المهني.',`<button class="btn sec" data-act="act-export" data-fmt="xlsx">${ico('download')}Excel</button><button class="btn sec" data-act="act-export" data-fmt="csv">CSV</button><button class="btn sec" data-act="act-export" data-fmt="pdf">PDF</button>`)}
+  return `${pg('الأنشطة والتطوير المهني','صورة شاملة لكل أنشطة التدريب والتطوير. تُحتسب الأنشطة المكتملة أو المعتمدة فقط، والساعات التدريبية منفصلة عن مدد التطوير المهني.',`<button class="btn sec" data-act="act-export" data-fmt="xlsx">${ico('download')}Excel</button><button class="btn sec" data-act="act-export" data-fmt="pdf">PDF</button>`)}
   <div class="card pad" style="margin-bottom:16px"><div class="grid g4" style="gap:10px">
    ${sel('emp','الموظف',allEmployees().map(u=>[u.id,u.name]))}${sel('dir','الإدارة',dirList().map(d=>[d.id,d.name]))}${sel('sec','القسم / الوحدة',secList(f.dir).map(d=>[d.id,d.name]))}${sel('type','نوع النشاط',Object.entries(ACT_TYPES))}
    ${dt('from','من تاريخ')}${dt('to','إلى تاريخ')}${sel('status','الحالة',[['counted','معتمد / مكتمل'],['completed','مكتمل'],['approved','معتمد'],['inprogress','قيد التنفيذ'],['registered','مسجّل'],['pending','بانتظار الاعتماد'],['submitted','بانتظار اعتماد الرئيس'],['returned','أُعيد للتعديل'],['rejected','مرفوض']])}
@@ -4498,7 +4501,7 @@ function deptReport(){
 }
 function repDept(){
   const f=S.rp,rows=deptReport();const tot=sum(rows.map(r=>r.hours));
-  return `<div class="card pad" style="margin-bottom:16px"><div class="sel-bar">${scopeSel()}<label class="small muted">من <input class="inp" type="date" data-rp="from" value="${f.from}" style="width:auto"></label><label class="small muted">إلى <input class="inp" type="date" data-rp="to" value="${f.to}" style="width:auto"></label><span style="flex:1"></span><button class="btn ghost sm" data-act="exp-dept" data-fmt="xlsx">Excel</button><button class="btn ghost sm" data-act="exp-dept" data-fmt="csv">CSV</button><button class="btn ghost sm" data-act="exp-pdf" data-sel="#deptrep" data-name="تقرير إنجاز الإدارة.pdf">PDF</button></div></div>
+  return `<div class="card pad" style="margin-bottom:16px"><div class="sel-bar">${scopeSel()}<label class="small muted">من <input class="inp" type="date" data-rp="from" value="${f.from}" style="width:auto"></label><label class="small muted">إلى <input class="inp" type="date" data-rp="to" value="${f.to}" style="width:auto"></label><span style="flex:1"></span><button class="btn ghost sm" data-act="exp-dept" data-fmt="xlsx">Excel</button><button class="btn ghost sm" data-act="exp-pdf" data-sel="#deptrep" data-name="تقرير إنجاز الإدارة.pdf">PDF</button></div></div>
   <div id="deptrep" class="card"><div class="pad" style="padding-bottom:6px"><h3>تقرير الإنجاز التدريبي — ${esc(f.dept?deptName(f.dept):'الجمعية كاملة')}</h3><div class="h-sub">الفترة ${fmt(f.from)} إلى ${fmt(f.to)} · ${N(rows.length)} موظفًا · مجموع الساعات ${N(tot)}${hasDemo()&&S.showDemo?' · <span class="tag demo mini">يتضمن بيانات تجريبية</span>':''}</div></div>
   <div class="tbl-wrap"><table class="sm-t"><thead><tr><th>الموظف</th><th>القسم</th><th>دورات</th><th>مكتبة</th><th>الساعات</th><th>متوسط الاختبار البعدي</th><th>الرضا</th></tr></thead><tbody>${rows.length?rows.map(r=>`<tr><td>${esc(r.u.name)}</td><td class="small">${esc(deptName(r.u.deptId))}</td><td class="num">${r.courses}</td><td class="num">${r.libs}</td><td><b class="num">${num(r.hours)}</b></td><td class="num">${r.score==null?'—':num(r.score,0)+'%'}</td><td class="num">${r.sat==null?'—':num(r.sat,0)+'%'}</td></tr>`).join('')+`<tr style="background:var(--sky-3);font-weight:600"><td colspan="2">الإجمالي</td><td class="num">${sum(rows.map(r=>r.courses))}</td><td class="num">${sum(rows.map(r=>r.libs))}</td><td class="num">${num(tot)}</td><td></td><td></td></tr>`:'<tr><td colspan="7" class="muted" style="text-align:center;padding:24px">لا موظفين في النطاق</td></tr>'}</tbody></table></div></div>`;
 }
@@ -4552,16 +4555,18 @@ function vAdmUsers(){
   const L=DB.users.slice().sort((a,b)=>a.name.localeCompare(b.name,'ar'));
   return `${pg('المستخدمون والصلاحيات','كل حساب مرتبط ببريده الرسمي. الصفات تحدد ما يظهر للمستخدم من وظائف.',`<button class="btn" data-act="newuser">${ico('plus')}مستخدم جديد</button>`)}
   <div class="note" style="margin-bottom:14px">الصلاحيات تُطبَّق على الخادم: كل حساب يرى وينفّذ ما تسمح به صفته فقط. لإصدار كلمة مرور مؤقتة لأي مستخدم استخدم زر «كلمة المرور».</div>
-  <div class="card tbl-wrap"><table class="sm-t"><thead><tr><th>المستخدم</th><th>البريد</th><th>الصفات</th><th>القسم</th><th>الرئيس</th><th>الحالة</th><th></th></tr></thead><tbody>${L.map(u=>`<tr><td><b>${esc(u.name)}</b> ${demoTag(u)}<div class="small muted">${esc(u.title||'')}</div></td><td class="num small">${esc(u.email)}</td><td class="small">${u.roles.map(r=>ROLES[r]).join('، ')}</td><td class="small">${esc(deptName(u.deptId))}</td><td class="small">${esc((U(u.managerId)||{}).name||'—')}</td><td><span class="tag ${u.active!==false?'ok':'bad'}">${u.active!==false?'نشط':'موقوف'}</span></td><td style="white-space:nowrap;text-align:end"><button class="btn ghost sm" data-act="pw-reset" data-id="${u.id}">كلمة المرور</button> <button class="btn ghost sm" data-act="edituser" data-id="${u.id}">تحرير</button> <button class="btn sec sm" data-act="user-toggle" data-id="${u.id}">${u.active!==false?'إيقاف':'تفعيل'}</button></td></tr>`).join('')}</tbody></table></div>`;
+  <div class="card tbl-wrap"><table class="sm-t"><thead><tr><th>المستخدم</th><th>البريد</th><th>الصفات</th><th>القسم</th><th>الرئيس</th><th>الحالة</th><th></th></tr></thead><tbody>${L.map(u=>`<tr><td><b>${esc(u.name)}</b> ${demoTag(u)}<div class="small muted">${esc(u.title||'')}</div></td><td class="num small">${esc(u.email)}<div class="small muted" style="font-size:11px">${u.phone?esc(u.phone):'بلا جوال'}</div></td><td class="small">${u.roles.map(r=>ROLES[r]).join('، ')}</td><td class="small">${esc(deptName(u.deptId))}</td><td class="small">${esc((U(u.managerId)||{}).name||'—')}</td><td><span class="tag ${u.active!==false?'ok':'bad'}">${u.active!==false?'نشط':'موقوف'}</span></td><td style="white-space:nowrap;text-align:end"><button class="btn ghost sm" data-act="pw-reset" data-id="${u.id}">كلمة المرور</button> <button class="btn ghost sm" data-act="edituser" data-id="${u.id}">تحرير</button> <button class="btn sec sm" data-act="user-toggle" data-id="${u.id}">${u.active!==false?'إيقاف':'تفعيل'}</button></td></tr>`).join('')}</tbody></table></div>`;
 }
 function userModal(id){
   if(!guard('user.write'))return;
-  const u=id?clone(U(id)):{id:'',name:'',email:'',roles:['employee'],deptId:'',jobId:'',managerId:'',title:'',empNo:'',active:true,demo:false};S.ue=u;
+  const u=id?clone(U(id)):{id:'',name:'',email:'',roles:['employee'],deptId:'',jobId:'',managerId:'',title:'',empNo:'',phone:'',nid:'',active:true,demo:false};S.ue=u;
   mask(`${mHead(id?'تحرير مستخدم':'مستخدم جديد',`البريد يجب أن ينتهي بـ @${esc(DB.settings.emailDomain||'—')}`)}<div class="m-b"><div class="fgrid">
    <div class="field full"><label for="us_n">الاسم الكامل *</label><input class="inp" id="us_n" value="${esc(u.name)}"></div>
    <div class="field full"><label for="us_e">البريد الرسمي *</label><input class="inp" id="us_e" type="email" dir="ltr" value="${esc(u.email)}"></div>
    <div class="field"><label for="us_t">المسمى</label><input class="inp" id="us_t" value="${esc(u.title)}"></div>
    <div class="field"><label for="us_no">الرقم الوظيفي</label><input class="inp" id="us_no" value="${esc(u.empNo)}" placeholder="يُولَّد تلقائيًا"></div>
+   <div class="field"><label for="us_ph">الجوال</label><input class="inp" id="us_ph" dir="ltr" inputmode="tel" value="${esc(u.phone||'')}" placeholder="05xxxxxxxx"></div>
+   <div class="field"><label for="us_nid">رقم الهوية</label><input class="inp" id="us_nid" dir="ltr" inputmode="numeric" value="${esc(u.nid||'')}" placeholder="اختياري — عشرة أرقام"></div>
    <div class="field"><label>القسم / الإدارة</label><select class="inp" id="us_d">${options(DB.depts.map(d=>[d.id,(d.parent?'— ':'')+d.name]),u.deptId,'—')}</select></div>
    <div class="field"><label>الوصف الوظيفي</label><select class="inp" id="us_j">${options(DB.jobs.map(j=>[j.id,j.title]),u.jobId,'—')}</select></div>
    <div class="field full"><label>الرئيس المباشر</label><select class="inp" id="us_m">${options(DB.users.filter(x=>x.id!==u.id&&x.active!==false).map(x=>[x.id,x.name]),u.managerId,'—')}</select></div>
@@ -4576,12 +4581,17 @@ function saveUser(){
   if(DB.users.some(x=>x.id!==u.id&&x.email.toLowerCase()===em)){toast('البريد مستخدم لحساب آخر (تكرار)');return}
   if(!roles.length){toast('اختر صفة واحدة على الأقل');return}
   const trId=fieldVal('us_tr');if(roles.includes('trainer')&&!trId){toast('اختر ملف المدرب لهذا الحساب');return}
+  /* الجوال كان يُقرأ في زرّ تسليم كلمة المرور عبر واتساب ولا يُجمع من أي
+     شاشة، فالزرّ لا يعمل لأحد. والهوية اختيارية ولا تظهر في قائمة ولا تقرير */
+  const ph=fieldVal('us_ph').trim(),nid=fieldVal('us_nid').trim();
+  if(ph&&!/^\+?[\d\s-]{9,16}$/.test(ph)){toast('رقم جوال غير صالح','مثل 0512345678');return}
+  if(nid&&!/^\d{10}$/.test(nid)){toast('رقم الهوية عشرة أرقام');return}
   if(u.id){
     if(u.roles.includes('sysadmin')&&!roles.includes('sysadmin')&&DB.users.filter(x=>x.roles.includes('sysadmin')&&x.active!==false).length<2){toast('لا يمكن إزالة آخر مسؤول نظام');return}
     if(u.id===S.me&&!roles.includes(S.role)){toast('لا يمكنك إزالة صفتك الحالية من حسابك');return}
     let c=mg;const seen=new Set();while(c){if(c===u.id){toast('رئيس مباشر يسبب حلقة في التسلسل');return}if(seen.has(c))break;seen.add(c);c=(U(c)||{}).managerId}
   }
-  Object.assign(u,{trainerId:roles.includes('trainer')?trId:null,name:n,email:em,title:fieldVal('us_t'),deptId:fieldVal('us_d')||null,jobId:fieldVal('us_j')||null,managerId:mg||null,roles,empNo:fieldVal('us_no')||u.empNo||'QB-'+(1001+DB.users.length)});
+  Object.assign(u,{trainerId:roles.includes('trainer')?trId:null,name:n,email:em,title:fieldVal('us_t'),deptId:fieldVal('us_d')||null,jobId:fieldVal('us_j')||null,managerId:mg||null,roles,empNo:fieldVal('us_no')||u.empNo||'QB-'+(1001+DB.users.length),phone:ph,nid});
   if(u.id){DB.users[DB.users.findIndex(x=>x.id===u.id)]=u;audit('user.update','user',u.id,u.name+' — '+roles.join(','))}
   else{u.id=uid('u');DB.users.push(u);audit('user.create','user',u.id,u.name);notify(u.id,'تم إنشاء حسابك في منصة التطوير والتدريب','مرحبًا بك',`<p>أُنشئ حسابك على البريد <b class="num">${esc(em)}</b>. ادخل بحسابك المؤسسي للاطلاع على الفرص التدريبية.</p>`,'','home')}
   commit('users');S.ue=null;closeLayer();toast('تم حفظ المستخدم');draw();
@@ -4641,7 +4651,7 @@ function saveSettings(){
 S.af={q:''};
 function vAdmAudit(){
   const q=S.af.q.trim();let L=DB.audit.slice().reverse();if(q)L=L.filter(a=>(a.action+a.byName+a.detail+a.type).includes(q));
-  return `${pg('سجل التدقيق',`يسجّل العمليات المؤثرة: من فعل ماذا ومتى. السجل محدود بآخر ${N(3000)} عملية.`,`<button class="btn ghost sm" data-act="exp-audit" data-fmt="xlsx">Excel</button><button class="btn ghost sm" data-act="exp-audit" data-fmt="csv">CSV</button>`)}
+  return `${pg('سجل التدقيق',`يسجّل العمليات المؤثرة: من فعل ماذا ومتى. السجل محدود بآخر ${N(3000)} عملية.`,`<button class="btn ghost sm" data-act="exp-audit" data-fmt="xlsx">Excel</button>`)}
   <div class="card pad" style="margin-bottom:12px"><input class="inp" id="aq" placeholder="بحث في الإجراء أو المستخدم أو التفاصيل" value="${esc(S.af.q)}" aria-label="بحث"></div>
   <div class="card tbl-wrap"><table class="sm-t"><thead><tr><th>الوقت</th><th>المستخدم</th><th>الإجراء</th><th>النوع</th><th>التفاصيل</th></tr></thead><tbody>${L.slice(0,300).map(a=>`<tr><td class="small num" style="white-space:nowrap">${esc(tLocal(a.at))}</td><td class="small">${esc(a.byName)}<div class="muted" style="font-size:11px">${esc(ROLES[a.role]||'')}</div></td><td><span class="tag ${a.action==='denied'?'bad':''} mini">${esc(a.action)}</span></td><td class="small">${esc(a.type)}</td><td class="small">${esc(a.detail)}</td></tr>`).join('')||'<tr><td colspan="5" class="muted" style="text-align:center;padding:24px">لا سجلات</td></tr>'}</tbody></table></div><div class="small muted" style="margin-top:8px">يُعرض آخر ${Math.min(300,L.length)} من ${N(L.length)}</div>`;
 }
@@ -5179,7 +5189,7 @@ function vReportBuilder(){
       <span style="flex:1"></span>
       <button class="btn sm" data-act="rb-export" data-fmt="xlsx">${ico('file')} Excel</button>
       <button class="btn ghost sm" data-act="rb-export" data-fmt="pdf">PDF</button>
-      <button class="btn ghost sm" data-act="rb-export" data-fmt="csv">CSV</button>
+      
     </div>
   </div>
   <div id="rbrep" style="display:grid;grid-template-columns:minmax(0,1fr);gap:16px;background:var(--sand-2)">
@@ -5241,7 +5251,7 @@ document.addEventListener('change',e=>{
 const EMP_GROUPS={
   learn:{label:'تعلّم',icon:'book',subs:[['opportunities','الدورات الحضورية'],['library','الدورات المسجّلة والمواد'],['my-learning','دوراتي']]},
   myrec:{label:'سجلي',icon:'award',subs:[['record','ساعاتي وشهاداتي'],['devp','الدورات الخارجية والزيارات']]},
-  account:{label:'حسابي',icon:'user',subs:[['profile','ملفي'],['selfassess','مهاراتي'],['inbox','الإشعارات'],['trainers','المدربون']]}
+  account:{label:'حسابي',icon:'user',subs:[['profile','ملفي'],['selfassess','مهاراتي'],['ideas','أفكاري'],['inbox','الإشعارات'],['trainers','المدربون']]}
 };
 const EMP_GROUP_OF={};Object.entries(EMP_GROUPS).forEach(([g,o])=>o.subs.forEach(([v])=>EMP_GROUP_OF[v]=g));EMP_GROUP_OF.player='learn';EMP_GROUP_OF.reader='learn';
 NAV.employee=[['home','الرئيسية','home'],['learn','تعلّم','book'],['myrec','سجلي','award'],['account','حسابي','user']];
@@ -5349,6 +5359,11 @@ ACT['emp-add-go']=function(t){closeLayer();S.tab.devp=t.dataset.k==='ext'?'ext':
 STATUS_AR.pending_lm='ننتظر موافقة رئيسك';STATUS_AR.pending_tm='ننتظر موافقة إدارة التدريب';STATUS_AR.waitlist='في قائمة الانتظار';
 
 ACT['emp-visit']=function(t){S.tab.devp='visits';go('devp');setTimeout(()=>visitModal(t.dataset.id),50)};
+
+/* نافذة الأفكار والرؤى: تعليقٌ نوعه «فكرة» على هدفٍ عام، لا شاشة جديدة
+   ولا جدول جديد. تصل إدارة التدريب وتُجاب كما تُجاب الاستفسارات */
+VIEWS.ideas = () => `${pg('الأفكار والرؤى', 'فكرة لتطوير العمل أو المنصة أو التدريب؟ اكتبها هنا. تصل إدارة التدريب وحدها، وتقدر تخفي اسمك.')}
+ ${commentWidget('general', 'box')}`;
 
 /* مولَّد — لا يُحرَّر. المصدر tracks/*.json، ويُعاد بـ scripts/extract-tracks.py.
    مسارات الأدلة الستة مضمّنة في المنصة كما يُضمّن مسار القيادات: لا
@@ -6153,7 +6168,7 @@ VIEWS['adm-users'] = function () {
   const L = admUserList(), all = DB.users, nOn = all.filter(u => u.active !== false).length;
   const n = (x, one, two, few) => x === 1 ? one : x === 2 ? two : `${num(x)} ${few}`;
   const row = u => `<tr><td><b>${esc(u.name)}</b> ${demoTag(u)}<div class="small muted">${esc(u.title || '')}</div></td>
-    <td class="num small">${esc(u.email)}</td>
+    <td class="num small">${esc(u.email)}<div class="small muted" style="font-size:11px">${u.phone ? esc(u.phone) : 'بلا جوال'}</div></td>
     <td class="small">${u.roles.map(r => ROLES[r]).join('، ')}${u.commApprover === true ? '<div><span class="tag">معتمد اتصال مؤسسي</span></div>' : ''}</td>
     <td class="small">${esc(deptName(u.deptId))}</td>
     <td class="small">${esc((U(u.managerId) || {}).name || '—')}</td>
@@ -6399,7 +6414,7 @@ VIEWS['adm-audit'] = function () {
   const L = audFiltered(), f = S.af2;
   const who = [...new Map(DB.audit.map(a => [a.by, a.byName])).entries()].filter(([k, v]) => k && v);
   return `${pg('سجل التدقيق', `يسجّل العمليات المؤثرة: من فعل ماذا ومتى. السجل محدود بآخر ${N(3000)} عملية.`,
-    `<button class="btn ghost sm" data-act="exp-audit" data-fmt="xlsx">Excel</button><button class="btn ghost sm" data-act="exp-audit" data-fmt="csv">CSV</button>`)}
+    `<button class="btn ghost sm" data-act="exp-audit" data-fmt="xlsx">Excel</button>`)}
   <div class="adm-bar">
     <div class="adm-search"><input class="inp" id="aq" value="${esc(S.af.q)}" placeholder="بحث في الإجراء أو المستخدم أو التفاصيل" aria-label="بحث"></div>
     <select class="inp" data-act="af2-set" data-k="cat" aria-label="نوع العملية">${options(AUD_CATS.map(c => [c[0], c[1]]), f.cat, 'كل أنواع العمليات')}</select>

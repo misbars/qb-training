@@ -3,7 +3,7 @@
 const EMP_GROUPS={
   learn:{label:'تعلّم',icon:'book',subs:[['opportunities','الدورات الحضورية'],['library','الدورات المسجّلة والمواد'],['my-learning','دوراتي']]},
   myrec:{label:'سجلي',icon:'award',subs:[['record','ساعاتي وشهاداتي'],['devp','الدورات الخارجية والزيارات']]},
-  account:{label:'حسابي',icon:'user',subs:[['profile','ملفي'],['selfassess','مهاراتي'],['inbox','الإشعارات'],['trainers','المدربون']]}
+  account:{label:'حسابي',icon:'user',subs:[['profile','ملفي'],['selfassess','مهاراتي'],['ideas','أفكاري'],['inbox','الإشعارات'],['trainers','المدربون']]}
 };
 const EMP_GROUP_OF={};Object.entries(EMP_GROUPS).forEach(([g,o])=>o.subs.forEach(([v])=>EMP_GROUP_OF[v]=g));EMP_GROUP_OF.player='learn';EMP_GROUP_OF.reader='learn';
 NAV.employee=[['home','الرئيسية','home'],['learn','تعلّم','book'],['myrec','سجلي','award'],['account','حسابي','user']];
@@ -111,3 +111,8 @@ ACT['emp-add-go']=function(t){closeLayer();S.tab.devp=t.dataset.k==='ext'?'ext':
 STATUS_AR.pending_lm='ننتظر موافقة رئيسك';STATUS_AR.pending_tm='ننتظر موافقة إدارة التدريب';STATUS_AR.waitlist='في قائمة الانتظار';
 
 ACT['emp-visit']=function(t){S.tab.devp='visits';go('devp');setTimeout(()=>visitModal(t.dataset.id),50)};
+
+/* نافذة الأفكار والرؤى: تعليقٌ نوعه «فكرة» على هدفٍ عام، لا شاشة جديدة
+   ولا جدول جديد. تصل إدارة التدريب وتُجاب كما تُجاب الاستفسارات */
+VIEWS.ideas = () => `${pg('الأفكار والرؤى', 'فكرة لتطوير العمل أو المنصة أو التدريب؟ اكتبها هنا. تصل إدارة التدريب وحدها، وتقدر تخفي اسمك.')}
+ ${commentWidget('general', 'box')}`;
