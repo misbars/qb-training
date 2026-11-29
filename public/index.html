@@ -72,24 +72,25 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 
 /* ---------- Shell ---------- */
 .app{display:grid;grid-template-columns:268px 1fr;min-height:100vh;min-height:100dvh}
-.side{background:var(--navy);color:#fff;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow:hidden;z-index:30}
+.side{background:var(--navy);color:#fff;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;height:100dvh;overflow:hidden;z-index:30}
 .side .pattern{opacity:.1;background-size:132px;height:200px;inset:0 0 auto 0;-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}
 .brand{position:relative;padding:26px 22px 18px;display:flex;align-items:center;gap:12px}
 .brand img{height:58px}
 .brand div b{display:block;font-size:15px;font-weight:600;line-height:1.3}
 .brand div span{font-size:12px;color:#9FB8CA}
-.nav{position:relative;padding:8px 12px;display:flex;flex-direction:column;gap:3px;flex:1;overflow:auto}
+.nav{position:relative;padding:8px 12px;display:flex;flex-direction:column;gap:3px;flex:1;min-height:0;overflow:auto}
 .nav-h{font-size:11.5px;color:#7F9CB2;padding:14px 12px 6px;letter-spacing:.02em}
 .nav button{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;color:#CFE0EA;text-align:start;transition:.15s;position:relative}
 .nav button:hover{background:rgba(255,255,255,.07);color:#fff}
 .nav button.on{background:rgba(157,218,229,.16);color:#fff;font-weight:600}
 .nav button.on:before{content:"";position:absolute;inset-inline-start:-12px;top:10px;bottom:10px;width:4px;background:var(--sky);border-radius:4px}
 .badge{margin-inline-start:auto;background:var(--coral);color:var(--navy);font-size:12px;font-weight:700;min-width:22px;height:22px;border-radius:11px;display:grid;place-items:center;padding:0 6px}
-.side-foot{position:relative;padding:14px;border-top:1px solid rgba(255,255,255,.1)}
+.side-foot{position:relative;flex:0 0 auto;padding:14px;border-top:1px solid rgba(255,255,255,.1)}
 .switch{display:grid;grid-template-columns:1fr 1fr;background:rgba(255,255,255,.08);border-radius:10px;padding:3px;margin-bottom:10px}
 .switch button{padding:8px 6px;border-radius:8px;font-size:13px;color:#BFD3E0}
 .switch button.on{background:var(--sky);color:var(--navy);font-weight:600}
 .switch-l{font-size:11.5px;color:#7F9CB2;margin-bottom:6px}
+.tr-role{display:block;font-size:11px;font-weight:700;color:var(--teal);margin-bottom:2px}
 .ev-btn{width:100%;display:flex;align-items:center;gap:10px;justify-content:center;border:1px dashed rgba(157,218,229,.5);color:var(--sky);padding:9px;border-radius:10px;font-size:13.5px}
 .ev-btn:hover{background:rgba(157,218,229,.1)}
 
@@ -275,7 +276,7 @@ tbody tr.click:hover td{background:var(--sky-3)}
   .login-box h2{font-size:23px}.login-box .sub{margin-bottom:20px}
   .ms-btn,.role-opt{min-height:56px}
   .app{grid-template-columns:1fr}
-  .side{position:fixed;inset-block:0;inset-inline-start:0;width:280px;transform:translateX(100%);transition:.25s;height:100vh}
+  .side{position:fixed;inset-block:0;inset-inline-start:0;width:280px;transform:translateX(100%);transition:.25s;height:100vh;height:100dvh}
   [dir=rtl] .side{transform:translateX(100%)}
   .side.open{transform:none!important;box-shadow:0 0 60px rgba(0,0,0,.5)}
   .scrim.on{display:block;position:fixed;inset:0;background:rgba(7,44,73,.5);z-index:25}
@@ -5287,7 +5288,7 @@ document.addEventListener('change',e=>{
 /* ================= شاشة الموظف المبسّطة: 4 أقسام + الرئيسية قائمة مهام ================= */
 // الأقسام: الرئيسية · تعلّم · سجلي · حسابي. الصفحات القديمة تبقى، وتُعرض داخل قسمها مع شريط تبويب.
 const EMP_GROUPS={
-  learn:{label:'تعلّم',icon:'book',subs:[['opportunities','الدورات الحضورية'],['library','الدورات المسجّلة والمواد'],['my-learning','دوراتي']]},
+  learn:{label:'تعلّم',icon:'book',subs:[['library','الدورات المسجّلة والمواد'],['my-learning','دوراتي'],['opportunities','الدورات الحضورية']]},
   myrec:{label:'سجلي',icon:'award',subs:[['record','ساعاتي وشهاداتي'],['devp','الدورات الخارجية والزيارات']]},
   account:{label:'حسابي',icon:'user',subs:[['profile','ملفي'],['selfassess','مهاراتي'],['ideas','أفكاري'],['inbox','الإشعارات'],['trainers','المدربون']]}
 };
@@ -5400,7 +5401,7 @@ ACT['emp-visit']=function(t){S.tab.devp='visits';go('devp');setTimeout(()=>visit
 
 /* نافذة الأفكار والرؤى: تعليقٌ نوعه «فكرة» على هدفٍ عام، لا شاشة جديدة
    ولا جدول جديد. تصل إدارة التدريب وتُجاب كما تُجاب الاستفسارات */
-VIEWS.ideas = () => `${pg('الأفكار والرؤى', 'فكرة لتطوير العمل أو المنصة أو التدريب؟ اكتبها هنا. تصل إدارة التدريب وحدها، وتقدر تخفي اسمك.')}
+VIEWS.ideas = () => `${pg('الأفكار والرؤى', 'دوّن أفكارك وملاحظاتك ومقترحاتك المهنية والعلمية التي استفدتها في مسيرتك، ليتسنّى للزملاء توثيق هذه المعرفة. ولك أن تمهرها باسمك أو تكتبها دون اسم.')}
  ${commentWidget('general', 'box')}`;
 
 /* مولَّد — لا يُحرَّر. المصدر tracks/*.json، ويُعاد بـ scripts/extract-tracks.py.
@@ -5629,23 +5630,22 @@ function vTrackAxis(n) {
    <span class="tr-ax-st">${trPill('الدورة', st.course)}${st.hasPod ? trPill('الحلقة', st.pod) : ''}${trPill('التطبيق', st.card)}</span></div>
   <div class="card pad tr-reflect"><h3>وقفة مع واقع عملكم</h3><p>${esc(a.q)}</p><textarea class="inp" id="tr_ref" rows="2" maxlength="600" placeholder="اكتبوا ملاحظتكم (اختياري)">${esc(st.a.reflect || '')}</textarea>
    <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sec" data-act="tr-ref" data-n="${a.n}">حفظ</button></div></div>
-  <section class="card pad tr-step"><div class="tr-step-h"><span class="tr-sn">1</span><div><h3>الدورة: المعرفة</h3><span class="small muted">${esc(c.pf)} · ${esc(c.dur)} · مجانية</span></div></div>
-   <b class="tr-cname">${esc(c.name)}</b>
+  <section class="card pad tr-step"><div class="tr-step-h"><span class="tr-sn">1</span><div><span class="tr-role">الخطوة الأولى · المعرفة</span><h3>${esc(c.name)}</h3><span class="small muted">${esc(c.pf)} · ${esc(c.dur)} · مجانية</span></div></div>
    <p class="small">${ico('spark')} أثناء التعلم: ${esc(c.tip)}</p>${c.note ? `<p class="small muted">${esc(c.note)}</p>` : ''}
    <ol class="tr-howto"><li>افتح الدورة في ${esc(c.pf)} وسجّل مجانًا.</li><li>أكمل الدورة ونزّل شهادة الإتمام.</li><li>ارفع الشهادة هنا، وتنحسب ساعاتها بعد اعتماد إدارة التدريب.</li></ol>
    <div class="row wrap" style="gap:8px"><a class="btn sec" href="${c.url}" target="_blank" rel="noopener">${ico('ext')} افتح الدورة</a>${certBlock}</div>
    ${c.extra ? `<p class="small" style="margin-top:10px">دورة داعمة (اختيارية): <a href="${c.extra.url}" target="_blank" rel="noopener">${esc(c.extra.name)} — ${esc(c.extra.pf)}</a></p>` : ''}</section>
-  ${!(a.p && (a.p.yt || a.p.t)) ? '' : `<section class="card pad tr-step"><div class="tr-step-h"><span class="tr-sn">2</span><div><h3>الحلقة الصوتية: القناعة</h3><span class="small muted">اسمعها هنا أو في الطريق</span></div></div>
+  ${!(a.p && (a.p.yt || a.p.t)) ? '' : `<section class="card pad tr-step"><div class="tr-step-h"><span class="tr-sn">2</span><div><span class="tr-role">الخطوة الثانية · القناعة</span><h3>${esc((a.p && a.p.t) || 'الحلقة الصوتية')}</h3><span class="small muted">${esc((a.p && a.p.src) || '')}${a.p && a.p.dur ? ' · ' + esc(a.p.dur) : ''} · اسمعها هنا أو في الطريق</span></div></div>
    ${trPodcast(a.p, 'ax' + a.n)}
    <div class="row" style="justify-content:flex-end;margin-top:10px">${st.pod === 'done' && st.a.pod ? `<span class="tr-pill tr-ok">${ico('check')} استمعت ${fmt(String(st.a.pod).slice(0, 10))}</span>` : `<button class="btn" data-act="tr-pod" data-n="${a.n}">${ico('check')} استمعت للحلقة</button>`}</div></section>`}
-  <section class="card pad tr-step"><div class="tr-step-h"><span class="tr-sn">${(a.p && (a.p.yt || a.p.t)) ? 3 : 2}</span><div><h3>بطاقة التطبيق: المهارة</h3><span class="small muted">20 دقيقة في جلسة واحدة</span></div></div>
-   <b class="tr-cname">${esc(a.k.t)}</b><p>${esc(a.k.intro)} إن لم يتوفر عمل قائم، اعتبروا البطاقة تمرينًا على المثال.</p>
+  <section class="card pad tr-step"><div class="tr-step-h"><span class="tr-sn">${(a.p && (a.p.yt || a.p.t)) ? 3 : 2}</span><div><span class="tr-role">الخطوة ${(a.p && (a.p.yt || a.p.t)) ? 'الثالثة' : 'الثانية'} · المهارة</span><h3>${esc(a.k.t)}</h3><span class="small muted">20 دقيقة في جلسة واحدة</span></div></div><p>${esc(a.k.intro)} إن لم يتوفر عمل قائم، اعتبروا البطاقة تمرينًا على المثال.</p>
    <ol class="tr-howto">${a.k.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
    <details class="tr-ex"><summary>مثال تدريبي للتوضيح</summary><p>${esc(a.k.ex)}</p></details>
-   <div class="fgrid" style="margin-top:12px">${a.k.f.map((l, i) => `<div class="field"><label for="trk_${i}">${esc(l)}</label><textarea class="inp" id="trk_${i}" rows="2" maxlength="600">${esc((card.f || [])[i] || '')}</textarea></div>`).join('')}</div>
+   ${st.course === 'todo' ? `<div class="note" style="margin-top:12px">${ico('alert')} تُفتح البطاقة بعد رفع شهادة الدورة أعلاه. واقرأها من الآن لتعرف ما سيُطلب منك.</div>` : ''}
+   <div class="fgrid" style="margin-top:12px">${a.k.f.map((l, i) => `<div class="field"><label for="trk_${i}">${esc(l)}</label><textarea class="inp" id="trk_${i}" rows="2" maxlength="600" ${st.course === 'todo' ? 'disabled' : ''}>${esc((card.f || [])[i] || '')}</textarea></div>`).join('')}</div>
    ${card.at ? `<p class="small muted" style="margin-top:6px">أرسلتها ${fmt(card.at.slice(0, 10))}. تقدر تعدّلها وتعيد إرسالها.</p>` : ''}
    ${(st.a.ack) ? `<div class="note ok" style="margin-top:8px">${ico('msg')} ${esc((U(st.a.ack.by) || {}).name || 'رئيسك')}: ${esc(st.a.ack.note || 'اطّلع على البطاقة')}</div>` : ''}
-   <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-act="tr-card" data-n="${a.n}">${card.at ? 'تحديث البطاقة' : 'أرسل البطاقة'}</button></div></section>
+   <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-act="tr-card" data-n="${a.n}" ${st.course === 'todo' ? 'disabled aria-disabled="true"' : ''}>${card.at ? 'تحديث البطاقة' : 'أرسل البطاقة'}</button></div></section>
   <div class="row tr-pn">${prev ? `<button class="btn ghost" data-act="tr-axis" data-n="${prev.n}">→ ${esc(prev.t)}</button>` : '<span></span>'}${next ? `<button class="btn ghost" data-act="tr-axis" data-n="${next.n}">${esc(next.t)} ←</button>` : ''}</div>`;
 }
 function vTrackBonus() {

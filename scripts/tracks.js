@@ -218,23 +218,22 @@ function vTrackAxis(n) {
    <span class="tr-ax-st">${trPill('الدورة', st.course)}${st.hasPod ? trPill('الحلقة', st.pod) : ''}${trPill('التطبيق', st.card)}</span></div>
   <div class="card pad tr-reflect"><h3>وقفة مع واقع عملكم</h3><p>${esc(a.q)}</p><textarea class="inp" id="tr_ref" rows="2" maxlength="600" placeholder="اكتبوا ملاحظتكم (اختياري)">${esc(st.a.reflect || '')}</textarea>
    <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sec" data-act="tr-ref" data-n="${a.n}">حفظ</button></div></div>
-  <section class="card pad tr-step"><div class="tr-step-h"><span class="tr-sn">1</span><div><h3>الدورة: المعرفة</h3><span class="small muted">${esc(c.pf)} · ${esc(c.dur)} · مجانية</span></div></div>
-   <b class="tr-cname">${esc(c.name)}</b>
+  <section class="card pad tr-step"><div class="tr-step-h"><span class="tr-sn">1</span><div><span class="tr-role">الخطوة الأولى · المعرفة</span><h3>${esc(c.name)}</h3><span class="small muted">${esc(c.pf)} · ${esc(c.dur)} · مجانية</span></div></div>
    <p class="small">${ico('spark')} أثناء التعلم: ${esc(c.tip)}</p>${c.note ? `<p class="small muted">${esc(c.note)}</p>` : ''}
    <ol class="tr-howto"><li>افتح الدورة في ${esc(c.pf)} وسجّل مجانًا.</li><li>أكمل الدورة ونزّل شهادة الإتمام.</li><li>ارفع الشهادة هنا، وتنحسب ساعاتها بعد اعتماد إدارة التدريب.</li></ol>
    <div class="row wrap" style="gap:8px"><a class="btn sec" href="${c.url}" target="_blank" rel="noopener">${ico('ext')} افتح الدورة</a>${certBlock}</div>
    ${c.extra ? `<p class="small" style="margin-top:10px">دورة داعمة (اختيارية): <a href="${c.extra.url}" target="_blank" rel="noopener">${esc(c.extra.name)} — ${esc(c.extra.pf)}</a></p>` : ''}</section>
-  ${!(a.p && (a.p.yt || a.p.t)) ? '' : `<section class="card pad tr-step"><div class="tr-step-h"><span class="tr-sn">2</span><div><h3>الحلقة الصوتية: القناعة</h3><span class="small muted">اسمعها هنا أو في الطريق</span></div></div>
+  ${!(a.p && (a.p.yt || a.p.t)) ? '' : `<section class="card pad tr-step"><div class="tr-step-h"><span class="tr-sn">2</span><div><span class="tr-role">الخطوة الثانية · القناعة</span><h3>${esc((a.p && a.p.t) || 'الحلقة الصوتية')}</h3><span class="small muted">${esc((a.p && a.p.src) || '')}${a.p && a.p.dur ? ' · ' + esc(a.p.dur) : ''} · اسمعها هنا أو في الطريق</span></div></div>
    ${trPodcast(a.p, 'ax' + a.n)}
    <div class="row" style="justify-content:flex-end;margin-top:10px">${st.pod === 'done' && st.a.pod ? `<span class="tr-pill tr-ok">${ico('check')} استمعت ${fmt(String(st.a.pod).slice(0, 10))}</span>` : `<button class="btn" data-act="tr-pod" data-n="${a.n}">${ico('check')} استمعت للحلقة</button>`}</div></section>`}
-  <section class="card pad tr-step"><div class="tr-step-h"><span class="tr-sn">${(a.p && (a.p.yt || a.p.t)) ? 3 : 2}</span><div><h3>بطاقة التطبيق: المهارة</h3><span class="small muted">20 دقيقة في جلسة واحدة</span></div></div>
-   <b class="tr-cname">${esc(a.k.t)}</b><p>${esc(a.k.intro)} إن لم يتوفر عمل قائم، اعتبروا البطاقة تمرينًا على المثال.</p>
+  <section class="card pad tr-step"><div class="tr-step-h"><span class="tr-sn">${(a.p && (a.p.yt || a.p.t)) ? 3 : 2}</span><div><span class="tr-role">الخطوة ${(a.p && (a.p.yt || a.p.t)) ? 'الثالثة' : 'الثانية'} · المهارة</span><h3>${esc(a.k.t)}</h3><span class="small muted">20 دقيقة في جلسة واحدة</span></div></div><p>${esc(a.k.intro)} إن لم يتوفر عمل قائم، اعتبروا البطاقة تمرينًا على المثال.</p>
    <ol class="tr-howto">${a.k.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
    <details class="tr-ex"><summary>مثال تدريبي للتوضيح</summary><p>${esc(a.k.ex)}</p></details>
-   <div class="fgrid" style="margin-top:12px">${a.k.f.map((l, i) => `<div class="field"><label for="trk_${i}">${esc(l)}</label><textarea class="inp" id="trk_${i}" rows="2" maxlength="600">${esc((card.f || [])[i] || '')}</textarea></div>`).join('')}</div>
+   ${st.course === 'todo' ? `<div class="note" style="margin-top:12px">${ico('alert')} تُفتح البطاقة بعد رفع شهادة الدورة أعلاه. واقرأها من الآن لتعرف ما سيُطلب منك.</div>` : ''}
+   <div class="fgrid" style="margin-top:12px">${a.k.f.map((l, i) => `<div class="field"><label for="trk_${i}">${esc(l)}</label><textarea class="inp" id="trk_${i}" rows="2" maxlength="600" ${st.course === 'todo' ? 'disabled' : ''}>${esc((card.f || [])[i] || '')}</textarea></div>`).join('')}</div>
    ${card.at ? `<p class="small muted" style="margin-top:6px">أرسلتها ${fmt(card.at.slice(0, 10))}. تقدر تعدّلها وتعيد إرسالها.</p>` : ''}
    ${(st.a.ack) ? `<div class="note ok" style="margin-top:8px">${ico('msg')} ${esc((U(st.a.ack.by) || {}).name || 'رئيسك')}: ${esc(st.a.ack.note || 'اطّلع على البطاقة')}</div>` : ''}
-   <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-act="tr-card" data-n="${a.n}">${card.at ? 'تحديث البطاقة' : 'أرسل البطاقة'}</button></div></section>
+   <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-act="tr-card" data-n="${a.n}" ${st.course === 'todo' ? 'disabled aria-disabled="true"' : ''}>${card.at ? 'تحديث البطاقة' : 'أرسل البطاقة'}</button></div></section>
   <div class="row tr-pn">${prev ? `<button class="btn ghost" data-act="tr-axis" data-n="${prev.n}">→ ${esc(prev.t)}</button>` : '<span></span>'}${next ? `<button class="btn ghost" data-act="tr-axis" data-n="${next.n}">${esc(next.t)} ←</button>` : ''}</div>`;
 }
 function vTrackBonus() {
