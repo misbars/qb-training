@@ -95,6 +95,10 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .emp-hon-d{width:7px;height:7px;border-radius:50%;background:var(--gold,#DEA470);margin-top:7px;flex:0 0 auto}
 .emp-hon-i b{display:block;font-size:13.5px;color:var(--navy);font-weight:600}
 .emp-hon-i span{font-size:12px;color:#6B7A85;display:block;line-height:1.6}
+.empty.teach{flex-direction:column;gap:10px;text-align:center}
+.empty.teach b{display:block;color:var(--navy);font-size:15px;font-weight:600;margin-bottom:4px}
+.empty.teach span{display:block;font-size:13px;line-height:1.8;max-width:420px}
+.card.empty>div b{color:var(--navy);font-weight:600}
 .tr-role{display:block;font-size:11px;font-weight:700;color:var(--teal);margin-bottom:2px}
 .ev-btn{width:100%;display:flex;align-items:center;gap:10px;justify-content:center;border:1px dashed rgba(157,218,229,.5);color:var(--sky);padding:9px;border-radius:10px;font-size:13.5px}
 .ev-btn:hover{background:rgba(157,218,229,.1)}
@@ -2018,16 +2022,16 @@ function vMine(){
   const libs=DB.libs.filter(l=>l.status==='published'&&inc(l)&&allLessons(l).some(x=>getProg(u.id,x.id)));
   return `${pg('تدريبي','دوراتي الحضورية والمباشرة وما بدأته من المكتبة الإلكترونية.',`<button class="btn" data-act="go" data-v="opportunities">${ico('plus')}تصفح المزيد</button>`)}
   <h3 style="margin-bottom:10px">الدورات المسجّل بها</h3>
-  ${L.length?`<div class="card tbl-wrap" style="margin-bottom:22px"><table><thead><tr><th>الدورة</th><th>المدرب</th><th>الموعد</th><th>النمط</th><th>الحالة</th><th></th></tr></thead><tbody>${L.map(e=>{const c=courseById(e.courseId);return `<tr><td><b style="color:var(--navy);font-weight:600">${esc(c.title)}</b> ${demoTag(c)}<div class="small muted"><span class="num">${c.hours}</span> ساعات</div></td><td>${esc((trainerById(c.trainerId)||{}).name||'—')}</td><td>${c.fmt==='ذاتي'?'حتى '+fmtS(c.date):dow(c.date)+' '+fmtS(c.date)}<div class="small muted">${esc(c.time||'')}</div></td><td>${c.fmt}</td><td><span class="tag ${e.status==='registered'||e.status==='attended'?'ok':'warn'}">${STATUS_AR[e.status]}</span></td><td style="text-align:end"><button class="btn ghost sm" data-act="detail" data-id="${c.id}">التفاصيل</button> <button class="btn sec sm" data-act="cancel" data-id="${e.id}">إلغاء</button></td></tr>`}).join('')}</tbody></table></div>`:`<div class="card empty" style="margin-bottom:22px">${ico('book')}<div>لم تسجّل بأي دورة قادمة.</div><button class="btn" style="margin-top:14px" data-act="go" data-v="opportunities">استكشف الفرص</button></div>`}
+  ${L.length?`<div class="card tbl-wrap" style="margin-bottom:22px"><table><thead><tr><th>الدورة</th><th>المدرب</th><th>الموعد</th><th>النمط</th><th>الحالة</th><th></th></tr></thead><tbody>${L.map(e=>{const c=courseById(e.courseId);return `<tr><td><b style="color:var(--navy);font-weight:600">${esc(c.title)}</b> ${demoTag(c)}<div class="small muted"><span class="num">${c.hours}</span> ساعات</div></td><td>${esc((trainerById(c.trainerId)||{}).name||'—')}</td><td>${c.fmt==='ذاتي'?'حتى '+fmtS(c.date):dow(c.date)+' '+fmtS(c.date)}<div class="small muted">${esc(c.time||'')}</div></td><td>${c.fmt}</td><td><span class="tag ${e.status==='registered'||e.status==='attended'?'ok':'warn'}">${STATUS_AR[e.status]}</span></td><td style="text-align:end"><button class="btn ghost sm" data-act="detail" data-id="${c.id}">التفاصيل</button> <button class="btn sec sm" data-act="cancel" data-id="${e.id}">إلغاء</button></td></tr>`}).join('')}</tbody></table></div>`:`<div class="card empty" style="margin-bottom:22px">${ico('book')}<div><b>ما سجّلت بأي دورة قادمة</b><span>الدورات اللي تسجّل فيها بتظهر هنا بموعدها ومكانها.</span></div><button class="btn" style="margin-top:14px" data-act="go" data-v="opportunities">استكشف الفرص</button></div>`}
   <h3 style="margin-bottom:10px">من المكتبة الإلكترونية</h3>
-  ${libs.length?`<div class="card pad">${libs.map(l=>{const done=libPassed(u.id,l.id);return `<div class="list-i"><div style="flex:1;min-width:0"><b style="color:var(--navy);font-weight:600">${esc(l.title)}</b><div class="pbar ${done?'ok':''}" style="margin-top:6px"><i style="width:${done?100:libPct(u.id,l)}%"></i></div><div class="small muted">${done?'مكتملة وناجح':`<span class="num">${libPct(u.id,l)}%</span> من الدروس الإلزامية`}</div></div><button class="btn ${done?'ghost':''} sm" data-act="openlib" data-id="${l.id}">${done?'مراجعة':'متابعة'}</button></div>`}).join('')}</div>`:`<div class="card empty">${ico('video')}<div>لم تبدأ أي دورة مسجّلة بعد.</div><button class="btn" style="margin-top:14px" data-act="go" data-v="library">افتح المكتبة</button></div>`}`;
+  ${libs.length?`<div class="card pad">${libs.map(l=>{const done=libPassed(u.id,l.id);return `<div class="list-i"><div style="flex:1;min-width:0"><b style="color:var(--navy);font-weight:600">${esc(l.title)}</b><div class="pbar ${done?'ok':''}" style="margin-top:6px"><i style="width:${done?100:libPct(u.id,l)}%"></i></div><div class="small muted">${done?'مكتملة وناجح':`<span class="num">${libPct(u.id,l)}%</span> من الدروس الإلزامية`}</div></div><button class="btn ${done?'ghost':''} sm" data-act="openlib" data-id="${l.id}">${done?'مراجعة':'متابعة'}</button></div>`}).join('')}</div>`:`<div class="card empty">${ico('video')}<div><b>ما بدأت دورة مسجّلة</b><span>أي درس تفتحه في المكتبة يُحفظ موضعك فيه، وترجع له من هنا.</span></div><button class="btn" style="margin-top:14px" data-act="go" data-v="library">افتح المكتبة</button></div>`}`;
 }
 
 /* ================= سجل الإنجاز والشهادات والاستبيان ================= */
 function catBars(uid_){
   const m={};DB.completions.filter(c=>c.userId===uid_&&inc(c)).forEach(x=>{const k=x.kind==='l'?(libById(x.refId)||{}).cat:(courseById(x.refId)||{}).cat;if(k)m[k]=(m[k]||0)+x.hours});
   const mx=Math.max(1,...Object.values(m));
-  return Object.keys(CATS).filter(k=>m[k]).map(k=>`<div class="hb" style="grid-template-columns:130px 1fr 40px"><span class="t">${CATS[k]}</span><div class="bar"><i style="width:${m[k]/mx*100}%"></i></div><b class="num">${num(m[k])}</b></div>`).join('')||'<div class="muted">لا بيانات بعد</div>';
+  return Object.keys(CATS).filter(k=>m[k]).map(k=>`<div class="hb" style="grid-template-columns:130px 1fr 40px"><span class="t">${CATS[k]}</span><div class="bar"><i style="width:${m[k]/mx*100}%"></i></div><b class="num">${num(m[k])}</b></div>`).join('')||'<div class="muted">يتكوّن هذا التوزيع بعد أول دورة تُعتمد لك.</div>';
 }
 function vRecord(){
   const u=ME(),year=TODAY().slice(0,4),h=hoursOf(u.id,year+'-01-01'),p=Math.min(100,Math.round(h/TARGET_H*100));
@@ -2037,14 +2041,14 @@ function vRecord(){
    <div class="card pad"><h3>الرصيد السنوي</h3><div class="h-sub">مستهدف ${TARGET_H} ساعة تدريبية لعام ${year}</div>
     <div style="display:flex;align-items:baseline;gap:8px;margin:18px 0 10px"><span style="font-size:44px;font-weight:600;color:var(--navy)" class="num">${num(h)}</span><span class="muted">ساعة من ${TARGET_H}</span></div>
     <div class="bar" style="height:12px"><i style="width:${p}%"></i></div>
-    <div class="small muted" style="margin-top:10px">${p>=100?'أحسنت! حققت المستهدف السنوي.':`متبقي ${N(Math.max(0,TARGET_H-h))} ساعة لتحقيق المستهدف.`}</div>
+    <div class="small muted" style="margin-top:10px">${p>=100?'أحسنت! حققت المستهدف السنوي.':h?`متبقي ${N(Math.max(0,TARGET_H-h))} ساعة لتحقيق المستهدف.`:'ما بدأت بعد — أول ساعة تُعتمد لك تحرّك هذا الشريط.'}</div>
     <div class="grid g3" style="margin-top:18px;gap:10px">${[['الدورات',L.filter(x=>x.kind==='c').length],['المكتبة',L.filter(x=>x.kind==='l').length],['الشهادات',L.length]].map(([a,b])=>`<div style="background:var(--sky-3);border-radius:12px;padding:12px;text-align:center"><b class="num" style="font-size:22px;color:var(--navy)">${b}</b><div class="small muted">${a}</div></div>`).join('')}</div></div>
    <div class="card pad"><h3>الساعات حسب المجال</h3><div class="h-sub">توزيع إنجازك التدريبي</div><div style="margin-top:12px">${catBars(u.id)}</div></div></div>
   ${recordExtra(u.id)}
   <div class="card pad"><h3 style="margin-bottom:16px">الإنجازات والشهادات</h3>${L.length?`<div class="tl">${L.map(x=>{const sv=surveyOf(u.id,x.kind,x.refId);const t=x.kind==='l'?trainerById((libById(x.refId)||{}).trainerId):trainerById((courseById(x.refId)||{}).trainerId);
    return `<div class="tl-i"><div class="row between wrap" style="gap:10px"><div><b style="color:var(--navy);font-weight:600;font-size:16px">${esc(titleOf(x.kind,x.refId))}</b> ${demoTag(x)}<div class="small muted">${esc((t||{}).name||'')} · ${fmt(x.date)} · <span class="num">${num(x.hours)}</span> ساعات · ${x.kind==='l'?'مكتبة إلكترونية':'دورة'}</div></div>
    <div class="row center" style="gap:10px">${sv?`<span class="small muted">تقييمك</span>${stars(surveyPct(sv)/20)}`:`<button class="btn gold sm" data-act="rate" data-kind="${x.kind}" data-id="${x.refId}">${ico('smile')}قيّم</button>`}</div></div>
-   <div class="cert" style="margin-top:10px"><span class="seal">${ico('award')}</span><div style="flex:1"><b style="color:var(--navy);font-weight:600">شهادة إتمام</b><div class="small muted">رقم الشهادة: <span class="num">${esc(x.cert)}</span></div></div><button class="btn ghost sm" data-act="cert" data-id="${x.id}">عرض</button></div></div>`}).join('')}</div>`:'<div class="empty">لا إنجازات مسجّلة بعد.</div>'}</div>`;
+   <div class="cert" style="margin-top:10px"><span class="seal">${ico('award')}</span><div style="flex:1"><b style="color:var(--navy);font-weight:600">شهادة إتمام</b><div class="small muted">رقم الشهادة: <span class="num">${esc(x.cert)}</span></div></div><button class="btn ghost sm" data-act="cert" data-id="${x.id}">عرض</button></div></div>`}).join('')}</div>`:teachBox('award','ما عندك إنجاز مسجّل بعد','أول ما تُعتمد لك دورة أو شهادة بتظهر هنا برقمها وتاريخها، وتُحتسب ساعاتها في رصيدك.','track','افتح مساري التدريبي')}</div>`;
 }
 function certModal(id){
   const x=DB.completions.find(c=>c.id===id);if(!x)return;const u=U(x.userId);const t=x.kind==='l'?trainerById((libById(x.refId)||{}).trainerId):trainerById((courseById(x.refId)||{}).trainerId);
@@ -2736,7 +2740,7 @@ function coursesOpen(){
 }
 function coursesReq(){
   const L=DB.enrolls.filter(e=>e.status==='pending_tm'&&inc(e));
-  return L.length?`<div class="card tbl-wrap"><table><thead><tr><th>الموظف</th><th>الدورة</th><th>رشّحه</th><th>المبرر</th><th></th></tr></thead><tbody>${L.map(e=>`<tr><td>${esc((U(e.userId)||{}).name)}</td><td>${esc(titleOf('c',e.courseId))}</td><td>${esc((U(e.by)||{}).name||'—')}</td><td class="small">${esc(e.reason||'—')}</td><td style="text-align:end"><button class="btn sm" data-act="tm-approve" data-id="${e.id}">اعتماد</button> <button class="btn sec sm" data-act="tm-reject" data-id="${e.id}">رفض</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="card empty">${ico('check')}<div>لا طلبات معلّقة.</div></div>`;
+  return L.length?`<div class="card tbl-wrap"><table><thead><tr><th>الموظف</th><th>الدورة</th><th>رشّحه</th><th>المبرر</th><th></th></tr></thead><tbody>${L.map(e=>`<tr><td>${esc((U(e.userId)||{}).name)}</td><td>${esc(titleOf('c',e.courseId))}</td><td>${esc((U(e.by)||{}).name||'—')}</td><td class="small">${esc(e.reason||'—')}</td><td style="text-align:end"><button class="btn sm" data-act="tm-approve" data-id="${e.id}">اعتماد</button> <button class="btn sec sm" data-act="tm-reject" data-id="${e.id}">رفض</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="card empty">${ico('check')}<div><b>ما فيه طلبات تنتظر قرارك</b><span>لما يسجّل أحد من فريقك في دورة، يجيك طلبه هنا للموافقة.</span></div></div>`;
 }
 function coursesDone(){
   const L=DB.courses.filter(c=>c.status==='done'&&inc(c)).sort((a,b)=>b.date.localeCompare(a.date));
@@ -3502,6 +3506,9 @@ const stTag=s=>`<span class="tag ${s==='completed'||s==='approved'||s==='answere
 const dateOf=iso=>iso?fmt(iso.slice(0,10)):'—';
 const minTxt=m=>m>=60?`${num(m/60,1)} ساعة`:`${m} دقيقة`;
 const emptyBox=(ic,t)=>`<div class="card empty">${ico(ic)}<div>${t}</div></div>`;
+/* الفراغ أول ما يراه الموظف الجديد. فبدل «لا بيانات» يقول ما الذي
+   سيظهر هنا وكيف يملؤه، ومعه زرٌّ يأخذه إلى هناك */
+const teachBox=(ic,t,d,v,bl)=>`<div class="card empty teach">${ico(ic)}<div><b>${t}</b><span>${d}</span></div>${v?`<button class="btn sm" data-act="go" data-v="${v}">${bl}</button>`:''}</div>`;
 const limitsNote=t=>`<div class="ins" style="margin-top:10px">${ico('shield').replace('class="i "','class="i " style="width:14px;height:14px;vertical-align:-2px"')} ${t}</div>`;
 
 /* ---------- التعليقات (مكوّن مشترك) ---------- */
