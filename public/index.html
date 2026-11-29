@@ -5871,8 +5871,10 @@ function vTrackAdm() {
   <tbody>${sums.map(({ u, s }) => `<tr><td><b>${esc(u.name)}</b><div class="small muted">${esc(u.title || '')}</div></td>${s.st.map(dot).join('')}<td class="num">${s.cards}</td><td class="num">${num(s.hours)}</td><td>${s.cards ? `<button class="btn ghost sm" data-act="tr-who" data-u="${u.id}">البطاقات</button>` : ''}</td></tr>`).join('') || `<tr><td colspan="14" class="muted">لا يوجد قادة. القادة هم من لهم صفة «رئيس مباشر»، وتقدر تضيف غيرهم من تحت.</td></tr>`}</tbody></table></div>
   <div class="small muted" style="margin:6px 2px 16px"><span class="tr-dot d"></span> مكتمل (دورة معتمدة + حلقة + بطاقة) · <span class="tr-dot p"></span> بدأ · <span class="tr-dot"></span> لم يبدأ</div>
   <div class="card pad"><h3>المشاركون في «${esc(TRACK.title)}»</h3><div class="h-sub">${(TRACK.roles || []).length ? `كل من له صفة «${(TRACK.roles || []).map(r => ROLES[r] || r).join('» أو «')}» داخل المسار تلقائيًا. وأضف هنا من يخصّه المسار بدون هذه الصفة.` : 'المسار بالإضافة اليدوية: أضف هنا من يخصّه.'}</div>
-   <div class="row wrap" style="gap:8px;margin:10px 0"><select class="inp" id="tr_add" style="max-width:320px">${options(others.map(u => [u.id, u.name]), '', 'اختر موظفًا…')}</select><button class="btn sec" data-act="tr-add">أضف للمسار</button></div>
-   ${(conf.extra || []).length ? `<div class="row wrap" style="gap:6px">${conf.extra.map(id => `<span class="tag">${esc((U(id) || {}).name || id)} <button class="linkbtn" data-act="tr-rm" data-u="${id}" aria-label="إزالة">✕</button></span>`).join('')}</div>` : ''}</div>`;
+   <div class="note" style="margin:10px 0">${ico('alert')} تُضاف إلى المسار المختار أعلاه: <b>${esc(TRACK.title)}</b>. تأكّد أنه مساره قبل الإضافة.</div>
+   <div class="row wrap" style="gap:8px;margin:10px 0"><select class="inp" id="tr_add" style="max-width:420px">${options(others.map(u => { const m = myTracks(u.id); return [u.id, `${u.name} — ${m.length ? 'في: ' + m.map(t => t.title).join('، ') : 'بلا مسار'}`] }), '', 'اختر موظفًا…')}</select><button class="btn sec" data-act="tr-add">أضف للمسار</button></div>
+   ${(conf.extra || []).length ? `<div class="row wrap" style="gap:6px">${conf.extra.map(id => `<span class="tag">${esc((U(id) || {}).name || id)} <button class="linkbtn" data-act="tr-rm" data-u="${id}" aria-label="إزالة">✕</button></span>`).join('')}</div>` : ''}</div>
+  ${trNoTrackCard(others)}`;
 }
 VIEWS.trackadm = vTrackAdm;
 
@@ -5964,11 +5966,26 @@ Object.assign(ACT, {
     const list = Object.entries(p.axes || {}).filter(([, a]) => a.card && a.card.at).map(([n, a]) => ({ u, n: +n, a, card: a.card, ack: (p.acks || {})[n] }));
     mask(`${mHead('بطاقات التطبيق', esc(u.name))}<div class="m-b">${Object.values(p.start || {}).some(Boolean) ? `<div class="card pad" style="margin-bottom:10px"><b>وقفة البداية</b><dl class="tr-dl">${TRACK.start.f.map((l, i) => `<dt>${l}</dt><dd>${esc((p.start || {})[i] || '—')}</dd>`).join('')}</dl></div>` : ''}${list.map(x => trCardView(x, false)).join('')}</div><div class="m-f"><button class="btn sec" data-act="close">إغلاق</button></div>`, 'wide');
   },
+  /* الشاشة تفتح على «مسار القيادات» سلفًا، فكان يُضاف الموظف إلى مسارٍ
+     ليس مساره ثم يرى محاور قيادةٍ لا تخصّه ويظنّ مساره «اختفى». تأكيدٌ
+     يسمّي الاثنين، وتنبيهٌ إن كان له مسارٌ غيره. والتدقيق كان يسجّل
+     المضاف ولا يسجّل إلى أين، فلا يُعرف بعدها ما جرى. */
   'tr-add'() {
     const id = fieldVal('tr_add'); if (!id) return;
+    const u = U(id) || {}, has = myTracks(id);
+    if (has.some(t => t.id === TRACK.id)) return toast('موجودٌ أصلًا', `${u.name} في «${TRACK.title}»`);
+    S._trAdd = id;
+    confirmBox('إضافة إلى مسار',
+      `إضافة <b>${esc(u.name)}</b> إلى <b>«${esc(TRACK.title)}»</b>.` +
+      (has.length ? `<br><span style="color:var(--gold-d,#8A5C12)">تنبيه: هو الآن في «${esc(has.map(t => t.title).join('، '))}». الإضافة لا تنقله، بل تجعله في مسارين.</span>` : ''),
+      'tr-add-ok');
+  },
+  'tr-add-ok'() {
+    const id = S._trAdd; S._trAdd = null; if (!id) return; closeLayer();
     let c = DB.tracks.find(t => t.id === TRACK.id); if (!c) { c = { id: TRACK.id, extra: [], off: [] }; DB.tracks.push(c) }
     c.extra = [...new Set([...(c.extra || []), id])]; c.off = (c.off || []).filter(x => x !== id);
-    commit('tracks'); audit('track.add', 'tracks', id, (U(id) || {}).name || ''); toast('أُضيف للمسار'); draw();
+    commit('tracks'); audit('track.add', 'tracks', TRACK.id, `${(U(id) || {}).name || id} ← ${TRACK.title}`);
+    toast('أُضيف للمسار', `${(U(id) || {}).name || ''} — ${TRACK.title}`); draw();
   },
   'tr-exp'() {
     const t = TRACK, out = { id: t.id, title: t.title, cat: t.cat, audience: t.audience, intro: t.intro, roles: t.roles || [], start: t.start, axes: t.axes };
@@ -5986,7 +6003,7 @@ Object.assign(ACT, {
     commit('tracks'); S.track = r.rec.id; closeLayer();
     toast(r.isNew ? `أُنشئ «${r.rec.title}»` : `حُدّث «${r.rec.title}»`, `${r.rec.axes.length} محورًا`); draw();
   },
-  'tr-rm'(t) { const c = DB.tracks.find(x => x.id === TRACK.id); if (!c) return; c.extra = (c.extra || []).filter(x => x !== t.dataset.u); commit('tracks'); draw() },
+  'tr-rm'(t) { const c = DB.tracks.find(x => x.id === TRACK.id); if (!c) return; c.extra = (c.extra || []).filter(x => x !== t.dataset.u); commit('tracks'); audit('track.rm', 'tracks', TRACK.id, `${(U(t.dataset.u) || {}).name || t.dataset.u} ← ${TRACK.title}`); draw() },
 });
 /* ---------- الربط مع القوائم والرئيسية ---------- */
 NAV.linemgr.splice(1, 0, ['track', 'بطاقات فريقي', 'flag']);
@@ -6065,6 +6082,57 @@ empTasks = function (u) {
 .tr-dot{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--sand);vertical-align:middle}.tr-dot.p{background:#F2C77B}.tr-dot.d{background:var(--teal)}
 @media(max-width:700px){.tr-pod{grid-template-columns:1fr}.tr-dl{grid-template-columns:1fr}.tr-axhead h1{font-size:22px}}
 `; document.head.appendChild(st) })();
+
+/* ================= من بلا مسار ================= */
+// سؤال «مين ما عنده مسار؟» كان يُجاب بالمرور على سبع شاشات. ويُجاب هنا.
+// والمسارات كلها بالإضافة اليدوية، فالغفلة عن موظفٍ واردة.
+const trNoTrack = () => DB.users.filter(u => inc(u) && u.active !== false
+  && (u.roles || []).includes('employee') && !myTracks(u.id).length);
+
+function trNoTrackCard() {
+  const L = trNoTrack(); if (!L.length) return '';
+  return `<div class="card pad" style="margin-top:16px">
+   <h3>بلا مسار تدريبي <span class="badge num">${num(L.length)}</span></h3>
+   <div class="h-sub">المسارات بالإسناد اليدوي، فمن لم يُسنَد لا يرى «مساري التدريبي» أصلًا. اختر المسار من فوق ثم أضفهم.</div>
+   <div class="row wrap" style="gap:6px;margin-top:10px">${L.map(u => `<span class="tag">${esc(u.name)}${u.title ? ` <span class="small muted">${esc(u.title)}</span>` : ''}</span>`).join('')}</div></div>`;
+}
+
+/* ---------- الموظف بلا مسار: يطلبه بزرّ ---------- */
+// «إذا دخل وما لقى عنده مسار، يضغط زرًّا يصل إشعارٌ لإدارة التدريب».
+// والطلب لا يُكرّر في اليوم: الإلحاح على إدارة التدريب لا يُنشئ مسارًا.
+const TRQ_KEY = 'dal.trreq.';
+function trAskedToday() { try { return localStorage.getItem(TRQ_KEY + S.me) === TODAY() } catch (e) { return false } }
+Object.assign(ACT, {
+  'tr-ask'() {
+    if (trAskedToday()) return toast('وصل طلبك', 'أرسلتَه اليوم. إدارة التدريب تراه.');
+    const u = ME(); if (!u) return;
+    const T = tmUsers();
+    if (!T.length) return toast('تعذّر الإرسال', 'لا يوجد من يستقبل الطلب في إدارة التدريب.');
+    T.forEach(m => notify(m.id, `طلب مسار تدريبي: ${u.name}`, 'موظف بلا مسار تدريبي',
+      `<p><b>${esc(u.name)}</b>${u.title ? ` — ${esc(u.title)}` : ''} يفيد أنه لا يرى مسارًا تدريبيًا في حسابه.</p><p>الإسناد من «المسارات التدريبية»: اختر المسار ثم أضِفه.</p>`,
+      'افتح المسارات', 'trackadm'));
+    try { localStorage.setItem(TRQ_KEY + S.me, TODAY()) } catch (e) { }
+    audit('track.request', 'tracks', '', u.name);
+    toast('وصل طلبك', 'إدارة التدريب تسند لك مسارك.'); draw();
+  }
+});
+
+/* البطاقة في الرئيسية: الشاشة الفاضية تُعلّم، ثم تُعطي فعلًا واحدًا */
+const _homeTrack = VIEWS.home;
+VIEWS.home = function () {
+  const u = ME(), html = _homeTrack.apply(this, arguments);
+  if (!u || !(u.roles || []).includes('employee') || myTracks(u.id).length) return html;
+  const asked = trAskedToday();
+  const card = `<section class="card pad tr-none" aria-label="مسارك التدريبي">
+   <h2 class="emp-h2" style="margin:0 0 6px">${ico('flag')} ما عندك مسار تدريبي بعد</h2>
+   <p class="small muted" style="line-height:1.9;margin-bottom:10px">المسار سلسلةُ محاور على مسمّاك الوظيفي، كل محور فيه دورة وحلقة وبطاقة تطبيق. تُسنده إدارة التدريب، وإلى أن يصلك تقدر تتعلّم من المكتبة.</p>
+   <div class="row wrap" style="gap:8px">
+    <button class="btn" data-act="go" data-v="library">${ico('book')} افتح المكتبة</button>
+    <button class="btn sec" data-act="tr-ask"${asked ? ' disabled' : ''}>${asked ? 'أُرسل الطلب اليوم' : 'أبلغ إدارة التدريب'}</button>
+   </div></section>`;
+  // تُوضع في عمود الجانب مع بقية البطاقات، لا فوق المهامّ
+  return html.replace('<aside class="emp-side">', `<aside class="emp-side">${card}`);
+};
 
 /* ================= قائمة موحّدة حسب الصلاحيات (بدون تبديل يدوي بين الأدوار) ================= */
 // كل مستخدم يشوف قائمة وحدة: أقسام الموظف، وتنضاف لها أقسام القيادة أو إدارة التدريب أو إدارة النظام حسب صفاته.
