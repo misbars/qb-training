@@ -88,6 +88,8 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .empty.teach b{display:block;color:var(--navy);font-size:15px;font-weight:600;margin-bottom:4px}
 .empty.teach span{display:block;font-size:13px;line-height:1.8;max-width:420px}
 .card.empty>div b{color:var(--navy);font-weight:600}
+.les-lock{opacity:.55}
+.les-lock .st{background:var(--sand)!important;color:var(--ink-2)!important}
 .tr-role{display:block;font-size:11px;font-weight:700;color:var(--teal);margin-bottom:2px}
 .ev-btn{width:100%;display:flex;align-items:center;gap:10px;justify-content:center;border:1px dashed rgba(157,218,229,.5);color:var(--sky);padding:9px;border-radius:10px;font-size:13.5px}
 .ev-btn:hover{background:rgba(157,218,229,.1)}
@@ -1308,7 +1310,21 @@ function openLib(id){
   detachPlayer();S.libId=id;
   const first=allLessons(lib).find(l=>!lessonDone(S.me,lib,l))||allLessons(lib)[0];S.lesId=first.id;S.view='player';S.nav=false;draw();window.scrollTo({top:0});
 }
-function setLesson(id){detachPlayer();S.lesId=id;draw()}
+/* الدروس بالترتيب: ضغط «التالي» كان ينقل إلى الدرس الذي بعده ولو لم
+   يُكمل ما قبله. ولا يُفتح درسٌ قبل إتمام الإلزاميّ الذي يسبقه، إلا أن
+   تُطفئ إدارة التدريب التسلسل لهذه الدورة. */
+function lesLocked(lib, les) {
+  if (!lib || !les || (lib.settings && lib.settings.seq === false)) return null;
+  const a = allLessons(lib), i = a.findIndex(x => x.id === les.id);
+  for (let k = 0; k < i; k++) { const x = a[k]; if (x.required !== false && !lessonDone(S.me, lib, x)) return x }
+  return null;
+}
+function setLesson(id){
+  const lib=libById(S.libId),les=lib?allLessons(lib).find(x=>x.id===id):null;
+  const b=lesLocked(lib,les);
+  if(b){toast('الدروس بالترتيب',`أكمل «${b.title}» أولًا`);return}
+  detachPlayer();S.lesId=id;draw();
+}
 
 /* ---- المشغّل ---- */
 const PL={};
@@ -1330,7 +1346,7 @@ function vPlayer(){
   return `<div class="page-h"><div><h1>${esc(lib.title)}</h1><p>${esc(tr?tr.name:'')} · ${SRC_AR[lib.source]}</p></div><button class="btn sec" data-act="go" data-v="library">${ico('list')}كل الدورات</button></div>
   <div class="player-wrap"><div><div class="card pad">${media}
    <div class="vstat" id="vstat"></div>${ytWarn}
-   <div class="row between wrap" style="margin-top:14px;gap:10px"><div><b style="color:var(--navy)">${esc(les.title)}</b>${les.required===false?' <span class="tag mini">اختياري</span>':''}</div><div class="row" style="gap:8px"><button class="btn ghost sm" data-act="prevles">السابق</button><button class="btn ghost sm" data-act="nextles">التالي</button></div></div>
+   <div class="row between wrap" style="margin-top:14px;gap:10px"><div><b style="color:var(--navy)">${esc(les.title)}</b>${les.required===false?' <span class="tag mini">اختياري</span>':''}</div><div class="row" style="gap:8px"><button class="btn ghost sm" data-act="prevles">السابق</button>${(()=>{const a=allLessons(lib),i=a.findIndex(x=>x.id===les.id),nx=a[i+1],lk=nx?lesLocked(lib,nx):null;return `<button class="btn ghost sm" data-act="nextles" ${!nx||lk?'disabled':''} ${lk?`title="أكمل هذا الدرس أولًا"`:''}>التالي</button>`})()}</div></div>
    <div class="ins" style="margin-top:10px">${ico('shield').replace('class="i "','class="i " style="width:14px;height:14px;vertical-align:-2px"')} حدود التحقق: تُحتسب فقط الثواني المُشغَّلة تشغيلًا متصلًا على هذه الصفحة. المنصة لا تستطيع إثبات انتباهك، بل تثبت أن المحتوى شُغّل بسرعة طبيعية دون تخطٍّ. يتوقف التشغيل عند إخفاء الصفحة.</div></div>
    <div class="card pad" style="margin-top:18px"><h3>عن الدورة</h3><p style="line-height:1.9;margin:8px 0">${esc(lib.desc)}</p>${(lib.objectives||[]).length?`<ul style="padding-inline-start:20px;line-height:2">${lib.objectives.map(o=>`<li>${esc(o)}</li>`).join('')}</ul>`:''}<div class="small muted">الحقوق: ${RIGHTS_AR[rights.status]||'—'} ${rights.ref?'· '+esc(rights.ref):''}</div></div>${commentWidget('lib',lib.id)}</div>
   <aside><div class="card pad" id="sidepanel">${sidePanel(lib,les)}</div></aside></div>`;
@@ -1340,7 +1356,7 @@ function sidePanel(lib,les){
   const pre=lib.preQuiz&&lib.preQuiz.length&&!DB.tests.some(t=>t.userId===u&&t.ref==='l'&&t.refId===lib.id&&t.kind==='pre')&&!allLessons(lib).some(x=>{const q=getProg(u,x.id);return q&&coveredSec(q)>0});
   return `<h3>محتوى الدورة</h3><div class="pbar ${passed?'ok':''}" style="margin:10px 0 4px"><i style="width:${passed?100:pc}%"></i></div><div class="small muted" style="margin-bottom:6px"><span class="num">${passed?100:pc}%</span> من الدروس الإلزامية${passed?' — اجتزت الاختبار':''}</div>
   ${pre?`<div class="note" style="margin:10px 0">اختبار قبلي اختياري قبل البدء لقياس مدى تقدّمك بعد الدورة. <button class="btn sm gold" style="margin-top:8px" data-act="pretest" data-id="${lib.id}">ابدأ الاختبار القبلي</button></div>`:''}
-  ${lib.modules.map(m=>`<div class="mod-h">${esc(m.title)}</div>${m.lessons.map(l=>{const s=lessonStatus(lib,l),pp=getProg(u,l.id);return `<button class="les ${l.id===les.id?'on':''}" data-act="setles" data-id="${l.id}"><span class="st ${s}">${s==='done'?ico('check'):s==='part'?'…':ico('play')}</span><span style="flex:1;min-width:0"><span style="display:block;color:var(--navy);font-weight:500;font-size:14px">${esc(l.title)}</span><span class="small muted">${mmss(l.dur)} د${l.required===false?' · اختياري':''}${pp&&s!=='done'&&coveredSec(pp)?` · ${Math.round(lessonPct(pp,l.dur))}%`:''}</span></span></button>`}).join('')}`).join('')}
+  ${lib.modules.map(m=>`<div class="mod-h">${esc(m.title)}</div>${m.lessons.map(l=>{const s=lessonStatus(lib,l),pp=getProg(u,l.id);const lk=lesLocked(lib,l);return `<button class="les ${l.id===les.id?'on':''}${lk?' les-lock':''}" data-act="setles" data-id="${l.id}"${lk?` title="أكمل «${esc(lk.title)}» أولًا"`:''}><span class="st ${s}">${s==='done'?ico('check'):s==='part'?'…':lk?ico('shield'):ico('play')}</span><span style="flex:1;min-width:0"><span style="display:block;color:var(--navy);font-weight:500;font-size:14px">${esc(l.title)}</span><span class="small muted">${mmss(l.dur)} د${l.required===false?' · اختياري':''}${pp&&s!=='done'&&coveredSec(pp)?` · ${Math.round(lessonPct(pp,l.dur))}%`:''}</span></span></button>`}).join('')}`).join('')}
   <div style="border-top:1px solid var(--line);margin-top:14px;padding-top:14px"><h3 style="margin-bottom:6px">الاختبار النهائي</h3>
   ${(lib.quiz||[]).length?(passed?`<div class="tag ok" style="margin-bottom:8px">اجتزت الاختبار</div><button class="btn ghost sm" data-act="certlib" data-id="${lib.id}">عرض الشهادة</button>`:st.open?`<div class="small muted" style="margin-bottom:8px">اكتملت دروسك الإلزامية. الدرجة المطلوبة <b class="num">${st.passScore}%</b> · المحاولة <b class="num">${st.attempts+1}</b> من <b class="num">${st.maxA}</b></div><button class="btn" data-act="startexam" data-id="${lib.id}">ابدأ الاختبار</button>`:`<div class="lock-row" style="display:flex;gap:10px;align-items:flex-start;color:var(--ink-2)"><span style="color:var(--clay)">${ico('lock')}</span><span class="small" style="line-height:1.8">الاختبار مقفل: ${esc(st.reason)}</span></div><button class="btn sec sm" style="margin-top:10px" data-act="startexam" data-id="${lib.id}" aria-disabled="true">ابدأ الاختبار</button>${st.exhausted?retakeBlock(lib):''}`):'<div class="small muted">لا يوجد اختبار؛ تُمنح الشهادة عند إكمال الدروس الإلزامية.</div>'}
   ${attemptsOf(u,lib.id,'post').length?`<div class="small muted" style="margin-top:10px">محاولاتك (كل الجولات): ${attemptsOf(u,lib.id,'post').map(a=>`<b class="num">${a.score}%</b>`).join(' · ')}</div>`:''}${retakesOf(u,lib.id).length&&!st.exhausted?retakeHistory(lib):''}</div>`;
@@ -1590,7 +1606,7 @@ function renderLibEd(){
    <div class="field"><label>نسبة المشاهدة المطلوبة % (50–100)</label><input class="inp" type="number" min="50" max="100" data-num data-ed="settings.requiredPct" value="${s.requiredPct}"></div>
    <div class="field"><label>درجة النجاح %</label><input class="inp" type="number" min="1" max="100" data-num data-ed="settings.passScore" value="${s.passScore}"></div>
    <div class="field"><label>عدد المحاولات</label><input class="inp" type="number" min="1" max="10" data-num data-ed="settings.maxAttempts" value="${s.maxAttempts}"></div></div>
-  <div class="row wrap" style="gap:18px"><label class="chk"><input type="checkbox" data-ed="settings.allowRetake" data-bool ${s.allowRetake?'checked':''}>السماح بإعادة الاختبار</label><label class="chk"><input type="checkbox" data-ed="settings.retakeRewatch" data-bool ${s.retakeRewatch!==false?'checked':''}>عند الموافقة على إعادة الدورة تُصفَّر المشاهدة (تُحفظ المحاولات السابقة)</label><label class="chk"><input type="checkbox" data-ed="settings.seekForward" data-bool ${s.seekForward?'checked':''}>السماح بالتقديم (لا يمنح رصيدًا للمتجاوَز)</label><label class="chk"><input type="checkbox" data-ed="settings.allowAttest" data-bool ${s.allowAttest?'checked':''}>إقرار ذاتي لدروس يوتيوب (غير مُتحقَّق)</label></div>
+  <div class="row wrap" style="gap:18px"><label class="chk"><input type="checkbox" data-ed="settings.seq" data-bool ${s.seq!==false?'checked':''}>الدروس بالترتيب — لا يُفتح درس قبل إتمام ما قبله</label><label class="chk"><input type="checkbox" data-ed="settings.allowRetake" data-bool ${s.allowRetake?'checked':''}>السماح بإعادة الاختبار</label><label class="chk"><input type="checkbox" data-ed="settings.retakeRewatch" data-bool ${s.retakeRewatch!==false?'checked':''}>عند الموافقة على إعادة الدورة تُصفَّر المشاهدة (تُحفظ المحاولات السابقة)</label><label class="chk"><input type="checkbox" data-ed="settings.seekForward" data-bool ${s.seekForward?'checked':''}>السماح بالتقديم (لا يمنح رصيدًا للمتجاوَز)</label><label class="chk"><input type="checkbox" data-ed="settings.allowAttest" data-bool ${s.allowAttest?'checked':''}>إقرار ذاتي لدروس يوتيوب (غير مُتحقَّق)</label></div>
   <h3 style="margin:18px 0 8px">أسئلة الاختبار النهائي</h3>
   ${e.quiz.map((q,qi)=>`<div class="q-i"><div class="row center" style="gap:8px"><input class="inp" placeholder="نص السؤال" ${ed(`quiz.${qi}.q`,q.q)}><button class="btn sec sm" data-act="ed-delq" data-i="${qi}">حذف</button></div>${q.o.map((o,oi)=>`<label><input type="radio" name="ans${qi}" data-ed="quiz.${qi}.ans" data-num value="${oi}" ${q.ans===oi?'checked':''}><input class="inp" placeholder="الخيار ${oi+1}" ${ed(`quiz.${qi}.o.${oi}`,o)}></label>`).join('')}<div class="ins">حدّد الدائرة بجوار الإجابة الصحيحة</div></div>`).join('')}
   <button class="btn ghost sm" data-act="ed-addq">${ico('plus')}سؤال</button>
