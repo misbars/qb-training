@@ -457,7 +457,8 @@ Object.assign(ACT, {
 /* ---------- الربط مع القوائم والرئيسية ---------- */
 NAV.linemgr.splice(1, 0, ['track', 'بطاقات فريقي', 'flag']);
 NAV.trainmgr.splice(Math.max(1, NAV.trainmgr.findIndex(x => x[0] === 'library' || x[0] === 'libadmin') + 1), 0, ['trackadm', 'المسارات التدريبية', 'flag']);
-EMP_GROUPS.learn.subs.push(['track', 'مساري التدريبي']); EMP_GROUP_OF.track = 'learn';
+/* المسار أولًا: هو أثقل ما في «تعلّم»، وكان يُدفع آخرها */
+EMP_GROUPS.learn.subs.unshift(['track', 'مساري التدريبي']); EMP_GROUP_OF.track = 'learn';
 { const orig = VIEWS.track; VIEWS.track = () => (S.role === 'employee' ? (S.empLast.learn = 'track', empGroupBar('learn', 'track')) : '') + orig() }
 const _empGroupBar = empGroupBar;
 // التسمية كانت «مسار القيادات» لكل أحد، فيقرأ موظف الشؤون التعليمية

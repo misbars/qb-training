@@ -1,129 +1,108 @@
-/* ================= جولة تعريفية عند أول دخول ================= */
-// طلبها الزملاء في اجتماع الجمعية: «شرح لما تدخل الموقع لأول مرة».
-// خطواتٌ تُضيء جزءًا من الشاشة وتشرحه، تُعرض مرة واحدة وتُعاد من «ملفي».
-// والموضع محفوظ في متصفّح الموظف لا في القاعدة، فالموظف لا يكتب في حسابه.
+/* ================= المرشد: يطلب فعلًا وينتظره ================= */
+// الجولة الأولى كانت شرائح: التالي، التالي، ثم «تمّت» — يمرّ عليها المستخدم
+// ولا يتعلّم شيئًا. وهذي تطلب منه أن يضغط بنفسه، وتبقى حتى يضغط، ثم تنتقل.
+// ولا تُظلم الشاشة ولا تحجب النقر، لأن المقصود أن ينقر هو.
+// والموضع محفوظ في متصفّحه لا في القاعدة، فالموظف لا يكتب في حسابه.
 
-const TOUR_KEY = 'dal.tour.v2.';
-const tourSeen = () => { try { return !!localStorage.getItem(TOUR_KEY + S.me) } catch (e) { return true } };
-const tourMark = () => { try { localStorage.setItem(TOUR_KEY + S.me, '1') } catch (e) { } };
+const COACH_KEY = 'dal.coach.v1.';
+const coachAt = () => { try { const v = localStorage.getItem(COACH_KEY + S.me); return v === null ? 0 : +v } catch (e) { return 99 } };
+const coachPut = i => { try { localStorage.setItem(COACH_KEY + S.me, String(i)) } catch (e) { } };
 
-function tourSteps() {
-  const u = ME(); if (!u) return [];
-  const mgr = u.roles.includes('linemgr');
-  const q = v => `.emp-tabs [data-v="${v}"], .nav [data-v="${v}"]`;
-  const st = [
-    { t: 'أهلًا بك في منصة دال', b: 'جولة قصيرة تعرّفك بالمكان — أقل من دقيقة. وتقدر تتخطّاها وترجع لها متى شئت.' },
-    { s: q('home'), t: 'الرئيسية', b: 'ما ينتظرك اليوم، بعبارة واحدة وزرّ واحد. ابدأ من هنا كل مرة.' },
-    { s: q('learn'), t: 'تعلّم', b: 'الدورات والمكتبة، ومعها <b>مسارك التدريبي</b> باسم مسمّاك الوظيفي.' },
-    { s: q('myrec'), t: 'سجلي', b: 'ساعاتك وشهاداتك ودوراتك الخارجية وزياراتك — مجموعة في مكان واحد، جاهزة متى طُلبت.' },
-    { s: q('account'), t: 'حسابي', b: 'ملفك ومهاراتك وإشعاراتك، وبابٌ تكتب فيه <b>أفكارك</b> لإدارة التدريب.' }
+function coachMissions() {
+  const u = ME(); if (!u || !u.roles.includes('employee')) return [];
+  const grp = () => EMP_GROUP_OF[S.view];
+  const m = [
+    { sel: '[data-v="learn"]', say: 'اضغط «تعلّم»', why: 'فيه مسارك ودوراتك والمكتبة.', done: () => grp() === 'learn' },
+    { sel: '[data-v="track"]', say: 'افتح «مساري التدريبي»', why: 'مسارٌ واحد يخصّك، مرتّب على مسمّاك الوظيفي.', done: () => S.view === 'track' },
+    { sel: '.tr-ax', say: 'افتح أول محور', why: 'المحور هو وحدة التدريب هنا، لا الدورة.', done: () => S.view === 'track' && S.trackAxis != null },
+    { sel: '.tr-step-hero', say: 'هذي خطوات المحور الثلاث', why: '<b>دورة</b> تعرف بها · <b>حلقة</b> تقتنع بها · <b>بطاقة تطبيق</b> تكتب فيها ماذا طبّقت في عملك — وهي التي يطّلع عليها رئيسك.', hold: true },
+    { sel: '[data-v="myrec"]', say: 'اضغط «سجلي»', why: 'ساعاتك وشهاداتك وزياراتك، مجموعة في مكان واحد.', done: () => grp() === 'myrec' },
+    { sel: '[data-v="account"]', say: 'اضغط «حسابي»', why: 'ملفك ومهاراتك، وبابٌ تكتب فيه أفكارك لإدارة التدريب.', done: () => grp() === 'account' }
   ];
-  if (mgr) st.push({ s: q('team'), t: 'فريقي', b: 'أين وصل كل واحد من فريقك، وما الذي ينتظر اعتمادك.' });
-  st.push({
-    t: 'والمسار هو الأهم', b: 'مسارك محاور، وكل محور ثلاث خطوات: <b>دورة</b> تعرف بها، و<b>حلقة</b> تقتنع بها، '
-      + 'و<b>بطاقة تطبيق</b> تكتب فيها ماذا طبّقت في عملك الفعلي — وهذي التي يطّلع عليها رئيسك.'
-  });
-  st.push({ t: 'تمّت الجولة', b: 'تلقى زرّ «أعد الجولة» في <b>حسابي ← ملفي</b> متى احتجتها.' });
-  return st;
+  if (u.roles.includes('linemgr'))
+    m.push({ sel: '[data-v="team"]', say: 'اضغط «فريقي»', why: 'أين وصل كل واحد من فريقك، وما الذي ينتظر اعتمادك.', done: () => S.role === 'linemgr' && S.view === 'team' });
+  return m;
 }
 
-function tourClose(done) {
-  const el = document.getElementById('tour'); if (el) el.remove();
-  document.removeEventListener('keydown', tourKey);
-  S._tour = null; if (done) tourMark();
-}
-function tourKey(e) {
-  if (e.key === 'Escape') { tourClose(true); return }
-  if (e.key === 'ArrowLeft' || e.key === 'Enter') { e.preventDefault(); tourGo(1) }
-  if (e.key === 'ArrowRight') { e.preventDefault(); tourGo(-1) }
-}
-function tourGo(d) {
-  const steps = S._tour && S._tour.steps; if (!steps) return;
-  const i = S._tour.i + d;
-  if (i < 0) return;
-  if (i >= steps.length) { tourClose(true); return }
-  S._tour.i = i; tourDraw();
-}
-
-function tourPick(sel) {
-  const all = [...document.querySelectorAll(sel)];
-  return all.find(e => {
+function coachPick(sel) {
+  return [...document.querySelectorAll(sel)].find(e => {
     const r = e.getBoundingClientRect();
-    return r.width > 4 && r.height > 4 && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight * 3;
+    return r.width > 4 && r.height > 4 && r.right > 0 && r.left < innerWidth;
   }) || null;
 }
-function tourDraw() {
-  const T = S._tour; if (!T) return;
-  const st = T.steps[T.i], last = T.i === T.steps.length - 1;
-  let host = document.getElementById('tour');
-  if (!host) { host = document.createElement('div'); host.id = 'tour'; document.body.appendChild(host) }
-  // القائمة الجانبية وشريط الجوال يحملان الزرّ نفسه، والمخفيّ منهما أسبق
-  // في الصفحة، فنختار ما يراه المستخدم فعلًا لا أول ما يُطابق
-  const tgt = st.s ? tourPick(st.s) : null;
-  if (tgt && tgt.scrollIntoView) tgt.scrollIntoView({ block: 'center', behavior: 'smooth' });
+function coachHide() { const e = document.getElementById('coach'); if (e) e.remove() }
+
+function coachRender(m, i, just) {
+  const st = m[i];
+  let host = document.getElementById('coach');
+  if (!host) { host = document.createElement('div'); host.id = 'coach'; document.body.appendChild(host) }
+  const tgt = coachPick(st.sel);
   const r = tgt ? tgt.getBoundingClientRect() : null;
-  const hole = r && r.width
-    ? `<span class="tour-hole" style="top:${r.top - 6}px;left:${r.left - 6}px;width:${r.width + 12}px;height:${r.height + 12}px"></span>`
-    : '<span class="tour-dim"></span>';
-  const dots = T.steps.map((_, i) => `<i class="${i === T.i ? 'on' : ''}"></i>`).join('');
-  host.innerHTML = `${hole}
-  <div class="tour-card" role="dialog" aria-modal="true" aria-label="${esc(st.t)}">
-   <div class="tour-dots">${dots}</div>
-   <h3>${esc(st.t)}</h3><p>${st.b}</p>
-   <div class="tour-f">
-    <button class="linkbtn" data-act="tour-skip">${last ? '' : 'تخطّي'}</button>
-    <div class="row" style="gap:8px">
-     ${T.i ? '<button class="btn sec sm" data-act="tour-prev">السابق</button>' : ''}
-     <button class="btn sm" data-act="tour-next">${last ? 'ابدأ' : 'التالي'}</button></div>
-   </div></div>`;
+  const ring = r ? `<span class="coach-ring" style="top:${r.top - 5}px;left:${r.left - 5}px;width:${r.width + 10}px;height:${r.height + 10}px"></span>` : '';
+  host.innerHTML = `${ring}
+  <div class="coach-bar${just ? ' coach-just' : ''}">
+   <span class="coach-n">${num(i + 1)}<i>/</i>${num(m.length)}</span>
+   <div class="coach-t"><b>${st.say}</b><span>${st.why}</span></div>
+   ${st.hold ? '<button class="btn sm" data-act="coach-ok">فهمت</button>' : '<span class="coach-wait" aria-hidden="true"></span>'}
+   <button class="coach-x" data-act="coach-off" aria-label="إخفاء المرشد">${ico('x')}</button>
+  </div>`;
 }
 
-function tourStart() {
-  const steps = tourSteps(); if (!steps.length) return;
-  S._tour = { steps, i: 0 };
-  document.addEventListener('keydown', tourKey);
-  tourDraw();
-}
-function tourMaybe() {
-  const u = ME();
-  if (!u || !u.roles.includes('employee') || S.view !== 'home' || S._tour || tourSeen()) return;
-  setTimeout(() => { if (!S._tour && !tourSeen() && S.view === 'home') tourStart() }, 900);
+let _coachLast = -1;
+function coachTick() {
+  const m = coachMissions();
+  if (!m.length) return coachHide();
+  let i = coachAt();
+  if (i >= m.length) return coachHide();
+  while (i < m.length && m[i].done && m[i].done()) i++;
+  if (i !== coachAt()) coachPut(i);
+  if (i >= m.length) { coachHide(); _coachLast = -1; toast('خلصت الجولة', 'تقدر تعيدها من «حسابي ← ملفي»'); return }
+  const just = _coachLast !== -1 && _coachLast !== i;
+  _coachLast = i;
+  coachRender(m, i, just);
 }
 
 Object.assign(ACT, {
-  'tour-next'() { tourGo(1) },
-  'tour-prev'() { tourGo(-1) },
-  'tour-skip'() { tourClose(true) },
-  'tour-again'() { try { localStorage.removeItem(TOUR_KEY + S.me) } catch (e) { } tourStart() }
+  'coach-ok'() { coachPut(coachAt() + 1); coachTick() },
+  'coach-off'() { coachPut(99); coachHide() },
+  'coach-again'() { coachPut(0); _coachLast = -1; S.role = 'employee'; S.view = 'home'; draw() }
 });
 
-addEventListener('resize', () => { if (S._tour) tourDraw() });
+const _drawCoach = draw;
+draw = function () { _drawCoach.apply(this, arguments); try { coachTick() } catch (e) { } };
+addEventListener('resize', () => { if (document.getElementById('coach')) coachTick() });
+addEventListener('scroll', () => { if (document.getElementById('coach')) coachTick() }, { passive: true });
 
-const _doLoginTour = doLogin;
-doLogin = function (id) { _doLoginTour(id); tourMaybe() };
-
-/* زرّ إعادة الجولة في «ملفي» */
-const _vProfileTour = VIEWS.profile;
+/* زرّ الإعادة في «ملفي» */
+const _vProfileCoach = VIEWS.profile;
 VIEWS.profile = function () {
-  return `${_vProfileTour.apply(this, arguments)}
-  <div class="card pad" style="margin-top:16px"><h3>الجولة التعريفية</h3>
-   <p class="small muted" style="margin:6px 0 10px">تعرض لك أقسام المنصة واحدًا واحدًا في أقل من دقيقة.</p>
-   <button class="btn sec" data-act="tour-again">${ico('spark')} أعد الجولة</button></div>`;
+  return `${_vProfileCoach.apply(this, arguments)}
+  <div class="card pad" style="margin-top:16px"><h3>المرشد</h3>
+   <p class="small muted" style="margin:6px 0 10px">يمشي معك في أقسام المنصة، وينتظر عند كل خطوة حتى تجرّبها بنفسك.</p>
+   <button class="btn sec" data-act="coach-again">${ico('spark')} شغّل المرشد من جديد</button></div>`;
 };
 
-(() => { const st = document.createElement('style'); st.textContent = `
-#tour{position:fixed;inset:0;z-index:120;pointer-events:none}
-#tour .tour-dim,#tour .tour-hole{position:fixed;pointer-events:auto}
-#tour .tour-dim{inset:0;background:rgba(7,44,73,.66)}
-#tour .tour-hole{border-radius:12px;box-shadow:0 0 0 9999px rgba(7,44,73,.66);outline:2px solid var(--sky);transition:.25s}
-#tour .tour-card{position:fixed;inset-inline:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));margin-inline:auto;max-width:420px;
- background:#fff;border:1px solid #E3DCD1;border-radius:18px;padding:16px 18px;box-shadow:0 12px 40px rgba(7,44,73,.28);pointer-events:auto}
-#tour h3{font-size:17px;font-weight:700;color:var(--navy);margin:0 0 6px}
-#tour p{font-size:13.5px;line-height:1.9;color:#50606C;margin:0}
-#tour .tour-dots{display:flex;gap:5px;margin-bottom:10px}
-#tour .tour-dots i{width:6px;height:6px;border-radius:50%;background:#DCD5CA}
-#tour .tour-dots i.on{background:var(--teal);width:18px;border-radius:3px}
-#tour .tour-f{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
-@media(min-width:900px){#tour .tour-card{inset-inline:auto;inset-inline-end:28px;bottom:28px;margin:0}}
-@media(prefers-reduced-motion:reduce){#tour .tour-hole{transition:none}}
-`; document.head.appendChild(st) })();
+(() => {
+  const st = document.createElement('style'); st.textContent = `
+#coach{position:fixed;inset:0;z-index:118;pointer-events:none}
+.coach-ring{position:fixed;border-radius:12px;outline:3px solid var(--teal);box-shadow:0 0 0 5px rgba(0,116,151,.16);
+ pointer-events:none;transition:top .25s,left .25s,width .25s,height .25s;animation:coachPulse 1.9s ease-in-out infinite}
+@keyframes coachPulse{0%,100%{box-shadow:0 0 0 5px rgba(0,116,151,.16)}50%{box-shadow:0 0 0 11px rgba(0,116,151,.05)}}
+.coach-bar{position:fixed;inset-inline:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));margin-inline:auto;max-width:520px;
+ display:flex;align-items:center;gap:12px;background:var(--navy);color:#fff;border-radius:16px;padding:12px 14px;
+ box-shadow:0 10px 34px rgba(7,44,73,.34);pointer-events:auto}
+.coach-n{flex:0 0 auto;background:rgba(157,218,229,.16);color:var(--sky);border-radius:10px;padding:6px 9px;font-size:13px;font-weight:700}
+.coach-n i{opacity:.5;font-style:normal;margin:0 1px}
+.coach-t{flex:1;min-width:0}
+.coach-t b{display:block;font-size:14.5px;font-weight:700;line-height:1.5}
+.coach-t span{display:block;font-size:12px;color:#BFD7E3;line-height:1.7;margin-top:2px}
+.coach-t span b{display:inline;font-size:inherit;color:var(--sky)}
+.coach-wait{flex:0 0 auto;width:9px;height:9px;border-radius:50%;background:var(--sky);animation:coachBlink 1.2s infinite}
+@keyframes coachBlink{0%,100%{opacity:1}50%{opacity:.25}}
+.coach-x{flex:0 0 auto;color:#8FB0C4;padding:4px}
+.coach-x svg{width:16px;height:16px}
+.coach-just{animation:coachPop .45s}
+@keyframes coachPop{from{transform:translateY(8px);opacity:.4}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.coach-ring,.coach-wait,.coach-just{animation:none}}
+`; document.head.appendChild(st)
+})();

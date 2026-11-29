@@ -58,10 +58,10 @@ async function vCode(S, id) {
 const CSP = [
   "default-src 'self'",
   // الصفحة نص برمجي داخلي واحد، فيبقى unsafe-inline؛ والمصادر الخارجية محصورة
-  "script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com",
+  "script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://www.youtube.com https://s.ytimg.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
-  "img-src 'self' data: blob: https://i.ytimg.com",
+  "img-src 'self' data: blob: https://i.ytimg.com https://*.ytimg.com",
   "media-src 'self' data: blob:",
   "worker-src 'self' blob:",
   "connect-src 'self' https://cdnjs.cloudflare.com",
