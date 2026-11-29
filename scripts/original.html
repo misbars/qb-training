@@ -79,6 +79,11 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .switch button{padding:8px 6px;border-radius:8px;font-size:13px;color:#BFD3E0}
 .switch button.on{background:var(--sky);color:var(--navy);font-weight:600}
 .switch-l{font-size:11.5px;color:#7F9CB2;margin-bottom:6px}
+.emp-hon-i{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px dotted #E3DCD1}
+.emp-hon-i:last-child{border-bottom:0}
+.emp-hon-d{width:7px;height:7px;border-radius:50%;background:var(--gold,#DEA470);margin-top:7px;flex:0 0 auto}
+.emp-hon-i b{display:block;font-size:13.5px;color:var(--navy);font-weight:600}
+.emp-hon-i span{font-size:12px;color:#6B7A85;display:block;line-height:1.6}
 .tr-role{display:block;font-size:11px;font-weight:700;color:var(--teal);margin-bottom:2px}
 .ev-btn{width:100%;display:flex;align-items:center;gap:10px;justify-content:center;border:1px dashed rgba(157,218,229,.5);color:var(--sky);padding:9px;border-radius:10px;font-size:13.5px}
 .ev-btn:hover{background:rgba(157,218,229,.1)}
@@ -3805,6 +3810,9 @@ function vAdmSet(){
    <div class="fgrid3" style="margin-top:10px"><div class="field"><label for="st_rp">نسبة المشاهدة المطلوبة %</label><input class="inp" id="st_rp" type="number" min="50" max="100" value="${s.requiredPct}"></div><div class="field"><label for="st_ps">درجة النجاح %</label><input class="inp" id="st_ps" type="number" min="1" max="100" value="${s.passScore}"></div><div class="field"><label for="st_ma">عدد المحاولات</label><input class="inp" id="st_ma" type="number" min="1" max="10" value="${s.maxAttempts}"></div></div>
    <label class="chk"><input type="checkbox" id="st_rt" ${s.allowRetake?'checked':''}>السماح بإعادة الاختبار افتراضيًا</label>
    <label class="chk"><input type="checkbox" id="st_sf" ${s.seekForward?'checked':''}>السماح بالتقديم في الفيديو افتراضيًا (لا يمنح رصيدًا)</label></div></section>
+  <section class="card pad"><h3>الصفحة العامة</h3><div style="margin-top:12px">
+   <label class="chk"><input type="checkbox" id="st_ph" ${s.publicHonors!==false?'checked':''}>عرض أسماء من أتمّوا دوراتهم في الصفحة الرئيسية وفي رئيسية الموظف</label>
+   <div class="ins">الصفحة الرئيسية يفتحها أي أحد بلا تسجيل دخول. ولا يخرج من المنصة إلا الاسم الأول واللقب واسم الدورة — بلا قسم ولا بريد ولا ترتيب، وبلا ذكر لمن لم يُتمّ. أطفئه متى شئت.</div></div></section>
   <section class="card pad"><h3>الحسابات</h3><div style="margin-top:12px"><div class="field"><label for="st_dm">نطاق البريد المؤسسي المسموح</label><input class="inp" id="st_dm" dir="ltr" value="${esc(s.emailDomain||'')}" placeholder="example.org.sa"></div><div class="ins">يُرفض إنشاء حساب بنطاق مختلف. اتركه فارغًا لإلغاء الشرط.</div></div></section></div>
   <div style="margin-top:16px"><button class="btn" data-act="set-save">حفظ الإعدادات</button></div>`;
 }
@@ -3813,7 +3821,7 @@ function saveSettings(){
   const rp=+fieldVal('st_rp'),ps=+fieldVal('st_ps'),ma=+fieldVal('st_ma');
   if(!(rp>=50&&rp<=100)||!(ps>=1&&ps<=100)||!(ma>=1&&ma<=10)){toast('قيم غير صالحة','راجع النسب وعدد المحاولات');return}
   const dm=fieldVal('st_dm').toLowerCase().replace(/^@/,'');if(dm&&!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(dm)){toast('نطاق البريد غير صالح');return}
-  Object.assign(DB.settings,{lmApproval:$('#st_lm').checked,commApproval:$('#st_cm').checked,requiredPct:rp,passScore:ps,maxAttempts:ma,allowRetake:$('#st_rt').checked,seekForward:$('#st_sf').checked,emailDomain:dm});
+  Object.assign(DB.settings,{lmApproval:$('#st_lm').checked,commApproval:$('#st_cm').checked,requiredPct:rp,passScore:ps,maxAttempts:ma,allowRetake:$('#st_rt').checked,seekForward:$('#st_sf').checked,publicHonors:$('#st_ph').checked,emailDomain:dm});
   commit('settings');audit('settings.update','settings','',JSON.stringify({lm:DB.settings.lmApproval,rp,ps,ma}));toast('حُفظت الإعدادات');
 }
 

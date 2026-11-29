@@ -550,10 +550,42 @@ async function api(req, env, url) {
       ).first();
       return Math.round((r && r.h) || 0);
     };
+    /* مسارات الأدلة مضمّنة في الواجهة لا صفوفًا في القاعدة، فلا يراها
+       العدّ. تُحسب هنا، ولا تُحسب مرتين لو صار لأحدها صفٌّ بمشاركين. */
+    const BUILTIN = ['leaders', 'edu_mgr', 'edu_head', 'edu_staff', 'comm_mgr', 'comm_head', 'comm_staff'];
+    const trackCount = async () => {
+      const r = await S.db.prepare(`SELECT id FROM rows WHERE col='tracks' AND ${LIVE}`).all();
+      const own = (r.results || []).map(x => x.id).filter(id => !BUILTIN.includes(id));
+      return own.length + BUILTIN.length;
+    };
     const [courses, tracks, certs, hrs] = await Promise.all([
-      count('courses', 'libs'), count('tracks'), count('completions'), hours()
+      count('courses', 'libs'), trackCount(), count('completions'), hours()
     ]);
-    return json({ courses, tracks, certs, hours: hrs }, 200, { 'Cache-Control': 'public, max-age=600' });
+    /* أسماء المنجزين على صفحةٍ يفتحها أي أحد: طلبتها الجمعية. فلا يخرج
+       منها إلا الاسم الأول واللقب والإنجاز وتاريخه — لا قسم ولا بريد ولا
+       ترتيب ولا تقصير. ويُطفئها مسؤول النظام من الإعدادات متى شاء. */
+    let honors = [];
+    const on = (await setts(S)).publicHonors !== false;
+    if (on) {
+      const rs = await S.db.prepare(
+        `SELECT data FROM rows WHERE col='completions' AND ${LIVE}
+           AND COALESCE(json_extract(data,'$.pending'),0)=0
+           AND COALESCE(json_extract(data,'$.cert'),'')<>''
+         ORDER BY json_extract(data,'$.date') DESC LIMIT 40`).all();
+      const names = new Map(), titles = new Map();
+      const short = n => { const w = String(n || '').trim().split(/\s+/).filter(Boolean);
+        return w.length > 2 ? w[0] + ' ' + w[w.length - 1] : w.join(' ') };
+      for (const r of (rs.results || [])) {
+        if (honors.length >= 8) break;
+        let c; try { c = JSON.parse(r.data) } catch (e) { continue }
+        if (!names.has(c.userId)) { const u = await S.user(c.userId); names.set(c.userId, u && u.active !== false ? short(u.name) : '') }
+        const nm = names.get(c.userId); if (!nm) continue;
+        const key = (c.kind === 'c' ? 'courses:' : 'libs:') + c.refId;
+        if (!titles.has(key)) { const t = await S.row(c.kind === 'c' ? 'courses' : 'libs', String(c.refId)); titles.set(key, t && !t.deleted ? (t.obj.title || '') : '') }
+        honors.push({ name: nm, what: titles.get(key) || 'دورة', date: c.date || '' });
+      }
+    }
+    return json({ courses, tracks, certs, hours: hrs, honors }, 200, { 'Cache-Control': 'public, max-age=600' });
   }
 
   const ses = await session(req, S);

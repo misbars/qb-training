@@ -96,6 +96,7 @@ VIEWS.home=function(){
      <div class="ring" style="--p:${Math.min(100,p)}"><div><div><b class="num">${p}%</b></div></div></div>
      <div><b class="emp-prog-t">${h>=TARGET_H?'حققت مستهدفك السنوي':`باقي ${num(Math.max(0,TARGET_H-h))} ساعة على مستهدفك`}</b><span><bdi class="num">${num(h)}</bdi> من ${TARGET_H} ساعة هذا العام · ${certs} ${certs===1?'شهادة':certs===2?'شهادتان':certs<=10?'شهادات':'شهادة'}</span><button class="linkbtn" data-act="go" data-v="record">عرض سجلي</button></div>
     </section>
+    ${empHonors()}
     ${rec.length?`<section class="card pad emp-rec"><h2 class="emp-h2" style="margin:0 0 8px">مقترح لك</h2>${rec.map(({c})=>`<button class="emp-rec-i" data-act="go" data-v="opportunities"><b>${esc(c.title)}</b><span>${dow(c.date)} ${fmt(c.date)} · ${esc(c.fmt||'')} · <bdi class="num">${num(c.hours)}</bdi> ${c.hours>2&&c.hours<11?'ساعات':'ساعة'}</span></button>`).join('')}<button class="linkbtn" data-act="go" data-v="opportunities">كل الدورات</button></section>`:''}
    </aside>
   </div></div>`;
@@ -116,3 +117,17 @@ ACT['emp-visit']=function(t){S.tab.devp='visits';go('devp');setTimeout(()=>visit
    ولا جدول جديد. تصل إدارة التدريب وتُجاب كما تُجاب الاستفسارات */
 VIEWS.ideas = () => `${pg('الأفكار والرؤى', 'دوّن أفكارك وملاحظاتك ومقترحاتك المهنية والعلمية التي استفدتها في مسيرتك، ليتسنّى للزملاء توثيق هذه المعرفة. ولك أن تمهرها باسمك أو تكتبها دون اسم.')}
  ${commentWidget('general', 'box')}`;
+
+/* «أتمّوا مؤخرًا»: طلبت الجمعية أن تظهر أسماء المنجزين. ومصدرها نقطة
+   الأرقام العامة نفسها، لأن الموظف لا يقرأ سجلّات غيره — فمصدرٌ واحد
+   للداخل والخارج، ويُطفئه مسؤول النظام من الإعدادات. ولا ترتيب فيه:
+   حركةٌ حول الموظف لا مسابقةٌ بينه وبين زملائه. */
+function empHonors(){
+  if(typeof loadPublicStats==='function')loadPublicStats();
+  const H=((S.pub||{}).honors)||[];
+  if(!H.length)return '';
+  return `<section class="card pad emp-hon" aria-label="أتمّوا مؤخرًا">
+   <h2 class="emp-h2" style="margin:0 0 8px">أتمّوا مؤخرًا</h2>
+   ${H.slice(0,5).map(h=>`<div class="emp-hon-i"><span class="emp-hon-d" aria-hidden="true"></span><div><b>${esc(h.name)}</b><span>${esc(h.what)}</span></div></div>`).join('')}
+  </section>`;
+}

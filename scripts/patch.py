@@ -706,7 +706,7 @@ h=h.replace(_lv, r"""S.gate='home';
 async function loadPublicStats(){
   if(S._pubTried)return; S._pubTried=true;
   try{const r=await fetch('/api/public/stats',{headers:{'Accept':'application/json'}});
-      if(r.ok){S.pub=await r.json(); if(!S.me)draw()}}catch(e){}
+      if(r.ok){S.pub=await r.json(); draw()}}catch(e){}
 }
 const HM_STEPS=[
  ['مسارك','اختر المسار الذي يناسب وظيفتك، أو ابدأ من المسار الذي رُشِّحت له.',
@@ -804,6 +804,13 @@ function homeView(){
 
  ${cards.length?`<section class="hm-in hm-stats" style="--n:${cards.length}" aria-label="أرقام المنصة">
   ${cards.map(([k,l],i)=>`<div class="hm-stat" style="--d:${i*70}ms"><b>${hmNum(st[k])}</b><span>${l}</span></div>`).join('')}
+ </section>`:''}
+
+ ${(st.honors||[]).length?`<section class="hm-in hm-honors" id="hm-honors" aria-label="أتمّوا مؤخرًا">
+  <h2 class="hm-rv">أتمّوا مؤخرًا</h2>
+  <div class="hm-hrow">${st.honors.map((h,i)=>`<article class="hm-honor" style="--d:${i*60}ms">
+   <span class="hm-hi" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M8.5 13.5 7 21l5-2.2L17 21l-1.5-7.5"/></svg></span>
+   <b>${esc(h.name)}</b><span>${esc(h.what)}</span></article>`).join('')}</div>
  </section>`:''}
 
  <section class="hm-in hm-steps" id="hm-steps">
@@ -1113,6 +1120,17 @@ section[id]{scroll-margin-top:72px}
 }
 /* بطاقتا الأرقام كانتا تُمدّان على العرض كله: رقم واحد في 530px */
 .hm-stats{max-width:calc(var(--n,4) * 300px);margin-inline:auto}
+.hm-honors{padding-block:clamp(34px,5vw,56px)}
+.hm-hrow{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.hm-honor{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #E3DCD1;border-radius:999px;
+ padding:9px 16px 9px 12px;box-shadow:0 1px 3px rgba(7,44,73,.06);opacity:0;transform:translateY(8px);
+ animation:hmUp .5s var(--d,0ms) both}
+.hm-honor b{font-size:14px;color:var(--navy);font-weight:700}
+.hm-honor span{font-size:12.5px;color:#6B7A85;max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hm-hi{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(222,164,112,.18);flex:0 0 auto}
+.hm-hi svg{width:15px;height:15px;fill:none;stroke:#B9773F;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@keyframes hmUp{to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.hm-honor{animation:none;opacity:1;transform:none}}
 /* البطل: العمودان كانا متباعدين ووسطه فراغ ميت */
 .hm-hwrap{max-width:980px;margin-inline:auto}
 

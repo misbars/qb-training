@@ -90,6 +90,11 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .switch button{padding:8px 6px;border-radius:8px;font-size:13px;color:#BFD3E0}
 .switch button.on{background:var(--sky);color:var(--navy);font-weight:600}
 .switch-l{font-size:11.5px;color:#7F9CB2;margin-bottom:6px}
+.emp-hon-i{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px dotted #E3DCD1}
+.emp-hon-i:last-child{border-bottom:0}
+.emp-hon-d{width:7px;height:7px;border-radius:50%;background:var(--gold,#DEA470);margin-top:7px;flex:0 0 auto}
+.emp-hon-i b{display:block;font-size:13.5px;color:var(--navy);font-weight:600}
+.emp-hon-i span{font-size:12px;color:#6B7A85;display:block;line-height:1.6}
 .tr-role{display:block;font-size:11px;font-weight:700;color:var(--teal);margin-bottom:2px}
 .ev-btn{width:100%;display:flex;align-items:center;gap:10px;justify-content:center;border:1px dashed rgba(157,218,229,.5);color:var(--sky);padding:9px;border-radius:10px;font-size:13.5px}
 .ev-btn:hover{background:rgba(157,218,229,.1)}
@@ -561,6 +566,17 @@ section[id]{scroll-margin-top:72px}
 }
 /* بطاقتا الأرقام كانتا تُمدّان على العرض كله: رقم واحد في 530px */
 .hm-stats{max-width:calc(var(--n,4) * 300px);margin-inline:auto}
+.hm-honors{padding-block:clamp(34px,5vw,56px)}
+.hm-hrow{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.hm-honor{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #E3DCD1;border-radius:999px;
+ padding:9px 16px 9px 12px;box-shadow:0 1px 3px rgba(7,44,73,.06);opacity:0;transform:translateY(8px);
+ animation:hmUp .5s var(--d,0ms) both}
+.hm-honor b{font-size:14px;color:var(--navy);font-weight:700}
+.hm-honor span{font-size:12.5px;color:#6B7A85;max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hm-hi{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(222,164,112,.18);flex:0 0 auto}
+.hm-hi svg{width:15px;height:15px;fill:none;stroke:#B9773F;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@keyframes hmUp{to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.hm-honor{animation:none;opacity:1;transform:none}}
 /* البطل: العمودان كانا متباعدين ووسطه فراغ ميت */
 .hm-hwrap{max-width:980px;margin-inline:auto}
 
@@ -1648,7 +1664,7 @@ S.gate='home';
 async function loadPublicStats(){
   if(S._pubTried)return; S._pubTried=true;
   try{const r=await fetch('/api/public/stats',{headers:{'Accept':'application/json'}});
-      if(r.ok){S.pub=await r.json(); if(!S.me)draw()}}catch(e){}
+      if(r.ok){S.pub=await r.json(); draw()}}catch(e){}
 }
 const HM_STEPS=[
  ['مسارك','اختر المسار الذي يناسب وظيفتك، أو ابدأ من المسار الذي رُشِّحت له.',
@@ -1746,6 +1762,13 @@ function homeView(){
 
  ${cards.length?`<section class="hm-in hm-stats" style="--n:${cards.length}" aria-label="أرقام المنصة">
   ${cards.map(([k,l],i)=>`<div class="hm-stat" style="--d:${i*70}ms"><b>${hmNum(st[k])}</b><span>${l}</span></div>`).join('')}
+ </section>`:''}
+
+ ${(st.honors||[]).length?`<section class="hm-in hm-honors" id="hm-honors" aria-label="أتمّوا مؤخرًا">
+  <h2 class="hm-rv">أتمّوا مؤخرًا</h2>
+  <div class="hm-hrow">${st.honors.map((h,i)=>`<article class="hm-honor" style="--d:${i*60}ms">
+   <span class="hm-hi" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M8.5 13.5 7 21l5-2.2L17 21l-1.5-7.5"/></svg></span>
+   <b>${esc(h.name)}</b><span>${esc(h.what)}</span></article>`).join('')}</div>
  </section>`:''}
 
  <section class="hm-in hm-steps" id="hm-steps">
@@ -4642,6 +4665,9 @@ function vAdmSet(){
    <div class="fgrid3" style="margin-top:10px"><div class="field"><label for="st_rp">نسبة المشاهدة المطلوبة %</label><input class="inp" id="st_rp" type="number" min="50" max="100" value="${s.requiredPct}"></div><div class="field"><label for="st_ps">درجة النجاح %</label><input class="inp" id="st_ps" type="number" min="1" max="100" value="${s.passScore}"></div><div class="field"><label for="st_ma">عدد المحاولات</label><input class="inp" id="st_ma" type="number" min="1" max="10" value="${s.maxAttempts}"></div></div>
    <label class="chk"><input type="checkbox" id="st_rt" ${s.allowRetake?'checked':''}>السماح بإعادة الاختبار افتراضيًا</label>
    <label class="chk"><input type="checkbox" id="st_sf" ${s.seekForward?'checked':''}>السماح بالتقديم في الفيديو افتراضيًا (لا يمنح رصيدًا)</label></div></section>
+  <section class="card pad"><h3>الصفحة العامة</h3><div style="margin-top:12px">
+   <label class="chk"><input type="checkbox" id="st_ph" ${s.publicHonors!==false?'checked':''}>عرض أسماء من أتمّوا دوراتهم في الصفحة الرئيسية وفي رئيسية الموظف</label>
+   <div class="ins">الصفحة الرئيسية يفتحها أي أحد بلا تسجيل دخول. ولا يخرج من المنصة إلا الاسم الأول واللقب واسم الدورة — بلا قسم ولا بريد ولا ترتيب، وبلا ذكر لمن لم يُتمّ. أطفئه متى شئت.</div></div></section>
   <section class="card pad"><h3>الحسابات</h3><div style="margin-top:12px"><div class="field"><label for="st_dm">نطاق البريد المؤسسي المسموح</label><input class="inp" id="st_dm" dir="ltr" value="${esc(s.emailDomain||'')}" placeholder="example.org.sa"></div><div class="ins">يُرفض إنشاء حساب بنطاق مختلف. اتركه فارغًا لإلغاء الشرط.</div></div></section></div>
   <div style="margin-top:16px"><button class="btn" data-act="set-save">حفظ الإعدادات</button></div>`;
 }
@@ -4650,7 +4676,7 @@ function saveSettings(){
   const rp=+fieldVal('st_rp'),ps=+fieldVal('st_ps'),ma=+fieldVal('st_ma');
   if(!(rp>=50&&rp<=100)||!(ps>=1&&ps<=100)||!(ma>=1&&ma<=10)){toast('قيم غير صالحة','راجع النسب وعدد المحاولات');return}
   const dm=fieldVal('st_dm').toLowerCase().replace(/^@/,'');if(dm&&!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(dm)){toast('نطاق البريد غير صالح');return}
-  Object.assign(DB.settings,{lmApproval:$('#st_lm').checked,commApproval:$('#st_cm').checked,requiredPct:rp,passScore:ps,maxAttempts:ma,allowRetake:$('#st_rt').checked,seekForward:$('#st_sf').checked,emailDomain:dm});
+  Object.assign(DB.settings,{lmApproval:$('#st_lm').checked,commApproval:$('#st_cm').checked,requiredPct:rp,passScore:ps,maxAttempts:ma,allowRetake:$('#st_rt').checked,seekForward:$('#st_sf').checked,publicHonors:$('#st_ph').checked,emailDomain:dm});
   commit('settings');audit('settings.update','settings','',JSON.stringify({lm:DB.settings.lmApproval,rp,ps,ma}));toast('حُفظت الإعدادات');
 }
 
@@ -5383,6 +5409,7 @@ VIEWS.home=function(){
      <div class="ring" style="--p:${Math.min(100,p)}"><div><div><b class="num">${p}%</b></div></div></div>
      <div><b class="emp-prog-t">${h>=TARGET_H?'حققت مستهدفك السنوي':`باقي ${num(Math.max(0,TARGET_H-h))} ساعة على مستهدفك`}</b><span><bdi class="num">${num(h)}</bdi> من ${TARGET_H} ساعة هذا العام · ${certs} ${certs===1?'شهادة':certs===2?'شهادتان':certs<=10?'شهادات':'شهادة'}</span><button class="linkbtn" data-act="go" data-v="record">عرض سجلي</button></div>
     </section>
+    ${empHonors()}
     ${rec.length?`<section class="card pad emp-rec"><h2 class="emp-h2" style="margin:0 0 8px">مقترح لك</h2>${rec.map(({c})=>`<button class="emp-rec-i" data-act="go" data-v="opportunities"><b>${esc(c.title)}</b><span>${dow(c.date)} ${fmt(c.date)} · ${esc(c.fmt||'')} · <bdi class="num">${num(c.hours)}</bdi> ${c.hours>2&&c.hours<11?'ساعات':'ساعة'}</span></button>`).join('')}<button class="linkbtn" data-act="go" data-v="opportunities">كل الدورات</button></section>`:''}
    </aside>
   </div></div>`;
@@ -5403,6 +5430,20 @@ ACT['emp-visit']=function(t){S.tab.devp='visits';go('devp');setTimeout(()=>visit
    ولا جدول جديد. تصل إدارة التدريب وتُجاب كما تُجاب الاستفسارات */
 VIEWS.ideas = () => `${pg('الأفكار والرؤى', 'دوّن أفكارك وملاحظاتك ومقترحاتك المهنية والعلمية التي استفدتها في مسيرتك، ليتسنّى للزملاء توثيق هذه المعرفة. ولك أن تمهرها باسمك أو تكتبها دون اسم.')}
  ${commentWidget('general', 'box')}`;
+
+/* «أتمّوا مؤخرًا»: طلبت الجمعية أن تظهر أسماء المنجزين. ومصدرها نقطة
+   الأرقام العامة نفسها، لأن الموظف لا يقرأ سجلّات غيره — فمصدرٌ واحد
+   للداخل والخارج، ويُطفئه مسؤول النظام من الإعدادات. ولا ترتيب فيه:
+   حركةٌ حول الموظف لا مسابقةٌ بينه وبين زملائه. */
+function empHonors(){
+  if(typeof loadPublicStats==='function')loadPublicStats();
+  const H=((S.pub||{}).honors)||[];
+  if(!H.length)return '';
+  return `<section class="card pad emp-hon" aria-label="أتمّوا مؤخرًا">
+   <h2 class="emp-h2" style="margin:0 0 8px">أتمّوا مؤخرًا</h2>
+   ${H.slice(0,5).map(h=>`<div class="emp-hon-i"><span class="emp-hon-d" aria-hidden="true"></span><div><b>${esc(h.name)}</b><span>${esc(h.what)}</span></div></div>`).join('')}
+  </section>`;
+}
 
 /* مولَّد — لا يُحرَّر. المصدر tracks/*.json، ويُعاد بـ scripts/extract-tracks.py.
    مسارات الأدلة الستة مضمّنة في المنصة كما يُضمّن مسار القيادات: لا
