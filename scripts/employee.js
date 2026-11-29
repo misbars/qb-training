@@ -3,7 +3,7 @@
 const EMP_GROUPS={
   learn:{label:'تعلّم',icon:'book',subs:[['library','الدورات المسجّلة والمواد'],['my-learning','دوراتي'],['opportunities','الدورات الحضورية']]},
   myrec:{label:'سجلي',icon:'award',subs:[['record','ساعاتي وشهاداتي'],['devp','الدورات الخارجية والزيارات']]},
-  account:{label:'حسابي',icon:'user',subs:[['profile','ملفي'],['selfassess','مهاراتي'],['ideas','أفكاري'],['inbox','الإشعارات'],['trainers','المدربون']]}
+  account:{label:'حسابي',icon:'user',subs:[['profile','ملفي'],['selfassess','مهاراتي'],['ideas','منجم الأفكار'],['inbox','الإشعارات'],['trainers','المدربون']]}
 };
 const EMP_GROUP_OF={};Object.entries(EMP_GROUPS).forEach(([g,o])=>o.subs.forEach(([v])=>EMP_GROUP_OF[v]=g));EMP_GROUP_OF.player='learn';EMP_GROUP_OF.reader='learn';
 NAV.employee=[['home','الرئيسية','home'],['learn','تعلّم','book'],['myrec','سجلي','award'],['account','حسابي','user']];
@@ -46,11 +46,11 @@ function empTasks(u){
     const pc=libPct(u.id,l);const att=attemptsOf(u.id,l.id,'post').length,max=(l.settings||{}).maxAttempts||3;
     const pendRetake=DB.retakes.some(r=>r.userId===u.id&&r.libId===l.id&&['pending','pending_tm'].includes(r.status));
     if(pc>=100&&att>=max){T.push({kind:'retake',title:`خلصت محاولات اختبار «${l.title}»`,sub:pendRetake?'طلب الإعادة عند إدارة التدريب، وبيوصلك إشعار بالقرار':'تقدر تطلب إعادة الدورة',btn:pendRetake?null:'اطلب إعادة',act:'openlib',id:l.id})}
-    else if(pc>=100){T.push({kind:'exam',title:`اختبار «${l.title}» جاهز`,sub:`خلصت الدروس، باقي الاختبار (${max-att} ${max-att===1?'محاولة متبقية':'محاولات متبقية'})`,btn:'ابدأ',act:'openlib',id:l.id,primary:true})}
-    else T.push({kind:'continue',title:`كمّل «${l.title}»`,sub:`وصلت ${pc}%`,pct:pc,btn:'كمّل',act:'openlib',id:l.id,primary:true});
+    else if(pc>=100){T.push({kind:'exam',title:`بقي اختبار «${l.title}»`,sub:`خلصت الدروس كلها — تبقّى الاختبار (${max-att} ${max-att===1?'محاولة متبقية':'محاولات متبقية'})`,btn:'ابدأ',act:'openlib',id:l.id,primary:true})}
+    else T.push({kind:'continue',title:`واصل «${l.title}»`,sub:pc>=70?`وصلت ${pc}% — باقي القليل`:`وصلت ${pc}%، والطريق واضح`,pct:pc,btn:'واصل',act:'openlib',id:l.id,primary:true});
   });
   // تقييم الدورات المكتملة
-  DB.completions.filter(c=>c.userId===u.id&&!surveyOf(u.id,c.kind,c.refId)).slice(0,2).forEach(c=>T.push({kind:'survey',title:`قيّم «${titleOf(c.kind,c.refId)}»`,sub:'دقيقتين، ورأيك يحسّن الدورات',btn:'قيّم',act:'rate',dkind:c.kind,id:c.refId}));
+  DB.completions.filter(c=>c.userId===u.id&&!surveyOf(u.id,c.kind,c.refId)).slice(0,2).forEach(c=>T.push({kind:'survey',title:`قيّم «${titleOf(c.kind,c.refId)}»`,sub:'دقيقتان، ورأيك يغيّر الدورة القادمة',btn:'قيّم',act:'rate',dkind:c.kind,id:c.refId}));
   // تقييم المهارات
   const nGap=gapsOfEmp(u).filter(g=>g.state==='unrated'||(g.a&&g.a.self==null)).length;
   if(nGap)T.push({kind:'skills',title:'قيّم مهاراتك',sub:`${nGap} ${nGap===1?'مهارة':nGap===2?'مهارتان':nGap<=10?'مهارات':'مهارة'} تنتظر تقييمك، وعليها نقترح لك الدورات`,btn:'قيّم',act:'go',v:'selfassess'});
@@ -84,11 +84,11 @@ VIEWS.home=function(){
   const certs=DB.completions.filter(c=>c.userId===u.id&&inc(c)).length;
   const n=act.length;
   return `<div class="emp-home">
-  <div class="emp-head"><div><h1>هلا ${esc(u.name.split(' ')[0])}</h1><p>${n?`عندك <b>${n===1?'شي واحد':n===2?'شيئين':n+' أشياء'}</b> ${n===1?'يحتاجك':'تحتاجك'}`:'ما عندك شي مطلوب الحين'}</p></div>
+  <div class="emp-head"><div><h1>هلا ${esc(u.name.split(' ')[0])}</h1><p>${n?`عندك <b>${n===1?'شي واحد':n===2?'شيئين':n+' أشياء'}</b> ${n===1?'يحتاجك':'تحتاجك'} — ابدأ بالأول وبتمشي البقية`:'ما عندك شي مطلوب — ووقتك هذا أحسن فرصة تتقدّم خطوة في مسارك'}</p></div>
    <button class="btn gold" data-act="emp-add">${ico('plus')}أضف إنجاز</button></div>
   <div class="emp-cols">
    <section class="emp-tasks" aria-label="المطلوب منك">
-    ${act.length?act.map(taskCard).join(''):`<div class="card empty" style="padding:32px">${ico('check')}<div><b style="color:var(--navy)">كل شي تمام</b><div class="small muted" style="margin-top:4px">تصفح الدورات المتاحة لو تبي تتعلّم شي جديد.</div></div><button class="btn" style="margin-top:12px" data-act="go" data-v="opportunities">تصفح الدورات</button></div>`}
+    ${act.length?act.map(taskCard).join(''):`<div class="card empty" style="padding:32px">${ico('check')}<div><b style="color:var(--navy)">كل شي تمام</b><div class="small muted" style="margin-top:4px">ما عليك شي مطلوب اليوم. وأحسن وقتٍ تتقدّم فيه هو الوقت الذي ما أحد يطلبك فيه.</div></div><button class="btn" style="margin-top:12px" data-act="go" data-v="opportunities">تصفح الدورات</button></div>`}
     ${wait.length?`<h2 class="emp-h2">ننتظر غيرك</h2>${wait.map(taskCard).join('')}`:''}
    </section>
    <aside class="emp-side">
@@ -115,7 +115,7 @@ ACT['emp-visit']=function(t){S.tab.devp='visits';go('devp');setTimeout(()=>visit
 
 /* نافذة الأفكار والرؤى: تعليقٌ نوعه «فكرة» على هدفٍ عام، لا شاشة جديدة
    ولا جدول جديد. تصل إدارة التدريب وتُجاب كما تُجاب الاستفسارات */
-VIEWS.ideas = () => `${pg('الأفكار والرؤى', 'دوّن أفكارك وملاحظاتك ومقترحاتك المهنية والعلمية التي استفدتها في مسيرتك، ليتسنّى للزملاء توثيق هذه المعرفة. ولك أن تمهرها باسمك أو تكتبها دون اسم.')}
+VIEWS.ideas = () => `${pg('منجم الأفكار', 'دوّن أفكارك وملاحظاتك ومقترحاتك المهنية والعلمية التي استفدتها في مسيرتك، حتى يتسنّى للزملاء توثيق هذه المعرفة. وإن أردت فامهرها باسمك، أو اكتبها باسم مستعار.')}
  ${commentWidget('general', 'box')}`;
 
 /* «أتمّوا مؤخرًا»: طلبت الجمعية أن تظهر أسماء المنجزين. ومصدرها نقطة

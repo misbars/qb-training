@@ -176,7 +176,7 @@ function trPodcast(p, key) {
   return `<div class="tr-pod">${loaded
     ? `<div class="tr-yt"><iframe src="https://www.youtube-nocookie.com/embed/${p.yt}?autoplay=1&rel=0" title="${esc(p.t)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`
     : `<button class="tr-yt tr-yt-off" data-act="tr-play" data-k="${key}" aria-label="تشغيل الحلقة: ${esc(p.t)}" style="background-image:url(https://i.ytimg.com/vi/${p.yt}/hqdefault.jpg)"><span>${ico('play')}</span></button>`}
-   <div class="tr-pod-meta"><span class="small muted">حلقة صوتية · ${esc(p.src)} · ${esc(p.dur)}</span><b>${esc(p.t)}</b><span class="small">${esc(p.why)}</span>
+   <div class="tr-pod-meta"><span class="small muted">حلقة بودكاست · ${esc(p.src)} · ${esc(p.dur)}</span><b>${esc(p.t)}</b><span class="small">${esc(p.why)}</span>
    <a class="linkbtn" href="https://www.youtube.com/watch?v=${p.yt}" target="_blank" rel="noopener">اسمعها في تطبيق يوتيوب ${ico('ext')}</a></div></div>`;
 }
 
@@ -187,7 +187,7 @@ function vTrackMap() {
   const all = sm.done === TRACK.axes.length;
   return `${pg(TRACK.title, TRACK.audience)}
   <div class="card tr-hero"><div class="tr-hero-t"><h2>${axN(TRACK.axes.length)}، لكل محور ثلاث خطوات</h2><p>${esc(TRACK.intro)}</p>
-    <div class="tr-legend"><span><b>الدورة</b> = المعرفة</span><span><b>الحلقة الصوتية</b> = القناعة</span><span><b>بطاقة التطبيق</b> = المهارة</span></div></div>
+    <div class="tr-legend"><span><b>الدورة</b> = المعرفة</span><span><b>الحلقة</b> = القناعة</span><span><b>بطاقة التطبيق</b> = المهارة</span></div></div>
     <div class="tr-hero-s">${trRing(sm.done, TRACK.axes.length)}<div><b>محاور مكتملة</b><span class="num">${num(sm.hours)} ساعة معتمدة</span>${sm.pending ? `<span>${sm.pending} شهادة بانتظار الاعتماد</span>` : ''}</div></div></div>
   ${startDone ? '' : `<div class="card pad tr-start"><h3>${ico('flag')} قبل ما تبدأ: وقفة مع واقع عملكم</h3><p>${esc(TRACK.start.q)}</p>
     <div class="fgrid">${TRACK.start.f.map((l, i) => `<div class="field"><label for="trs_${i}">${l}</label><textarea class="inp" id="trs_${i}" rows="2" maxlength="400">${esc((p.start || {})[i] || '')}</textarea></div>`).join('')}</div>
@@ -228,9 +228,9 @@ function vTrackAxis(n) {
    <ol class="tr-howto"><li>افتح الدورة في ${esc(c.pf)} وسجّل مجانًا.</li><li>أكمل الدورة ونزّل شهادة الإتمام.</li><li>ارفع الشهادة هنا، وتنحسب ساعاتها بعد اعتماد إدارة التدريب.</li></ol>
    <div class="row wrap" style="gap:8px"><a class="btn tr-cta" href="${c.url}" target="_blank" rel="noopener">${ico('ext')} افتح الدورة وابدأ</a>${certBlock}</div>
    ${c.extra ? `<p class="small" style="margin-top:10px">دورة داعمة (اختيارية): <a href="${c.extra.url}" target="_blank" rel="noopener">${esc(c.extra.name)} — ${esc(c.extra.pf)}</a></p>` : ''}</div></section>
-  ${!(a.p && (a.p.yt || a.p.t)) ? '' : `<section class="card pad tr-step"><div class="tr-step-h"><span class="tr-sn">2</span><div><span class="tr-role">الخطوة الثانية · القناعة</span><h3>${esc((a.p && a.p.t) || 'الحلقة الصوتية')}</h3><span class="small muted">${esc((a.p && a.p.src) || '')}${a.p && a.p.dur ? ' · ' + esc(a.p.dur) : ''} · اسمعها هنا أو في الطريق</span></div></div>
+  ${!(a.p && (a.p.yt || a.p.t)) ? '' : `<section class="card pad tr-step"><div class="tr-step-h"><span class="tr-sn">2</span><div><span class="tr-role">الخطوة الثانية · القناعة</span><h3>${esc((a.p && a.p.t) || 'الحلقة')}</h3><span class="small muted">${esc((a.p && a.p.src) || '')}${a.p && a.p.dur ? ' · ' + esc(a.p.dur) : ''} · شاهدها هنا أو استمع لها في الطريق</span></div></div>
    ${trPodcast(a.p, 'ax' + a.n)}
-   <div class="row" style="justify-content:flex-end;margin-top:10px">${st.pod === 'done' && st.a.pod ? `<span class="tr-pill tr-ok">${ico('check')} استمعت ${fmt(String(st.a.pod).slice(0, 10))}</span>` : `<button class="btn" data-act="tr-pod" data-n="${a.n}">${ico('check')} استمعت للحلقة</button>`}</div></section>`}
+   <div class="row" style="justify-content:flex-end;margin-top:10px">${st.pod === 'done' && st.a.pod ? `<span class="tr-pill tr-ok">${ico('check')} أنهيتها ${fmt(String(st.a.pod).slice(0, 10))}</span>` : `<button class="btn" data-act="tr-pod" data-n="${a.n}">${ico('check')} أنهيت الحلقة</button>`}</div></section>`}
   <section class="card pad tr-step"><div class="tr-step-h"><span class="tr-sn">${(a.p && (a.p.yt || a.p.t)) ? 3 : 2}</span><div><span class="tr-role">الخطوة ${(a.p && (a.p.yt || a.p.t)) ? 'الثالثة' : 'الثانية'} · المهارة</span><h3>${esc(a.k.t)}</h3><span class="small muted">20 دقيقة في جلسة واحدة</span></div></div><p>${esc(a.k.intro)} إن لم يتوفر عمل قائم، اعتبروا البطاقة تمرينًا على المثال.</p>
    <ol class="tr-howto">${a.k.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
    <details class="tr-ex"><summary>مثال تدريبي للتوضيح</summary><p>${esc(a.k.ex)}</p></details>
@@ -247,7 +247,7 @@ function vTrackBonus() {
   return `<div class="tr-back"><button class="linkbtn" data-act="tr-axis" data-n="">${ico('menu')} خريطة المسار</button></div>
   <div class="tr-axhead"><span class="tr-n">${ico('spark')}</span><div><h1>${esc(b.t)}</h1><p>${esc(b.s)}</p></div></div>
   <section class="card pad tr-step">${trPodcast(b.p, 'ai')}
-   <div class="row" style="justify-content:flex-end;margin-top:10px">${bo.pod ? `<span class="tr-pill tr-ok">${ico('check')} استمعت</span>` : `<button class="btn" data-act="tr-pod" data-n="ai">${ico('check')} استمعت للحلقة</button>`}</div></section>
+   <div class="row" style="justify-content:flex-end;margin-top:10px">${bo.pod ? `<span class="tr-pill tr-ok">${ico('check')} استمعت</span>` : `<button class="btn" data-act="tr-pod" data-n="ai">${ico('check')} أنهيت الحلقة</button>`}</div></section>
   <section class="card pad tr-step"><h3>جرّبوا تجربة صغيرة هذا الأسبوع</h3><p>${esc(b.tryIt)}</p>
    <h3 style="margin-top:10px">قواعد الاستخدام الآمن</h3><ul class="tr-rules">${b.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
    <h3 style="margin-top:12px">بطاقة التجربة <span class="small muted">(اختيارية)</span></h3>
@@ -481,7 +481,7 @@ empTasks = function (u) {
     const s = trSummary(u.id), N = (TRACK.axes || []).length || 1;
     if (!s.final && s.next) T.splice(Math.min(1, T.length), 0, { kind: 'track', title: `${TRACK.title}: ${s.next.t}`,
       sub: `المحور ${s.next.n} من ${N} · أكملتَ ${s.done} منها`, pct: Math.round(s.done * 100 / N),
-      btn: s.started ? 'كمّل' : 'ابدأ', primary: true, act: 'tr-axis', v: '' });
+      btn: s.started ? 'واصل' : 'ابدأ الآن', primary: true, act: 'tr-axis', v: '' });
   }
   return T;
 };
