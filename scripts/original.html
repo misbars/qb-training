@@ -1502,7 +1502,55 @@ function libDash(){
 }
 function libCourses(){
   const L=DB.libs.filter(inc);
-  return `<div class="card tbl-wrap"><table><thead><tr><th>الدورة</th><th>المصدر والحقوق</th><th>الدروس</th><th>الحالة</th><th></th></tr></thead><tbody>${L.map(l=>{const iss=libPublishIssues(l);const nb=new Set(DB.progress.filter(p=>allLessons(l).some(x=>x.id===p.lessonId)).map(p=>p.userId)).size;return `<tr><td><b style="color:var(--navy);font-weight:600">${esc(l.title)}</b> ${demoTag(l)}<div class="small muted">${esc((trainerById(l.trainerId)||{}).name||'')} · ${CATS[l.cat]}</div></td><td>${SRC_AR[l.source]}<div class="small ${l.rights.status==='unverified'?'':'muted'}" style="${l.rights.status==='unverified'?'color:var(--bad)':''}">${RIGHTS_AR[l.rights.status]}${l.rights.ref?' · '+esc(l.rights.ref):''}</div>${l.source==='youtube'?`<div class="small" style="margin-top:4px;${l.embed&&!l.embed.ok?'color:var(--bad)':''}">${l.embed?(l.embed.ok?'✓ التضمين متاح (آخر فحص '+esc(fmt(l.embed.at.slice(0,10)))+')':'⚠ التضمين غير متاح: '+esc(l.embed.msg)):'التضمين لم يُفحص بعد'} <button class="btn ghost sm" data-act="yt-check" data-id="${l.id}">فحص التضمين</button></div>`:''}</td><td class="num">${allLessons(l).length}<div class="small muted">${nb} متعلّم</div></td><td><span class="tag ${l.status==='published'?'ok':l.status==='review'?'warn':''}">${LIB_ST[l.status]}</span>${l.status==='published'&&iss.length?'<div class="small" style="color:var(--bad)">مخفية: '+esc(iss[0])+'</div>':''}</td><td style="text-align:end"><button class="btn ghost sm" data-act="editlib" data-id="${l.id}">تحرير</button></td></tr>`}).join('')||'<tr><td colspan="5" class="muted" style="text-align:center;padding:24px">لا دورات</td></tr>'}</tbody></table></div>`;
+  return `<div class="card tbl-wrap"><table><thead><tr><th>الدورة</th><th>المصدر والحقوق</th><th>الدروس</th><th>الحالة</th><th></th></tr></thead><tbody>${L.map(l=>{const iss=libPublishIssues(l);const nb=new Set(DB.progress.filter(p=>allLessons(l).some(x=>x.id===p.lessonId)).map(p=>p.userId)).size;return `<tr><td><b style="color:var(--navy);font-weight:600">${esc(l.title)}</b> ${demoTag(l)}<div class="small muted">${esc((trainerById(l.trainerId)||{}).name||'')} · ${CATS[l.cat]}</div></td><td>${SRC_AR[l.source]}<div class="small ${l.rights.status==='unverified'?'':'muted'}" style="${l.rights.status==='unverified'?'color:var(--bad)':''}">${RIGHTS_AR[l.rights.status]}${l.rights.ref?' · '+esc(l.rights.ref):''}</div>${l.source==='youtube'?`<div class="small" style="margin-top:4px;${l.embed&&!l.embed.ok?'color:var(--bad)':''}">${l.embed?(l.embed.ok?'✓ التضمين متاح (آخر فحص '+esc(fmt(l.embed.at.slice(0,10)))+')':'⚠ التضمين غير متاح: '+esc(l.embed.msg)):'التضمين لم يُفحص بعد'} <button class="btn ghost sm" data-act="yt-check" data-id="${l.id}">فحص التضمين</button></div>`:''}</td><td class="num">${allLessons(l).length}<div class="small muted">${nb} متعلّم</div></td><td><span class="tag ${l.status==='published'?'ok':l.status==='review'?'warn':''}">${LIB_ST[l.status]}</span>${l.status==='published'&&iss.length?'<div class="small" style="color:var(--bad)">مخفية: '+esc(iss[0])+'</div>':''}</td><td style="text-align:end;white-space:nowrap">${(l.modules||[]).length>1?`<button class="btn sec sm" data-act="lib-split" data-id="${l.id}">فصل المستويات</button> `:''}<button class="btn ghost sm" data-act="editlib" data-id="${l.id}">تحرير</button></td></tr>`}).join('')||'<tr><td colspan="5" class="muted" style="text-align:center;padding:24px">لا دورات</td></tr>'}</tbody></table></div>`;
+}
+/* دورةٌ بمستويات كانت شهادةً واحدة في آخرها. واقترحوا شهادةً لكل مستوى،
+   وفصلُها يدويًّا إعادةُ إدخال كل درس برابطه ومدّته — فصار زرًّا.
+   تُحفظ معرّفات الدروس كما هي فيبقى تقدّم من بدأ، وتُطوى الأصل. */
+function libSplitPlan(l) {
+  const mods = (l.modules || []).filter(m => (m.lessons || []).length);
+  const tot = sum(mods.map(m => sum((m.lessons || []).map(x => +x.dur || 0)))) || 1;
+  const hrs = +l.creditHours || 0;
+  return mods.map((m, i) => ({
+    mod: m, i,
+    title: `${l.title} — ${m.title}`,
+    lessons: (m.lessons || []).length,
+    hours: Math.round(hrs * (sum((m.lessons || []).map(x => +x.dur || 0)) / tot) * 4) / 4
+  }));
+}
+function libSplitModal(id) {
+  if (!guard('lib.write')) return;
+  const l = libById(id); if (!l) return;
+  const plan = libSplitPlan(l);
+  if (plan.length < 2) { toast('ما فيها مستويات تُفصل'); return }
+  mask(`${mHead('فصل المستويات إلى دورات', esc(l.title))}<div class="m-b">
+   <div class="note" style="margin-bottom:12px">تصير كل وحدة دورةً مستقلة بشهادتها وساعاتها. وتقدّم من بدأ يبقى كما هو لأن الدروس نفسها لا تتغيّر. وتُطوى الدورة الأصلية من العرض ولا تُحذف.</div>
+   <div class="card tbl-wrap"><table><thead><tr><th>الدورة الجديدة</th><th>الدروس</th><th>الساعات</th></tr></thead><tbody>
+   ${plan.map(x => `<tr><td><b style="color:var(--navy);font-weight:600">${esc(x.title)}</b></td><td class="num">${num(x.lessons)}</td><td class="num">${num(x.hours)}</td></tr>`).join('')}
+   </tbody></table></div></div>
+   <div class="m-f"><button class="btn sec" data-act="close">إلغاء</button><button class="btn" data-act="lib-split-go" data-id="${l.id}">افصلها</button></div>`, 'wide');
+}
+function libSplitGo(id) {
+  if (!guard('lib.write')) return;
+  const l = libById(id); if (!l) return;
+  const plan = libSplitPlan(l); if (plan.length < 2) return;
+  const made = [];
+  plan.forEach((x, k) => {
+    const nid = l.id + '_L' + (k + 1);
+    if (DB.libs.some(z => z.id === nid)) return;
+    const n = clone(l);
+    n.id = nid; n.title = x.title; n.creditHours = x.hours;
+    n.modules = [Object.assign(clone(x.mod), { id: 'M1' })];
+    n.quiz = []; n.addedAt = nowISO(); n.demo = false;
+    delete n.splitOf; n.splitOf = l.id;
+    DB.libs.push(n); made.push(n);
+  });
+  if (!made.length) { toast('فُصلت من قبل'); closeLayer(); return }
+  const src = libById(l.id); src.status = 'archived'; src.active = false;
+  commit('libs'); closeLayer();
+  audit('lib.split', 'lib', l.id, `${l.title} → ${made.length} دورات`);
+  toast(`فُصلت إلى ${num(made.length)} دورات`, 'راجع ساعات كل واحدة قبل نشرها');
+  draw();
 }
 function newLib(){return {id:'',title:'',desc:'',trainerId:'',cat:'gov',audience:'جميع الموظفين',objectives:[],source:'internal',rights:{status:'unverified',ref:'',note:''},status:'draft',creditHours:1,modules:[{id:'M1',title:'الوحدة الأولى',lessons:[]}],settings:{requiredPct:DB.settings.requiredPct,passScore:DB.settings.passScore,maxAttempts:DB.settings.maxAttempts,allowRetake:DB.settings.allowRetake,seekForward:false,maxRate:1,allowAttest:false},quiz:[],preQuiz:[],demo:false}}
 function libEditModal(id){
@@ -4028,7 +4076,9 @@ const ACT={
  'purge-ok'(){if(!guard('backup'))return;const r=purgeDemo();audit('purge.demo','data','',JSON.stringify(r));closeLayer();if(!U(S.me)){S.me=null;S.role=null;toast('حُذفت البيانات التجريبية','سجّل الدخول بحساب مسؤول النظام')}else toast('حُذفت البيانات التجريبية','بدأ التشغيل الفعلي');draw()},
  'load-demo'(){if(!guard('backup'))return;if(hasDemo()){toast('البيانات التجريبية موجودة');return}seedDemo();seedActivities();DB.settings.demoLoaded=true;saveAll();audit('load.demo','data','');toast('حُمّلت البيانات التجريبية');draw()},
  'reset-all'(){if(!guard('backup'))return;confirmBox('تفريغ كل البيانات','سيُحذف كل شيء عدا حسابك. لا يمكن التراجع إلا باستعادة نسخة احتياطية.','reset-ok')},
- 'reset-ok'(){if(!guard('backup'))return;const me=clone(ME());COLS.forEach(c=>{if(c!=='audit')DB[c]=[]});DB.users=[me];DB.settings=Object.assign(clone(SETTINGS_DEFAULT),{demoLoaded:false});audit('reset.all','data','');saveAll();closeLayer();toast('فُرّغت البيانات');draw()}
+ 'reset-ok'(){if(!guard('backup'))return;const me=clone(ME());COLS.forEach(c=>{if(c!=='audit')DB[c]=[]});DB.users=[me];DB.settings=Object.assign(clone(SETTINGS_DEFAULT),{demoLoaded:false});audit('reset.all','data','');saveAll();closeLayer();toast('فُرّغت البيانات');draw()},
+ 'lib-split'(t){libSplitModal(t.dataset.id)},
+ 'lib-split-go'(t){libSplitGo(t.dataset.id)}
 };
 function run(t,e){const f=ACT[t.dataset.act];if(f){try{f(t,e)}catch(err){console.error(err);toast('حدث خطأ غير متوقع',err.message)}}}
 document.addEventListener('click',e=>{
