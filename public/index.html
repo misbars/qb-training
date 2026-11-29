@@ -5671,11 +5671,16 @@ function vTrackAxis(n) {
    <span class="tr-ax-st">${trPill('الدورة', st.course)}${st.hasPod ? trPill('الحلقة', st.pod) : ''}${trPill('التطبيق', st.card)}</span></div>
   <div class="card pad tr-reflect"><h3>وقفة مع واقع عملكم</h3><p>${esc(a.q)}</p><textarea class="inp" id="tr_ref" rows="2" maxlength="600" placeholder="اكتبوا ملاحظتكم (اختياري)">${esc(st.a.reflect || '')}</textarea>
    <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sec" data-act="tr-ref" data-n="${a.n}">حفظ</button></div></div>
-  <section class="card pad tr-step"><div class="tr-step-h"><span class="tr-sn">1</span><div><span class="tr-role">الخطوة الأولى · المعرفة</span><h3>${esc(c.name)}</h3><span class="small muted">${esc(c.pf)} · ${esc(c.dur)} · مجانية</span></div></div>
+  <section class="card tr-step tr-step-hero">
+   <div class="tr-hero-b"><span class="pattern tr-hero-pat" aria-hidden="true"></span>
+    <span class="tr-hero-r">${ico('book')} الخطوة الأولى · المعرفة</span>
+    <h3>${esc(c.name)}</h3>
+    <div class="tr-hero-m"><span>${esc(c.pf)}</span><span>${esc(c.dur)}</span><span>مجانية</span></div></div>
+   <div class="pad">
    <p class="small">${ico('spark')} أثناء التعلم: ${esc(c.tip)}</p>${c.note ? `<p class="small muted">${esc(c.note)}</p>` : ''}
    <ol class="tr-howto"><li>افتح الدورة في ${esc(c.pf)} وسجّل مجانًا.</li><li>أكمل الدورة ونزّل شهادة الإتمام.</li><li>ارفع الشهادة هنا، وتنحسب ساعاتها بعد اعتماد إدارة التدريب.</li></ol>
-   <div class="row wrap" style="gap:8px"><a class="btn sec" href="${c.url}" target="_blank" rel="noopener">${ico('ext')} افتح الدورة</a>${certBlock}</div>
-   ${c.extra ? `<p class="small" style="margin-top:10px">دورة داعمة (اختيارية): <a href="${c.extra.url}" target="_blank" rel="noopener">${esc(c.extra.name)} — ${esc(c.extra.pf)}</a></p>` : ''}</section>
+   <div class="row wrap" style="gap:8px"><a class="btn tr-cta" href="${c.url}" target="_blank" rel="noopener">${ico('ext')} افتح الدورة وابدأ</a>${certBlock}</div>
+   ${c.extra ? `<p class="small" style="margin-top:10px">دورة داعمة (اختيارية): <a href="${c.extra.url}" target="_blank" rel="noopener">${esc(c.extra.name)} — ${esc(c.extra.pf)}</a></p>` : ''}</div></section>
   ${!(a.p && (a.p.yt || a.p.t)) ? '' : `<section class="card pad tr-step"><div class="tr-step-h"><span class="tr-sn">2</span><div><span class="tr-role">الخطوة الثانية · القناعة</span><h3>${esc((a.p && a.p.t) || 'الحلقة الصوتية')}</h3><span class="small muted">${esc((a.p && a.p.src) || '')}${a.p && a.p.dur ? ' · ' + esc(a.p.dur) : ''} · اسمعها هنا أو في الطريق</span></div></div>
    ${trPodcast(a.p, 'ax' + a.n)}
    <div class="row" style="justify-content:flex-end;margin-top:10px">${st.pod === 'done' && st.a.pod ? `<span class="tr-pill tr-ok">${ico('check')} استمعت ${fmt(String(st.a.pod).slice(0, 10))}</span>` : `<button class="btn" data-act="tr-pod" data-n="${a.n}">${ico('check')} استمعت للحلقة</button>`}</div></section>`}
@@ -5958,7 +5963,16 @@ empTasks = function (u) {
 .tr-howto{margin:8px 20px 12px 0;color:var(--ink-2);font-size:14px;line-height:1.9}
 .tr-ex{background:var(--paper);border-radius:10px;padding:10px 12px;margin-top:8px}.tr-ex summary{cursor:pointer;font-weight:600;color:var(--teal)}.tr-ex p{margin-top:6px;font-size:14px;color:var(--ink-2);line-height:1.9}
 .tr-pod{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}
-.tr-yt{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000;border:0}.tr-yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.tr-step-hero{overflow:hidden}
+.tr-hero-b{position:relative;background:linear-gradient(170deg,#0C3A5E,#072C49);color:#fff;padding:18px 20px 16px;overflow:hidden}
+.tr-hero-pat{opacity:.07;background-size:72px}
+.tr-hero-r{position:relative;display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:var(--sky);margin-bottom:7px}
+.tr-hero-r svg{width:14px;height:14px}
+.tr-hero-b h3{position:relative;font-size:19px;font-weight:700;line-height:1.45;color:#fff;margin:0}
+.tr-hero-m{position:relative;display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tr-hero-m span{background:rgba(157,218,229,.15);border:1px solid rgba(157,218,229,.28);color:#CFE8EF;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px}
+.tr-cta{font-size:15px;padding:11px 20px}
+.tr-yt{position:relative;width:100%;max-width:380px;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000;border:0}.tr-yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .tr-yt-off{background-size:cover;background-position:center;cursor:pointer}.tr-yt-off span{position:absolute;inset:0;display:grid;place-items:center;background:rgba(7,44,73,.35)}.tr-yt-off .i{width:54px;height:54px;color:#fff}
 .tr-pod-meta{display:flex;flex-direction:column;gap:4px}.tr-pod-meta b{font-size:16px;color:var(--navy)}
 .tr-pn{justify-content:space-between;margin-top:8px;gap:8px;flex-wrap:wrap}
@@ -6605,6 +6619,136 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && S.umenu && !$('#layer').innerHTML) { S.umenu = null; draw() }
 });
+
+/* ================= جولة تعريفية عند أول دخول ================= */
+// طلبها الزملاء في اجتماع الجمعية: «شرح لما تدخل الموقع لأول مرة».
+// خطواتٌ تُضيء جزءًا من الشاشة وتشرحه، تُعرض مرة واحدة وتُعاد من «ملفي».
+// والموضع محفوظ في متصفّح الموظف لا في القاعدة، فالموظف لا يكتب في حسابه.
+
+const TOUR_KEY = 'dal.tour.v2.';
+const tourSeen = () => { try { return !!localStorage.getItem(TOUR_KEY + S.me) } catch (e) { return true } };
+const tourMark = () => { try { localStorage.setItem(TOUR_KEY + S.me, '1') } catch (e) { } };
+
+function tourSteps() {
+  const u = ME(); if (!u) return [];
+  const mgr = u.roles.includes('linemgr');
+  const q = v => `.emp-tabs [data-v="${v}"], .nav [data-v="${v}"]`;
+  const st = [
+    { t: 'أهلًا بك في منصة دال', b: 'جولة قصيرة تعرّفك بالمكان — أقل من دقيقة. وتقدر تتخطّاها وترجع لها متى شئت.' },
+    { s: q('home'), t: 'الرئيسية', b: 'ما ينتظرك اليوم، بعبارة واحدة وزرّ واحد. ابدأ من هنا كل مرة.' },
+    { s: q('learn'), t: 'تعلّم', b: 'الدورات والمكتبة، ومعها <b>مسارك التدريبي</b> باسم مسمّاك الوظيفي.' },
+    { s: q('myrec'), t: 'سجلي', b: 'ساعاتك وشهاداتك ودوراتك الخارجية وزياراتك — مجموعة في مكان واحد، جاهزة متى طُلبت.' },
+    { s: q('account'), t: 'حسابي', b: 'ملفك ومهاراتك وإشعاراتك، وبابٌ تكتب فيه <b>أفكارك</b> لإدارة التدريب.' }
+  ];
+  if (mgr) st.push({ s: q('team'), t: 'فريقي', b: 'أين وصل كل واحد من فريقك، وما الذي ينتظر اعتمادك.' });
+  st.push({
+    t: 'والمسار هو الأهم', b: 'مسارك محاور، وكل محور ثلاث خطوات: <b>دورة</b> تعرف بها، و<b>حلقة</b> تقتنع بها، '
+      + 'و<b>بطاقة تطبيق</b> تكتب فيها ماذا طبّقت في عملك الفعلي — وهذي التي يطّلع عليها رئيسك.'
+  });
+  st.push({ t: 'تمّت الجولة', b: 'تلقى زرّ «أعد الجولة» في <b>حسابي ← ملفي</b> متى احتجتها.' });
+  return st;
+}
+
+function tourClose(done) {
+  const el = document.getElementById('tour'); if (el) el.remove();
+  document.removeEventListener('keydown', tourKey);
+  S._tour = null; if (done) tourMark();
+}
+function tourKey(e) {
+  if (e.key === 'Escape') { tourClose(true); return }
+  if (e.key === 'ArrowLeft' || e.key === 'Enter') { e.preventDefault(); tourGo(1) }
+  if (e.key === 'ArrowRight') { e.preventDefault(); tourGo(-1) }
+}
+function tourGo(d) {
+  const steps = S._tour && S._tour.steps; if (!steps) return;
+  const i = S._tour.i + d;
+  if (i < 0) return;
+  if (i >= steps.length) { tourClose(true); return }
+  S._tour.i = i; tourDraw();
+}
+
+function tourPick(sel) {
+  const all = [...document.querySelectorAll(sel)];
+  return all.find(e => {
+    const r = e.getBoundingClientRect();
+    return r.width > 4 && r.height > 4 && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight * 3;
+  }) || null;
+}
+function tourDraw() {
+  const T = S._tour; if (!T) return;
+  const st = T.steps[T.i], last = T.i === T.steps.length - 1;
+  let host = document.getElementById('tour');
+  if (!host) { host = document.createElement('div'); host.id = 'tour'; document.body.appendChild(host) }
+  // القائمة الجانبية وشريط الجوال يحملان الزرّ نفسه، والمخفيّ منهما أسبق
+  // في الصفحة، فنختار ما يراه المستخدم فعلًا لا أول ما يُطابق
+  const tgt = st.s ? tourPick(st.s) : null;
+  if (tgt && tgt.scrollIntoView) tgt.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  const r = tgt ? tgt.getBoundingClientRect() : null;
+  const hole = r && r.width
+    ? `<span class="tour-hole" style="top:${r.top - 6}px;left:${r.left - 6}px;width:${r.width + 12}px;height:${r.height + 12}px"></span>`
+    : '<span class="tour-dim"></span>';
+  const dots = T.steps.map((_, i) => `<i class="${i === T.i ? 'on' : ''}"></i>`).join('');
+  host.innerHTML = `${hole}
+  <div class="tour-card" role="dialog" aria-modal="true" aria-label="${esc(st.t)}">
+   <div class="tour-dots">${dots}</div>
+   <h3>${esc(st.t)}</h3><p>${st.b}</p>
+   <div class="tour-f">
+    <button class="linkbtn" data-act="tour-skip">${last ? '' : 'تخطّي'}</button>
+    <div class="row" style="gap:8px">
+     ${T.i ? '<button class="btn sec sm" data-act="tour-prev">السابق</button>' : ''}
+     <button class="btn sm" data-act="tour-next">${last ? 'ابدأ' : 'التالي'}</button></div>
+   </div></div>`;
+}
+
+function tourStart() {
+  const steps = tourSteps(); if (!steps.length) return;
+  S._tour = { steps, i: 0 };
+  document.addEventListener('keydown', tourKey);
+  tourDraw();
+}
+function tourMaybe() {
+  const u = ME();
+  if (!u || !u.roles.includes('employee') || S.view !== 'home' || S._tour || tourSeen()) return;
+  setTimeout(() => { if (!S._tour && !tourSeen() && S.view === 'home') tourStart() }, 900);
+}
+
+Object.assign(ACT, {
+  'tour-next'() { tourGo(1) },
+  'tour-prev'() { tourGo(-1) },
+  'tour-skip'() { tourClose(true) },
+  'tour-again'() { try { localStorage.removeItem(TOUR_KEY + S.me) } catch (e) { } tourStart() }
+});
+
+addEventListener('resize', () => { if (S._tour) tourDraw() });
+
+const _doLoginTour = doLogin;
+doLogin = function (id) { _doLoginTour(id); tourMaybe() };
+
+/* زرّ إعادة الجولة في «ملفي» */
+const _vProfileTour = VIEWS.profile;
+VIEWS.profile = function () {
+  return `${_vProfileTour.apply(this, arguments)}
+  <div class="card pad" style="margin-top:16px"><h3>الجولة التعريفية</h3>
+   <p class="small muted" style="margin:6px 0 10px">تعرض لك أقسام المنصة واحدًا واحدًا في أقل من دقيقة.</p>
+   <button class="btn sec" data-act="tour-again">${ico('spark')} أعد الجولة</button></div>`;
+};
+
+(() => { const st = document.createElement('style'); st.textContent = `
+#tour{position:fixed;inset:0;z-index:120;pointer-events:none}
+#tour .tour-dim,#tour .tour-hole{position:fixed;pointer-events:auto}
+#tour .tour-dim{inset:0;background:rgba(7,44,73,.66)}
+#tour .tour-hole{border-radius:12px;box-shadow:0 0 0 9999px rgba(7,44,73,.66);outline:2px solid var(--sky);transition:.25s}
+#tour .tour-card{position:fixed;inset-inline:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));margin-inline:auto;max-width:420px;
+ background:#fff;border:1px solid #E3DCD1;border-radius:18px;padding:16px 18px;box-shadow:0 12px 40px rgba(7,44,73,.28);pointer-events:auto}
+#tour h3{font-size:17px;font-weight:700;color:var(--navy);margin:0 0 6px}
+#tour p{font-size:13.5px;line-height:1.9;color:#50606C;margin:0}
+#tour .tour-dots{display:flex;gap:5px;margin-bottom:10px}
+#tour .tour-dots i{width:6px;height:6px;border-radius:50%;background:#DCD5CA}
+#tour .tour-dots i.on{background:var(--teal);width:18px;border-radius:3px}
+#tour .tour-f{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+@media(min-width:900px){#tour .tour-card{inset-inline:auto;inset-inline-end:28px;bottom:28px;margin:0}}
+@media(prefers-reduced-motion:reduce){#tour .tour-hole{transition:none}}
+`; document.head.appendChild(st) })();
 
 
 (async function boot(){

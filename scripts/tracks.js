@@ -218,11 +218,16 @@ function vTrackAxis(n) {
    <span class="tr-ax-st">${trPill('الدورة', st.course)}${st.hasPod ? trPill('الحلقة', st.pod) : ''}${trPill('التطبيق', st.card)}</span></div>
   <div class="card pad tr-reflect"><h3>وقفة مع واقع عملكم</h3><p>${esc(a.q)}</p><textarea class="inp" id="tr_ref" rows="2" maxlength="600" placeholder="اكتبوا ملاحظتكم (اختياري)">${esc(st.a.reflect || '')}</textarea>
    <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sec" data-act="tr-ref" data-n="${a.n}">حفظ</button></div></div>
-  <section class="card pad tr-step"><div class="tr-step-h"><span class="tr-sn">1</span><div><span class="tr-role">الخطوة الأولى · المعرفة</span><h3>${esc(c.name)}</h3><span class="small muted">${esc(c.pf)} · ${esc(c.dur)} · مجانية</span></div></div>
+  <section class="card tr-step tr-step-hero">
+   <div class="tr-hero-b"><span class="pattern tr-hero-pat" aria-hidden="true"></span>
+    <span class="tr-hero-r">${ico('book')} الخطوة الأولى · المعرفة</span>
+    <h3>${esc(c.name)}</h3>
+    <div class="tr-hero-m"><span>${esc(c.pf)}</span><span>${esc(c.dur)}</span><span>مجانية</span></div></div>
+   <div class="pad">
    <p class="small">${ico('spark')} أثناء التعلم: ${esc(c.tip)}</p>${c.note ? `<p class="small muted">${esc(c.note)}</p>` : ''}
    <ol class="tr-howto"><li>افتح الدورة في ${esc(c.pf)} وسجّل مجانًا.</li><li>أكمل الدورة ونزّل شهادة الإتمام.</li><li>ارفع الشهادة هنا، وتنحسب ساعاتها بعد اعتماد إدارة التدريب.</li></ol>
-   <div class="row wrap" style="gap:8px"><a class="btn sec" href="${c.url}" target="_blank" rel="noopener">${ico('ext')} افتح الدورة</a>${certBlock}</div>
-   ${c.extra ? `<p class="small" style="margin-top:10px">دورة داعمة (اختيارية): <a href="${c.extra.url}" target="_blank" rel="noopener">${esc(c.extra.name)} — ${esc(c.extra.pf)}</a></p>` : ''}</section>
+   <div class="row wrap" style="gap:8px"><a class="btn tr-cta" href="${c.url}" target="_blank" rel="noopener">${ico('ext')} افتح الدورة وابدأ</a>${certBlock}</div>
+   ${c.extra ? `<p class="small" style="margin-top:10px">دورة داعمة (اختيارية): <a href="${c.extra.url}" target="_blank" rel="noopener">${esc(c.extra.name)} — ${esc(c.extra.pf)}</a></p>` : ''}</div></section>
   ${!(a.p && (a.p.yt || a.p.t)) ? '' : `<section class="card pad tr-step"><div class="tr-step-h"><span class="tr-sn">2</span><div><span class="tr-role">الخطوة الثانية · القناعة</span><h3>${esc((a.p && a.p.t) || 'الحلقة الصوتية')}</h3><span class="small muted">${esc((a.p && a.p.src) || '')}${a.p && a.p.dur ? ' · ' + esc(a.p.dur) : ''} · اسمعها هنا أو في الطريق</span></div></div>
    ${trPodcast(a.p, 'ax' + a.n)}
    <div class="row" style="justify-content:flex-end;margin-top:10px">${st.pod === 'done' && st.a.pod ? `<span class="tr-pill tr-ok">${ico('check')} استمعت ${fmt(String(st.a.pod).slice(0, 10))}</span>` : `<button class="btn" data-act="tr-pod" data-n="${a.n}">${ico('check')} استمعت للحلقة</button>`}</div></section>`}
@@ -505,7 +510,16 @@ empTasks = function (u) {
 .tr-howto{margin:8px 20px 12px 0;color:var(--ink-2);font-size:14px;line-height:1.9}
 .tr-ex{background:var(--paper);border-radius:10px;padding:10px 12px;margin-top:8px}.tr-ex summary{cursor:pointer;font-weight:600;color:var(--teal)}.tr-ex p{margin-top:6px;font-size:14px;color:var(--ink-2);line-height:1.9}
 .tr-pod{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}
-.tr-yt{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000;border:0}.tr-yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.tr-step-hero{overflow:hidden}
+.tr-hero-b{position:relative;background:linear-gradient(170deg,#0C3A5E,#072C49);color:#fff;padding:18px 20px 16px;overflow:hidden}
+.tr-hero-pat{opacity:.07;background-size:72px}
+.tr-hero-r{position:relative;display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:var(--sky);margin-bottom:7px}
+.tr-hero-r svg{width:14px;height:14px}
+.tr-hero-b h3{position:relative;font-size:19px;font-weight:700;line-height:1.45;color:#fff;margin:0}
+.tr-hero-m{position:relative;display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tr-hero-m span{background:rgba(157,218,229,.15);border:1px solid rgba(157,218,229,.28);color:#CFE8EF;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px}
+.tr-cta{font-size:15px;padding:11px 20px}
+.tr-yt{position:relative;width:100%;max-width:380px;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000;border:0}.tr-yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .tr-yt-off{background-size:cover;background-position:center;cursor:pointer}.tr-yt-off span{position:absolute;inset:0;display:grid;place-items:center;background:rgba(7,44,73,.35)}.tr-yt-off .i{width:54px;height:54px;color:#fff}
 .tr-pod-meta{display:flex;flex-direction:column;gap:4px}.tr-pod-meta b{font-size:16px;color:var(--navy)}
 .tr-pn{justify-content:space-between;margin-top:8px;gap:8px;flex-wrap:wrap}
