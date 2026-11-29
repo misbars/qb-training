@@ -303,18 +303,35 @@ async function notifyRow(S, to, subj, title, body, cta, go) {
 }
 
 // إصدار إنجاز الدورة المسجّلة: مرة واحدة، بساعات الدورة ورقم شهادة من الخادم
-async function issueLibCompletion(S, me, lib) {
+/* دورةٌ بلا اختبار كانت تُصدر شهادةً برقمٍ رسميّ وساعاتٍ في السجل، بناءً
+   على إقرار الموظف نفسه أنه شاهد. فبابٌ مكتوبٌ عليه «غير مُتحقَّق» يُخرج
+   وثيقةً موثّقة، وهذا مقلوب: غياب الاختبار سببٌ للتشدّد لا للتساهل.
+   فصار إتمامًا معلّقًا — يتقدّم به الموظف في مساره، ولا شهادة ولا ساعات
+   حتى تعتمده إدارة التدريب، وهي ترى أنه جاء بإقرارٍ ذاتي. */
+async function usedAttest(S, me, lib) {
+  for (const l of reqLessons(lib)) {
+    const w = await watchRow(S, me, l.id);
+    if (w && w.attest) return true;
+  }
+  return false;
+}
+async function issueLibCompletion(S, me, lib, pending, attested) {
   const all = await rowsOf(S, 'completions');
   const had = all.find(c => c.userId === me && c.kind === 'l' && c.refId === lib.id);
   if (had) return had;
   const id = 'cp_' + me + '_l_' + lib.id;          // حتمي: المفتاح نفسه لا يُدرَج مرتين
-  const cp = { id, userId: me, kind: 'l', refId: lib.id, date: today(), hours: +lib.creditHours || 0, cert: await certNo(S, 'l'), demo: false };
+  const cp = { id, userId: me, kind: 'l', refId: lib.id, date: today(), hours: +lib.creditHours || 0,
+    cert: pending ? '' : await certNo(S, 'l'), demo: false };
+  if (pending) { cp.pending = true; cp.attested = !!attested }
   if (!await putNew(S, 'completions', id, cp, me)) {
     const ex = await S.row('completions', id);
     return ex && !ex.deleted ? ex.obj : cp;
   }
-  await S.log(me, 'employee', 'insert', 'completions', id, 1, 'إصدار شهادة: ' + lib.title);
-  await notifyRow(S, me, 'تم إصدار شهادة: ' + lib.title, 'تهانينا على إتمام الدورة',
+  await S.log(me, 'employee', 'insert', 'completions', id, 1,
+    (pending ? 'إتمام بانتظار الاعتماد' : 'إصدار شهادة') + ': ' + lib.title);
+  if (pending) await notifyRow(S, me, 'سُجّل إتمامك: ' + lib.title, 'بانتظار اعتماد إدارة التدريب',
+    '<p>هذه الدورة بلا اختبار، فتُراجَع إدارة التدريب إتمامك قبل إصدار الشهادة واحتساب الساعات.</p>', 'سجل الإنجاز', 'record');
+  else await notifyRow(S, me, 'تم إصدار شهادة: ' + lib.title, 'تهانينا على إتمام الدورة',
     `<p>أُصدرت شهادتك رقم <b class="num">${cp.cert}</b>.</p>`, 'سجل الإنجاز', 'record');
   return cp;
 }
@@ -383,7 +400,8 @@ async function libClaim(ses, S, body) {
   if (lib.status !== 'published') return json({ error: 'الدورة غير منشورة' }, 403);
   if ((lib.quiz || []).length) return json({ error: 'هذه الدورة تتطلّب اجتياز الاختبار' }, 403);
   if (!await watchDone(S, me, lib)) return json({ error: 'لم تكتمل مشاهدة الدروس الإلزامية' }, 403);
-  return json({ ok: true, completion: await issueLibCompletion(S, me, lib) });
+  // لا يُبلغ هذا الموضع إلا والدورة بلا اختبار، فالإتمام معلّق دائمًا
+  return json({ ok: true, pending: true, completion: await issueLibCompletion(S, me, lib, true, await usedAttest(S, me, lib)) });
 }
 
 async function sync(ses, S, ops) {

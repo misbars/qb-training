@@ -2230,7 +2230,7 @@ async function checkAutoComplete(userId,lib){
   if((lib.quiz||[]).length||libPassed(userId,lib.id)||!libWatchDone(userId,lib))return;
   let r;try{r=await api('/api/lib/claim',{method:'POST',body:JSON.stringify({libId:lib.id})})}catch(e){return}
   await poll();
-  if(r&&r.completion)toast('أُصدرت شهادتك',lib.title+' — رقم '+r.completion.cert);
+  if(r&&r.completion)toast(r.pending?'سُجّل إتمامك':'أُصدرت شهادتك',r.pending?lib.title+' — بانتظار اعتماد إدارة التدريب':lib.title+' — رقم '+r.completion.cert);
   refreshSide();
 }
 /* بوابة الإقرار: لا يُفتح قبل مرور 90% من مدة الدرس منذ فتح الفيديو (مؤشر زمني فقط وليس إثباتًا للمشاهدة) */
@@ -3436,7 +3436,7 @@ function actRows(){
   const add=r=>{const k=r.type+':'+r.refId+':'+r.userId+(r.round!=null?':'+r.round:'');if(seen.has(k))return;seen.add(k);const u=U(r.userId);if(!u)return;r.key=k;r.deptId=u.deptId;r.dirId=dirOf(u);rows.push(r)};
   DB.completions.filter(inc).forEach(c=>{
     if(c.kind==='c'){const x=courseById(c.refId);add({type:'inperson',refId:c.refId,userId:c.userId,title:x?x.title:'دورة',date:c.date,status:'completed',hours:c.hours||0,durMin:0,cert:c.cert,field:x?x.cat:'',demo:c.demo})}
-    else if(c.kind==='l'){const x=libById(c.refId);const at=DB.attempts.filter(a=>a.userId===c.userId&&a.libId===c.refId&&a.passed).slice(-1)[0];add({type:'recorded',refId:c.refId,userId:c.userId,title:x?x.title:'دورة مسجلة',date:c.date,status:'completed',hours:c.hours||0,durMin:0,cert:c.cert,score:at?at.score:null,field:x?x.cat:'',demo:c.demo})}
+    else if(c.kind==='l'){const x=libById(c.refId);const at=DB.attempts.filter(a=>a.userId===c.userId&&a.libId===c.refId&&a.passed).slice(-1)[0];add({type:'recorded',refId:c.refId,userId:c.userId,title:x?x.title:'دورة مسجلة',date:c.date,status:c.pending?'pending_tm':'completed',hours:c.pending?0:(c.hours||0),reqHours:c.hours||0,durMin:0,cert:c.pending?'':c.cert,attested:!!c.attested,score:at?at.score:null,field:x?x.cat:'',demo:c.demo})}
   });
   DB.enrolls.filter(e=>inc(e)&&['registered','attended'].includes(e.status)).forEach(e=>{const x=courseById(e.courseId);if(x&&!DB.completions.some(c=>c.userId===e.userId&&c.refId===e.courseId))add({type:'inperson',refId:e.courseId,userId:e.userId,title:x.title,date:x.date,status:'registered',hours:0,durMin:0,field:x.cat,demo:e.demo})});
   DB.libenr.filter(inc).forEach(e=>{const x=libById(e.libId);if(x&&!libPassed(e.userId,e.libId)){add({type:'recorded',refId:e.libId,userId:e.userId,title:x.title,date:e.at.slice(0,10),status:'inprogress',pct:libPct(e.userId,x),hours:0,durMin:0,field:x.cat,demo:e.demo})}});
@@ -3879,9 +3879,12 @@ function actExportSheets(){
 /* ---------- الطلبات والمتابعة ---------- */
 function vRequests(){
   const pe=DB.extreq.filter(x=>inc(x)&&x.status==='pending').length,pr=DB.retakes.filter(x=>inc(x)&&x.status==='pending').length,pc=DB.comments.filter(x=>inc(x)&&x.status!=='answered').length,pv=DB.visits.filter(x=>inc(x)&&x.status==='submitted').length;
-  const tabs=[['ext',`الدورات الخارجية (${pe})`],['retake',`طلبات الإعادة (${pr})`],['visits',`الزيارات الميدانية (${pv})`],['cm',`التعليقات (${pc})`]];const t=curTab('requests',tabs);
+  const pcp=pendingComps().length;
+  const tabs=[['cp',`إتمامات بانتظار الاعتماد (${pcp})`],['ext',`الدورات الخارجية (${pe})`],['retake',`طلبات الإعادة (${pr})`],['visits',`الزيارات الميدانية (${pv})`],['cm',`التعليقات (${pc})`]];const t=curTab('requests',tabs);
   let body='';
-  if(t==='ext'){const L=DB.extreq.filter(inc).sort((a,b)=>(a.status==='pending'?0:1)-(b.status==='pending'?0:1)||b.at.localeCompare(a.at));
+  if(t==='cp'){const L=pendingComps();
+   body=`<div class="note" style="margin-bottom:12px">هذه دورات مسجّلة <b>بلا اختبار</b>، فإتمامها يُراجَع قبل إصدار الشهادة واحتساب الساعات. وما جاء بإقرار الموظف نفسه موسومٌ «بإقرار ذاتي».</div>${L.length?`<div class="card tbl-wrap"><table><thead><tr><th>الموظف</th><th>الدورة</th><th>التاريخ</th><th>الساعات</th><th>المشاهدة</th><th>المصدر</th><th></th></tr></thead><tbody>${L.map(c=>{const x=libById(c.refId),u=U(c.userId)||{};return `<tr><td>${esc(u.name||'')}<div class="small muted">${esc(deptName(u.deptId))}</div></td><td><b style="color:var(--navy);font-weight:600">${esc(x?x.title:'دورة مسجّلة')}</b></td><td>${fmt(c.date)}</td><td class="num">${num(c.hours||0)}</td><td class="num small">${x?libPct(c.userId,x)+'%':'—'}</td><td>${c.attested?'<span class="tag warn mini">بإقرار ذاتي</span>':'<span class="tag ok mini">مُتحقَّقة</span>'}</td><td style="white-space:nowrap"><button class="btn sm" data-act="cp-ok" data-id="${c.id}">اعتماد وإصدار الشهادة</button> <button class="btn sec sm" data-act="cp-no" data-id="${c.id}">رفض</button></td></tr>`}).join('')}</tbody></table></div>`:emptyBox('award','لا إتمامات تنتظر الاعتماد.')}`;}
+  else if(t==='ext'){const L=DB.extreq.filter(inc).sort((a,b)=>(a.status==='pending'?0:1)-(b.status==='pending'?0:1)||b.at.localeCompare(a.at));
    body=L.length?`<div class="card tbl-wrap"><table><thead><tr><th>الموظف</th><th>الدورة</th><th>الجهة</th><th>الساعات</th><th>الشهادة</th><th>الحالة</th><th></th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc((U(x.userId)||{}).name||'')}</td><td><b style="color:var(--navy);font-weight:600">${esc(x.title)}</b>${demoTag(x)}<div class="small muted">${fmt(x.date)}</div></td><td>${esc(x.provider)}</td><td class="num">${num(x.hours)}</td><td class="small">${fileLink(x.certFile)}</td><td>${stTag(x.status)}</td><td><button class="btn ${x.status==='pending'?'':'ghost'} sm" data-act="ext-open" data-id="${x.id}">${x.status==='pending'?'مراجعة':'عرض'}</button></td></tr>`).join('')}</tbody></table></div>`:emptyBox('ext','لا طلبات دورات خارجية.');}
   else if(t==='retake'){const L=DB.retakes.filter(inc).sort((a,b)=>(a.status==='pending'?0:1)-(b.status==='pending'?0:1)||b.at.localeCompare(a.at));
    body=L.length?`<div class="card tbl-wrap"><table><thead><tr><th>الموظف</th><th>الدورة</th><th>المحاولات</th><th>السبب</th><th>الحالة</th><th></th></tr></thead><tbody>${L.map(r=>{const lib=libById(r.libId),at=attemptsOf(r.userId,r.libId,'post');return `<tr><td>${esc((U(r.userId)||{}).name||'')}</td><td>${esc(lib?lib.title:'')}${demoTag(r)}</td><td class="num small">${at.map(a=>a.score+'%').join(' · ')||'—'}</td><td class="small" style="max-width:260px">${esc(r.reason)}</td><td>${stTag(r.status)}${r.note?`<div class="small muted">${esc(r.note)}</div>`:''}</td><td>${r.status==='pending'?`<button class="btn sm" data-act="rt-open" data-id="${r.id}">قرار</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`:emptyBox('rotate','لا طلبات إعادة دورات.');}
@@ -3890,6 +3893,8 @@ function vRequests(){
   else{const L=visibleComments();body=L.length?`<div class="card pad">${L.map(c=>cmItem(c,{showTarget:true,handle:true})).join('')}</div>`:emptyBox('msg','لا تعليقات.');}
   return `${pg('الطلبات والمتابعة','قرارات الدورات الخارجية وإعادة الدورات، ومتابعة الزيارات والتعليقات.')}${tabsHtml('requests',tabs)}${body}`;
 }
+/* الإتمامات المعلّقة: دورةٌ بلا اختبار لا تُصدر شهادتها من نفسها */
+function pendingComps(){return DB.completions.filter(c=>inc(c)&&c.pending).sort((a,b)=>String(b.date).localeCompare(String(a.date)))}
 function extReview(id){
   const x=DB.extreq.find(r=>r.id===id);if(!x)return;S._ex=id;const u=U(x.userId)||{};const p=x.status==='pending';
   mask(`${mHead('مراجعة دورة خارجية',esc(u.name||''))}<div class="m-b"><div class="fgrid">${[['اسم الدورة',x.title],['الجهة',x.provider],['المدرب',x.trainer||'—'],['تاريخ التنفيذ',fmt(x.date)],['الساعات',num(x.hours)],['المجال',CATS[x.field]||x.field]].map(([a,b])=>`<div class="field"><label>${a}</label><div>${esc(b)}</div></div>`).join('')}
@@ -4893,6 +4898,39 @@ document.addEventListener('input',e=>{
 });
 
 Object.assign(VIEWS,VIEWS2);Object.assign(ACT,ACT2);
+Object.assign(ACT,{
+  'cp-ok'(t){
+    if(!needRole('trainmgr'))return;
+    const c=DB.completions.find(x=>x.id===t.dataset.id);if(!c||!c.pending)return;
+    const lib=libById(c.refId),u=U(c.userId)||{};
+    confirmBox('اعتماد الإتمام',`تُصدَر شهادة <b>${esc(u.name||'')}</b> في «${esc(lib?lib.title:'')}» وتُحتسب <b class="num">${num(c.hours||0)}</b> ساعة في سجلّه.${c.attested?' <b>وهذا الإتمام جاء بإقرار الموظف نفسه، لا بمشاهدة مُتحقَّقة.</b>':''}`,'cp-ok-go',c.id);
+  },
+  'cp-ok-go'(t){
+    if(!needRole('trainmgr'))return;
+    const c=DB.completions.find(x=>x.id===t.dataset.id);if(!c||!c.pending)return;
+    delete c.pending;delete c.attested;c.cert=issueCert(c.userId,'l',c.refId);c.okBy=S.me;c.okAt=nowISO();
+    commit('completions');closeLayer();
+    const lib=libById(c.refId);
+    audit('lib.complete.approve','completion',c.id,`${(U(c.userId)||{}).name} — ${lib?lib.title:''}`);
+    notify(c.userId,`تم إصدار شهادة: ${lib?lib.title:''}`,'اعتُمد إتمامك',`<p>أُصدرت شهادتك رقم <b class="num">${c.cert}</b>، وأُضيفت <b class="num">${num(c.hours||0)}</b> ساعة إلى رصيدك.</p>`,'سجل الإنجاز','record');
+    toast('اعتُمد الإتمام','رقم الشهادة '+c.cert);draw();
+  },
+  'cp-no'(t){
+    if(!needRole('trainmgr'))return;
+    const c=DB.completions.find(x=>x.id===t.dataset.id);if(!c||!c.pending)return;
+    const lib=libById(c.refId);
+    confirmBox('رفض الإتمام',`يُحذف إتمام «${esc(lib?lib.title:'')}» من سجلّ <b>${esc((U(c.userId)||{}).name||'')}</b>، ويعود يقدر يعيد الدورة.`,'cp-no-go',c.id);
+  },
+  'cp-no-go'(t){
+    if(!needRole('trainmgr'))return;
+    const i=DB.completions.findIndex(x=>x.id===t.dataset.id);if(i<0)return;
+    const c=DB.completions[i],lib=libById(c.refId);
+    DB.completions.splice(i,1);commit('completions');closeLayer();
+    audit('lib.complete.reject','completion',c.id,`${(U(c.userId)||{}).name} — ${lib?lib.title:''}`);
+    notify(c.userId,`لم يُعتمد إتمام: ${lib?lib.title:''}`,'مراجعة إدارة التدريب',`<p>راجعت إدارة التدريب إتمامك ولم تعتمده. تقدر تعيد الدورة ثم تطلب الاعتماد مرة ثانية.</p>`,'المكتبة','library');
+    toast('رُفض الإتمام');draw();
+  }
+});
 
 /* ================= الدخول الحقيقي (خادم) ================= */
 function loginView(){
