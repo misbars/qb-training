@@ -50,6 +50,9 @@ function coachRender(m, i, just) {
 
 let _coachLast = -1;
 function coachTick() {
+  // نافذةٌ منبثقة مفتوحة: المرشد يعلو عليها ويضيء زرًّا خلفها، فيُخفى
+  // حتى تُغلق — ولا يتقدّم في أثنائها لأن المستخدم في شغلٍ آخر
+  if (document.querySelector('#layer .mask')) return coachHide();
   const m = coachMissions();
   if (!m.length) return coachHide();
   let i = coachAt();
@@ -71,6 +74,14 @@ Object.assign(ACT, {
 const _drawCoach = draw;
 draw = function () { _drawCoach.apply(this, arguments); try { coachTick() } catch (e) { } };
 addEventListener('resize', () => { if (document.getElementById('coach')) coachTick() });
+// فتح نافذةٍ منبثقة لا يستدعي draw، فلا يَعلم المرشد أنها فُتحت فوقه
+(() => {
+  const go = () => {
+    const lay = document.getElementById('layer'); if (!lay) return setTimeout(go, 300);
+    new MutationObserver(() => { try { coachTick() } catch (e) { } }).observe(lay, { childList: true, subtree: true });
+  };
+  go();
+})();
 addEventListener('scroll', () => { if (document.getElementById('coach')) coachTick() }, { passive: true });
 
 /* زرّ الإعادة في «ملفي» */

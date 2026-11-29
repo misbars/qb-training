@@ -365,7 +365,13 @@ tbody tr.click:hover td{background:var(--sky-3)}
 .mod-h{font-size:13px;color:var(--ink-3);padding:12px 12px 4px;font-weight:600}
 .q-i{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px}
 .q-i b{color:var(--navy);display:block;margin-bottom:8px}
-.q-i label{display:flex;gap:10px;padding:6px 0;cursor:pointer;align-items:flex-start}.q-i input{accent-color:var(--teal);width:18px;height:18px;margin-top:3px}
+.q-i label{display:flex;gap:10px;padding:6px 0;cursor:pointer;align-items:center}
+/* القاعدة كانت على كل input داخل q-i، وكُتبت لدوائر الاختبار. وحين
+   صار المحرّر يستعمل الصندوق نفسه انكمشت مربّعات الكتابة إلى ١٨
+   بكسل، فظهر المحرّر دوائرَ فارغة لا يُعرف أين يُكتب فيها */
+.q-i input[type=radio],.q-i input[type=checkbox]{accent-color:var(--teal);width:18px;height:18px;flex:0 0 auto;margin:0}
+.q-i input.inp{flex:1;min-width:0;width:auto;height:auto}
+.q-i .row.center>input.inp{flex:1}
 .lock{opacity:.55;pointer-events:none}
 /* matrix */
 .mx{display:grid;gap:4px}.mx .c{border-radius:8px;padding:9px 4px;text-align:center;font-size:13px;min-height:40px;display:grid;place-items:center}
@@ -6746,6 +6752,9 @@ function coachRender(m, i, just) {
 
 let _coachLast = -1;
 function coachTick() {
+  // نافذةٌ منبثقة مفتوحة: المرشد يعلو عليها ويضيء زرًّا خلفها، فيُخفى
+  // حتى تُغلق — ولا يتقدّم في أثنائها لأن المستخدم في شغلٍ آخر
+  if (document.querySelector('#layer .mask')) return coachHide();
   const m = coachMissions();
   if (!m.length) return coachHide();
   let i = coachAt();
@@ -6767,6 +6776,14 @@ Object.assign(ACT, {
 const _drawCoach = draw;
 draw = function () { _drawCoach.apply(this, arguments); try { coachTick() } catch (e) { } };
 addEventListener('resize', () => { if (document.getElementById('coach')) coachTick() });
+// فتح نافذةٍ منبثقة لا يستدعي draw، فلا يَعلم المرشد أنها فُتحت فوقه
+(() => {
+  const go = () => {
+    const lay = document.getElementById('layer'); if (!lay) return setTimeout(go, 300);
+    new MutationObserver(() => { try { coachTick() } catch (e) { } }).observe(lay, { childList: true, subtree: true });
+  };
+  go();
+})();
 addEventListener('scroll', () => { if (document.getElementById('coach')) coachTick() }, { passive: true });
 
 /* زرّ الإعادة في «ملفي» */
