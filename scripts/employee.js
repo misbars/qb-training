@@ -46,14 +46,14 @@ function empTasks(u){
     const pc=libPct(u.id,l);const att=attemptsOf(u.id,l.id,'post').length,max=(l.settings||{}).maxAttempts||3;
     const pendRetake=DB.retakes.some(r=>r.userId===u.id&&r.libId===l.id&&['pending','pending_tm'].includes(r.status));
     if(pc>=100&&att>=max){T.push({kind:'retake',title:`خلصت محاولات اختبار «${l.title}»`,sub:pendRetake?'طلب الإعادة عند إدارة التدريب، وبيوصلك إشعار بالقرار':'تقدر تطلب إعادة الدورة',btn:pendRetake?null:'اطلب إعادة',act:'openlib',id:l.id})}
-    else if(pc>=100){T.push({kind:'exam',title:`بقي اختبار «${l.title}»`,sub:`خلصت الدروس كلها — تبقّى الاختبار (${max-att} ${max-att===1?'محاولة متبقية':'محاولات متبقية'})`,btn:'ابدأ',act:'openlib',id:l.id,primary:true})}
-    else T.push({kind:'continue',title:`واصل «${l.title}»`,sub:pc>=70?`وصلت ${pc}% — باقي القليل`:`وصلت ${pc}%، والطريق واضح`,pct:pc,btn:'واصل',act:'openlib',id:l.id,primary:true});
+    else if(pc>=100){T.push({kind:'exam',title:`لم يبقَ إلا اختبار «${l.title}»`,sub:`أنهيت الدروس كلها، والشهادة خلف هذا الاختبار (${max-att} ${max-att===1?'محاولة متبقية':'محاولات متبقية'})`,btn:'اختبرني',act:'openlib',id:l.id,primary:true})}
+    else T.push({kind:'continue',title:`${pc>=70?'اقتربت من إتمام':'أنت في منتصف'} «${l.title}»`,sub:pc>=70?`قطعت ${pc}% — ما بقي إلا القليل، وأنت أقرب مما تظنّ`:`قطعت ${pc}%، وكل درسٍ تُنهيه يقرّبك من شهادتك`,pct:pc,btn:pc>=70?'أنهِها':'أكمِل',act:'openlib',id:l.id,primary:true});
   });
   // تقييم الدورات المكتملة
-  DB.completions.filter(c=>c.userId===u.id&&!surveyOf(u.id,c.kind,c.refId)).slice(0,2).forEach(c=>T.push({kind:'survey',title:`قيّم «${titleOf(c.kind,c.refId)}»`,sub:'دقيقتان، ورأيك يغيّر الدورة القادمة',btn:'قيّم',act:'rate',dkind:c.kind,id:c.refId}));
+  DB.completions.filter(c=>c.userId===u.id&&!surveyOf(u.id,c.kind,c.refId)).slice(0,2).forEach(c=>T.push({kind:'survey',title:`رأيك في «${titleOf(c.kind,c.refId)}»`,sub:'دقيقتان منك تصنعان دورةً أفضل لمن بعدك',btn:'شارك رأيك',act:'rate',dkind:c.kind,id:c.refId}));
   // تقييم المهارات
   const nGap=gapsOfEmp(u).filter(g=>g.state==='unrated'||(g.a&&g.a.self==null)).length;
-  if(nGap)T.push({kind:'skills',title:'قيّم مهاراتك',sub:`${nGap} ${nGap===1?'مهارة':nGap===2?'مهارتان':nGap<=10?'مهارات':'مهارة'} تنتظر تقييمك، وعليها نقترح لك الدورات`,btn:'قيّم',act:'go',v:'selfassess'});
+  if(nGap)T.push({kind:'skills',title:'اعرف أين أنت',sub:`${nGap} ${nGap===1?'مهارة':nGap===2?'مهارتان':nGap<=10?'مهارات':'مهارة'} لم تقِسها بعد — وحين تقيسها نقترح عليك ما يسدّ نقصك بالضبط`,btn:'قِس مهاراتك',act:'go',v:'selfassess'});
   // طلبات تنتظر غيرك (للعلم فقط)
   DB.enrolls.filter(e=>e.userId===u.id&&['pending_lm','pending_tm'].includes(e.status)).forEach(e=>{const c=courseById(e.courseId);if(!c)return;const who=e.status==='pending_lm'?(U(u.managerId)||{name:'رئيسك'}).name.split(' ')[0]:'إدارة التدريب';T.push({kind:'wait',title:`ننتظر موافقة ${who}`,sub:`على تسجيلك في «${c.title}»`,trk:enrollTrack(e)})});
   DB.extreq.filter(x=>x.userId===u.id&&['pending','submitted'].includes(x.status)&&inc(x)).forEach(x=>T.push({kind:'wait',title:'ننتظر اعتماد إدارة التدريب',sub:`لدورتك الخارجية «${x.title}»`,trk:extTrack(x)}));
@@ -90,7 +90,7 @@ VIEWS.home=function(){
   ${hmNextCard(nx)}
   <div class="emp-cols">
    <section class="emp-tasks" aria-label="المطلوب منك">
-    ${act.length?`<h2 class="emp-h2 hm-sec">المطلوب منك</h2>${act.map(taskCard).join('')}`:`<div class="card empty" style="padding:32px">${ico('check')}<div><b style="color:var(--navy)">كل شي تمام</b><div class="small muted" style="margin-top:4px">ما عليك شي مطلوب اليوم. وأحسن وقتٍ تتقدّم فيه هو الوقت الذي ما أحد يطلبك فيه.</div></div><button class="btn" style="margin-top:12px" data-act="go" data-v="opportunities">تصفح الدورات</button></div>`}
+    ${act.length?`<h2 class="emp-h2 eh-sec">المطلوب منك</h2>${act.map(taskCard).join('')}`:`<div class="card empty" style="padding:32px">${ico('check')}<div><b style="color:var(--navy)">كل شي تمام</b><div class="small muted" style="margin-top:4px">ما عليك شي مطلوب اليوم. وأحسن وقتٍ تتقدّم فيه هو الوقت الذي ما أحد يطلبك فيه.</div></div><button class="btn" style="margin-top:12px" data-act="go" data-v="opportunities">تصفح الدورات</button></div>`}
     ${wait.length?`<h2 class="emp-h2">ننتظر غيرك</h2>${wait.map(taskCard).join('')}`:''}
    </section>
    <aside class="emp-side">
@@ -144,9 +144,10 @@ function hmDate() {
     const g = k => (f.find(x => x.type === k) || {}).value;
     hij = `${num(+g('day'))} ${HM_MON[+g('month') - 1] || ''} ${g('year')}هـ`;
   } catch (e) { }
-  const mi = MON.length ? MON : ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-  const gr = `${num(d.getDate())} ${mi[d.getMonth()]} ${d.getFullYear()}`;
-  return hij ? `${dow(nowISO().slice(0, 10))} · ${hij} · ${gr}` : `${dow(nowISO().slice(0, 10))} · ${gr}`;
+  // تقويمٌ واحد لا اثنان. والهجريّ أليق بصدر منصةٍ لجمعية تحفيظ، وهذا
+  // سطر تحيّةٍ لا موعدَ عمل — ومواعيد الدورات تبقى ميلادية كما هي.
+  const mi = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  return `${dow(nowISO().slice(0, 10))} · ${hij || `${num(d.getDate())} ${mi[d.getMonth()]} ${d.getFullYear()}`}`;
 }
 
 /* سطرٌ يقول له أين هو، لا ماذا عليه */
@@ -175,7 +176,7 @@ const HM_SAY = [
 ];
 function hmSay() {
   const d = new Date(), day = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5);
-  return `<div class="hm-say"><span aria-hidden="true"></span>
+  return `<div class="eh-say"><span aria-hidden="true"></span>
    <p>${HM_SAY[day % HM_SAY.length]}</p><span aria-hidden="true"></span></div>`;
 }
 
@@ -187,22 +188,26 @@ function hmHero(u, h, p, certs, n) {
     [ideas, ideas === 1 ? 'فكرة في المنجم' : ideas === 2 ? 'فكرتان في المنجم' : 'أفكار في المنجم'],
     [pc + '٪', 'من مستهدفك']
   ];
-  return `<header class="hm-hero">
-   <span class="pattern hm-pat" aria-hidden="true"></span><span class="hm-glow" aria-hidden="true"></span>
-   <div class="hm-in">
-    <div class="hm-txt">
-     <span class="hm-day">${esc(hmDate())}</span>
+  return `<header class="eh-hero">
+   <span class="pattern eh-pat" aria-hidden="true"></span><span class="eh-glow" aria-hidden="true"></span>
+   <img class="eh-orn" src="/brand-mesh-l.svg" alt="" aria-hidden="true">
+   <div class="eh-in">
+    <div class="eh-txt">
+     <span class="eh-day">${esc(hmDate())}</span>
      <h1>هلا ${esc(u.name.split(' ')[0])}</h1>
      <p>${hmLine(u, h, n)}</p>
-     <div class="hm-stats">${stats.map(([v, l]) =>
+     <div class="eh-stats">${stats.map(([v, l]) =>
       `<span><b class="num">${typeof v === 'number' ? num(v) : v}</b>${esc(l)}</span>`).join('')}</div>
-     <button class="btn hm-add" data-act="emp-add">${ico('plus')}أضف إنجاز</button>
+     <div class="eh-cta">
+      <button class="btn eh-go1" data-act="go" data-v="library">${ico('book')}${h > 0 ? 'ادخل دورة جديدة' : 'ابدأ أول دورة'}</button>
+      <button class="linkbtn eh-add" data-act="emp-add">أو سجّل إنجازًا خارجيًّا</button>
+     </div>
     </div>
-    <div class="hm-num" role="img" aria-label="${num(h)} ساعة تدريب هذا العام">
-     <div class="hm-ring">
+    <div class="eh-num" role="img" aria-label="${num(h)} ساعة تدريب هذا العام">
+     <div class="eh-ring">
       <svg viewBox="0 0 120 120" aria-hidden="true">
-       <circle cx="60" cy="60" r="${R}" class="hm-trk"/>
-       <circle cx="60" cy="60" r="${R}" class="hm-arc" style="stroke-dasharray:${C};stroke-dashoffset:${C * (1 - pc / 100)}"/>
+       <circle cx="60" cy="60" r="${R}" class="eh-trk"/>
+       <circle cx="60" cy="60" r="${R}" class="eh-arc" style="stroke-dasharray:${C};stroke-dashoffset:${C * (1 - pc / 100)}"/>
       </svg><b class="num">${num(h)}</b></div>
      <span>${h === 1 ? 'ساعة' : h === 2 ? 'ساعتان' : 'ساعة'} هذا العام</span>
     </div>
@@ -236,17 +241,16 @@ function hmNextPick(u) {
 function hmNextCard(best) {
   if (!best) return '';
   const { l, les, pr } = best;
-  const id = typeof ytId === 'function' ? ytId(les.url) : null;
   const pct = Math.round(lessonPct(pr, les.dur));
   const left = Math.max(1, Math.ceil((les.dur - (pr ? coveredSec(pr) : 0)) / 60));
-  return `<button class="hm-next" data-act="openlib" data-id="${l.id}">
-   <span class="hm-thumb"${id ? ` style="background-image:url(https://i.ytimg.com/vi/${id}/hqdefault.jpg)"` : ' data-noimg="1"'}>
+  return `<button class="eh-next" data-act="openlib" data-id="${l.id}">
+   <span class="eh-thumb"><img src="/brand-motif.svg" alt="" aria-hidden="true">
     <i aria-hidden="true">${ico('play')}</i></span>
-   <span class="hm-nt">
+   <span class="eh-nt">
     <em>${pr ? 'واصل من حيث وقفت' : 'الدرس التالي لك'}</em>
     <b>${esc(les.title || 'الدرس')}</b>
-    <span class="hm-nm">${esc(l.title)} · باقٍ <bdi class="num">${num(left)}</bdi> ${left === 1 ? 'دقيقة' : left === 2 ? 'دقيقتان' : left <= 10 ? 'دقائق' : 'دقيقة'}</span>
+    <span class="eh-nm">${esc(l.title)} · باقٍ <bdi class="num">${num(left)}</bdi> ${left === 1 ? 'دقيقة' : left === 2 ? 'دقيقتان' : left <= 10 ? 'دقائق' : 'دقيقة'}</span>
     <span class="pbar"><i style="width:${pct}%"></i></span>
    </span>
-   <span class="hm-go" aria-hidden="true">${ico('play')}</span></button>`;
+   <span class="eh-go" aria-hidden="true">${ico('play')}</span></button>`;
 }
