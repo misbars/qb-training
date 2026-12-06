@@ -329,6 +329,10 @@ export function validate(col, obj) {
   // المعرّف يُطبع داخل خصائص HTML في الواجهة؛ حصره بمحارف آمنة يقطع الحقن من منبعه
   if (obj.id != null && !/^[A-Za-z0-9_|.\-]{1,100}$/.test(String(obj.id))) return 'معرّف السجل يحتوي محارف غير مسموحة';
   if (col === 'mails' && !bodyOk(obj.body)) return 'نص الإشعار يحتوي وسومًا غير مسموحة';
+  // رئيسُ نفسه يُسقط الفصل كلَّه: يعتمد طلبه ويقيّم نفسه. يُمنع عند
+  // الحفظ أيضًا لا عند القراءة وحدها، فلا يبقى في البيانات أصلًا.
+  if (col === 'users' && obj.managerId && obj.managerId === obj.id)
+    return 'لا يكون المستخدم رئيسَ نفسه';
   if (col === 'files') {
     const d = String(obj.data || '');
     const hit = FILE_OK.find(([re]) => re.test(d));

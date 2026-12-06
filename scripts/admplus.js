@@ -40,7 +40,7 @@ VIEWS['adm-users'] = function () {
       </div>` : ''}</td></tr>`;
   return `${pg('المستخدمون والصلاحيات', 'كل حساب مرتبط ببريده الرسمي. الصفات تحدد ما يظهر للمستخدم من وظائف.', `<button class="btn" data-act="newuser">${ico('plus')}مستخدم جديد</button>`)}
   <div class="note" style="margin-bottom:14px">الصلاحيات تُطبَّق على الخادم: كل حساب يرى وينفّذ ما تسمح به صفته فقط.</div>
-  ${admTempBroken()}${admNoPw()}${admJobless()}
+  ${admTempBroken()}${admNoPw()}${admNoMgr()}${admJobless()}
   <div class="adm-bar">
     <div class="adm-search">
       <input class="inp" id="uq" value="${esc(S.uf.q)}" placeholder="ابحث بالاسم أو البريد أو المسمى…" aria-label="بحث في المستخدمين">
@@ -533,3 +533,24 @@ if (_saveUserNoPw) saveUser = function () {
   setTimeout(() => { noPwLoad(true).then(() => { try { draw() } catch (e) {} }) }, 1200);
   return r;
 };
+
+
+/* من لا رئيس مباشر له ينتظر من لا وجود له: زيارته الميدانية تقف عند
+   محطةٍ لا يبلغها أحد. والتسجيل محروسٌ أصلًا (lmApproval && managerId)،
+   والفجوة ترجع إلى التقييم الذاتي حين لا يقيّم رئيس — فالضرر الحقيقي
+   محصورٌ في الزيارة.
+   ولا يُعرض إلا من وقع به الضرر: رؤساء الأقسام السبعة في بيانات
+   التجربة بلا رئيس وحالهم صحيحة، وبطاقةٌ تُنذر سبعًا كاذبةً تُهمَل
+   حين تصدق. */
+const VS_WAIT_LM = ['submitted', 'pending_lm', 'reported'];
+const noMgr = () => DB.users.filter(u => inc(u) && u.active !== false
+  && (u.roles || []).includes('employee') && !u.managerId && u.id !== S.me
+  && DB.visits.some(v => v.userId === u.id && inc(v) && VS_WAIT_LM.includes(v.status)));
+function admNoMgr() {
+  const L = noMgr(); if (!L.length) return '';
+  return `<div class="card pad" style="margin-bottom:14px;border-color:var(--clay,#C36F61)">
+   <b style="color:var(--clay,#C36F61)">${ico('alert')} ${num(L.length)} ${L.length === 1 ? 'زيارة' : L.length === 2 ? 'زيارتان' : 'زيارات'} تنتظر رئيسًا غير موجود</b>
+   <div class="small muted" style="line-height:1.85;margin-top:4px">اعتماد الزيارة الميدانية للرئيس المباشر وحده، وهؤلاء بلا رئيس مباشر — فزيارتهم واقفةٌ عند محطةٍ لا يبلغها أحد. أسنِد إليهم رئيسًا من تحرير المستخدم.</div>
+   <div class="row wrap" style="gap:6px;margin-top:10px">${L.slice(0, 40).map(u =>
+    `<button class="tag" data-act="edituser" data-id="${u.id}">${esc(u.name)}</button>`).join('')}</div></div>`;
+}

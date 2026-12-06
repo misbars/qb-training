@@ -638,7 +638,7 @@ const trainerById=id=>DB.trainers.find(t=>t.id===id);
 const courseById=id=>DB.courses.find(c=>c.id===id);
 const libById=id=>DB.libs.find(l=>l.id===id);
 const programById=id=>DB.programs.find(p=>p.id===id);
-const directs=id=>DB.users.filter(u=>u.managerId===id&&u.active!==false);
+const directs=id=>DB.users.filter(u=>u.managerId===id&&u.id!==id&&u.active!==false);
 const isEmployee=u=>u&&u.active!==false&&u.roles.includes('employee');
 const allEmployees=()=>DB.users.filter(u=>isEmployee(u)&&inc(u));
 const CATS={quran:'علوم القرآن والتعليم',lead:'القيادة والإدارة',digital:'المهارات الرقمية',gov:'الحوكمة والجودة',comm:'التواصل والإعلام',service:'خدمة المستفيدين'};

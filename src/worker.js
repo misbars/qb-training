@@ -117,8 +117,12 @@ async function session(req, S) {
 
 // سياق الترشيح: فريق الرئيس المباشر يُحسب مرة واحدة لكل طلب
 async function readCtx(ses, S) {
+  /* الفريق لا يشمل صاحبه. ومن جُعل رئيسَ نفسه — سهوًا في شاشة
+     المستخدمين — كان يدخل فريقه، وكل قاعدةٍ تقول «إن كان في فريقك»
+     تصير «إن كان أنت»: فيقيّم نفسه تقييم رئيسه، ويعتمد تسجيله،
+     ويكتب تقييم أثره. */
   const teamIds = ses.role === 'linemgr'
-    ? (await S.all('users')).filter(u => u.managerId === ses.user.id).map(u => u.id) : [];
+    ? (await S.all('users')).filter(u => u.managerId === ses.user.id && u.id !== ses.user.id).map(u => u.id) : [];
   // مسار الزيارة يبدأ بالاتصال المؤسسي متى كان مفعَّلًا وله معتمد؛ يُقرأ هنا
   // مرة واحدة لأن قاعدة الصلاحيات تحتاجه لتمنع تخطّي المحطة الأولى
   const st = await setts(S);
