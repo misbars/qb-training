@@ -2718,10 +2718,21 @@ function saveSelf(){
 
 /* ---- فريقي (الرئيس المباشر) ---- */
 function vTeam(){
-  const tabs=[['req','الطلبات'],['assess','تقييم الكفايات'],['nom','الترشيح'],['eval','تقييم الأثر']];const t=curTab('team',tabs);
+  const tabs=[['req','الطلبات'],['assess','تقييم الكفايات'],['nom','الترشيح'],['eval','تقييم الأثر']];
   const pend=DB.enrolls.filter(e=>e.status==='pending_lm'&&(U(e.userId)||{}).managerId===S.me).length;
   const due=evalsDue().filter(x=>x.u.managerId===S.me&&x.state==='due').length;
-  const T=tabs.map(([k,l])=>[k,l+(k==='req'&&pend?` (${pend})`:k==='eval'&&due?` (${due})`:'')]);
+  if(!S.tab.team){
+    const w=directs(S.me).filter(u=>inc(u)&&gapsOfEmp(u).some(g=>g.a&&g.a.self!=null&&g.a.mgr==null)).length;
+    S.tab.team = pend?'req' : w?'assess' : due?'eval' : 'req';
+  }
+  const t=curTab('team',tabs);
+  /* شعارُ «فريقي» في القائمة يجمع الطلبات والتقييمات المنتظِرة، وكانت
+     الشاشة تفتح دائمًا على «الطلبات». فيرى الرئيس «2» ثم «لا طلبات
+     بانتظار اعتمادك»، والاثنان في تبويبٍ آخر بلا عدّاد. فصار كل تبويبٍ
+     يحمل عدده، وتُفتح الشاشة على أول تبويبٍ فيه عمل. */
+  const waiting=directs(S.me).filter(u=>inc(u)&&gapsOfEmp(u).some(g=>g.a&&g.a.self!=null&&g.a.mgr==null)).length;
+  const CNT={req:pend,assess:waiting,eval:due,nom:0};
+  const T=tabs.map(([k,l])=>[k,l+(CNT[k]?` (${CNT[k]})`:'')]);
   return `${pg('فريقي',`${N(directs(S.me).length)} موظفًا يتبعون لك مباشرة`)}${tabsHtml('team',T)}${t==='req'?teamReq():t==='assess'?teamAssess():t==='nom'?teamNom():teamEval()}`;
 }
 function teamReq(){
@@ -2729,11 +2740,19 @@ function teamReq(){
   return L.length?`<div class="card tbl-wrap"><table><thead><tr><th>الموظف</th><th>الدورة</th><th>الموعد</th><th>الطلب</th><th></th></tr></thead><tbody>${L.map(e=>{const c=courseById(e.courseId),u=U(e.userId);return `<tr><td>${esc(u.name)}</td><td><b style="color:var(--navy);font-weight:600">${esc(c.title)}</b><div class="small muted"><span class="num">${c.hours}</span> ساعات · ${c.fmt}</div></td><td>${fmt(c.date)}</td><td class="small muted">${fmt(e.at)}</td><td style="text-align:end"><button class="btn sm" data-act="lm-approve" data-id="${e.id}">اعتماد</button> <button class="btn sec sm" data-act="lm-reject" data-id="${e.id}">رفض</button></td></tr>`}).join('')}</tbody></table></div>`:`<div class="card empty">${ico('check')}<div>لا طلبات بانتظار اعتمادك.${DB.settings.lmApproval?'':'<br><span class="small">اعتماد الرئيس غير مفعّل حاليًا في الإعدادات، فتُؤكَّد تسجيلات الموظفين مباشرة.</span>'}</div></div>`;
 }
 function teamAssess(){
+  /* الشعار يقول «2» والبطاقات متشابهة، فيبحث الرئيس عن الاثنين بعينه.
+     من قيّم نفسه وينتظر رئيسه يُوسَم ويتقدّم الصفّ — ومع عشرين موظفًا
+     لا يُمسح بالعين أصلًا. */
   const L=directs(S.me).filter(u=>inc(u));
   if(!L.length)return '<div class="card empty">لا موظفين مرتبطين بك.</div>';
-  return `<div class="note" style="margin-bottom:14px">قيّم مستوى كل موظف في كفايات وصفه الوظيفي، وحدّد سبب أي فجوة: فالفجوة الناتجة عن ضعف الإجراءات أو الموارد أو الصلاحيات أو الدافعية <b>لا تُعالَج بالتدريب</b> وتُستبعد من الاحتياج التدريبي.</div>
+  const waits=u=>gapsOfEmp(u).some(g=>g.a&&g.a.self!=null&&g.a.mgr==null);
+  L.sort((a,b)=>(waits(b)?1:0)-(waits(a)?1:0));
+  const nW=L.filter(waits).length;
+  return `${nW?`<div class="note" style="margin-bottom:12px;border-color:var(--teal)"><b>${N(nW)} ${nW===1?'موظف قيّم نفسه وينتظر تقييمك':nW===2?'موظفان قيّما أنفسهما وينتظران تقييمك':'موظفين قيّموا أنفسهم وينتظرون تقييمك'}</b> — موسومون أدناه بـ«ينتظرك».</div>`:''}
+  <div class="note" style="margin-bottom:14px">قيّم مستوى كل موظف في كفايات وصفه الوظيفي، وحدّد سبب أي فجوة: فالفجوة الناتجة عن ضعف الإجراءات أو الموارد أو الصلاحيات أو الدافعية <b>لا تُعالَج بالتدريب</b> وتُستبعد من الاحتياج التدريبي.</div>
   <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(330px,1fr))">${L.map(u=>{const gs=gapsOfEmp(u);const rated=gs.filter(g=>g.a&&g.a.mgr!=null).length;
-   return `<div class="card pad"><div class="row center" style="gap:12px"><div class="av" style="background:var(--navy)">${esc(initials(u.name))}</div><div style="flex:1"><b style="color:var(--navy)">${esc(u.name)}</b> ${demoTag(u)}<div class="small muted">${esc(u.title)}</div></div></div>
+   const w=waits(u);
+   return `<div class="card pad"${w?' style="border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,116,151,.10)"':''}><div class="row center" style="gap:12px"><div class="av" style="background:var(--navy)">${esc(initials(u.name))}</div><div style="flex:1"><b style="color:var(--navy)">${esc(u.name)}</b> ${demoTag(u)}${w?' <span class="tag" style="background:var(--teal);color:#fff">ينتظرك</span>':''}<div class="small muted">${esc(u.title)}</div></div></div>
    <div class="small muted" style="margin:10px 0">قيّمتَ <b class="num">${rated}</b> من <b class="num">${gs.length}</b> كفايات</div>
    ${gs.map(g=>`<div class="rate-row"><span class="small">${esc((compById(g.jc.compId)||{}).name)}</span><span><span class="tag ${bandTag(g.band)} mini">${g.state==='unrated'?'غير مقيَّم':TYPE_AR[g.type]}</span></span></div>`).join('')}
    <button class="btn sm" style="margin-top:12px;width:100%" data-act="team-assess" data-id="${u.id}">${ico('edit')}تقييم الكفايات</button></div>`}).join('')}</div>`;
@@ -7341,7 +7360,10 @@ const coachAt = () => { try { const v = localStorage.getItem(COACH_KEY + S.me); 
 const coachPut = i => { try { localStorage.setItem(COACH_KEY + S.me, String(i)) } catch (e) { } };
 
 function coachMissions() {
-  const u = ME(); if (!u || !u.roles.includes('employee')) return [];
+  // الشرط كان «له صفة موظف»، لا «يعمل بها الآن». فرئيسُ القسم يفتح
+  // «فريقي» فيطارده مرشدُ الموظف: «اضغط تعلّم — فيه مسارك ودوراتك».
+  // المرشد يشرح مساحة الموظف، فلا يتبعه إلى مساحةٍ أخرى.
+  const u = ME(); if (!u || !u.roles.includes('employee') || S.role !== 'employee') return [];
   const grp = () => EMP_GROUP_OF[S.view];
   // لا مسار لكل موظف: الشؤون المالية والموارد البشرية بلا مسارٍ مبنيّ.
   // وكانت خطوات المسار تُعرض عليهم فيقف المرشد عند بابٍ لا يُفتح.

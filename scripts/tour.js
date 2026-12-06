@@ -9,7 +9,10 @@ const coachAt = () => { try { const v = localStorage.getItem(COACH_KEY + S.me); 
 const coachPut = i => { try { localStorage.setItem(COACH_KEY + S.me, String(i)) } catch (e) { } };
 
 function coachMissions() {
-  const u = ME(); if (!u || !u.roles.includes('employee')) return [];
+  // الشرط كان «له صفة موظف»، لا «يعمل بها الآن». فرئيسُ القسم يفتح
+  // «فريقي» فيطارده مرشدُ الموظف: «اضغط تعلّم — فيه مسارك ودوراتك».
+  // المرشد يشرح مساحة الموظف، فلا يتبعه إلى مساحةٍ أخرى.
+  const u = ME(); if (!u || !u.roles.includes('employee') || S.role !== 'employee') return [];
   const grp = () => EMP_GROUP_OF[S.view];
   // لا مسار لكل موظف: الشؤون المالية والموارد البشرية بلا مسارٍ مبنيّ.
   // وكانت خطوات المسار تُعرض عليهم فيقف المرشد عند بابٍ لا يُفتح.
