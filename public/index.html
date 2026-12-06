@@ -114,7 +114,31 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .top .sp{flex:1}
 .icon-btn{position:relative;width:42px;height:42px;border-radius:11px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;color:var(--navy)}
 .icon-btn .dot{position:absolute;top:-5px;inset-inline-start:-5px;background:var(--clay);color:#fff;font-size:11px;min-width:19px;height:19px;border-radius:10px;display:grid;place-items:center;font-weight:700}
-.user-chip{display:flex;align-items:center;gap:10px;padding:4px 6px 4px 12px;border-radius:12px;border:1px solid var(--line);background:#fff}
+.user-chip{display:flex;align-items:center;gap:10px;padding:4px 6px 4px 10px;border-radius:12px;border:1px solid var(--line);background:#fff;cursor:pointer;font:inherit;text-align:start;transition:border-color .15s,box-shadow .15s}
+.user-chip:hover{border-color:var(--teal)}
+.user-chip:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.user-chip[aria-expanded="true"]{border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,116,151,.12)}
+.uc-ch{display:inline-flex;color:var(--ink-3);transition:transform .18s}
+.uc-ch .i{width:16px;height:16px}
+.user-chip[aria-expanded="true"] .uc-ch{transform:rotate(180deg)}
+.umenu{min-width:252px;padding:6px;overflow:hidden}
+.um-h{display:flex;align-items:center;gap:10px;padding:10px 10px 12px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.um-h .av{width:38px;height:38px;font-size:14px;flex:none}
+.um-h b{display:block;color:var(--navy);font-size:14px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.um-h small{display:block;font-size:11.5px;direction:ltr;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.um-s{font-size:11px;color:var(--ink-3);padding:8px 10px 4px;margin-top:4px;border-top:1px solid var(--line)}
+.um-i{display:flex;align-items:center;gap:10px;width:100%;padding:10px;border:0;background:none;border-radius:10px;font:inherit;font-size:13.5px;color:var(--ink);cursor:pointer;text-align:start}
+.um-i .i{width:17px;height:17px;color:var(--ink-3);flex:none}
+.um-i:hover{background:var(--paper-2)}
+.um-i:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+.um-i.on{color:var(--teal);font-weight:600}
+.um-i.on .i{color:var(--teal)}
+.um-ck{margin-inline-start:auto;display:inline-flex}
+.um-ck .i{width:15px;height:15px;color:var(--teal)}
+.um-out{margin-top:6px;border-top:1px solid var(--line);border-radius:0 0 10px 10px;color:var(--clay,#C36F61)}
+.um-out .i{color:var(--clay,#C36F61)}
+.um-out:hover{background:rgba(195,111,97,.08)}
+@media(max-width:640px){.uc-t{display:none}.user-chip{padding:4px 6px}}
 .user-chip .av{width:34px;height:34px;font-size:14px}
 .user-chip b{display:block;font-size:13.5px;line-height:1.3}
 .user-chip small{display:block;font-size:11.5px;color:var(--ink-3);direction:ltr;text-align:right;line-height:1.3}
@@ -1135,6 +1159,7 @@ const IC={
  flag:'<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7"/>',
  play:'<polygon points="6 4 20 12 6 20 6 4"/>',
  lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+ down:'<path d="M6 9l6 6 6-6"/>',
  download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
  edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
  eye:'<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>',
@@ -1160,7 +1185,7 @@ const stars=(v)=>`<span class="stars" role="img" aria-label="${v} من 5">${[1,2
 const SETTINGS_DEFAULT={requiredPct:100,passScore:70,maxAttempts:3,allowRetake:true,seekForward:false,maxRate:1,lmApproval:false,showDemo:true,schemaV:3,minDwell:6,planYear:null,emailDomain:'qb.org.sa',demoLoaded:false};
 const COLS=['users','depts','jobs','comps','assess','courses','libs','enrolls','completions','surveys','attempts','progress','tests','mgrEvals','kpis','kpiMeas','kpiLinks','programs','plans','trainers','mails','audit','nominations','libenr','readings','readprog','comments','extreq','visits','retakes','files','tracks','trackprog'];
 const DB={settings:clone(SETTINGS_DEFAULT)};COLS.forEach(c=>DB[c]=[]);
-const S={me:null,role:null,view:'home',nav:false,dd:false,showDemo:true,f:{q:'',cat:'all',fmt:'all',sort:'date',rec:false},tab:{},sel:{},mailSel:null,cache:{}};
+const S={me:null,role:null,view:'home',nav:false,dd:false,um:false,showDemo:true,f:{q:'',cat:'all',fmt:'all',sort:'date',rec:false},tab:{},sel:{},mailSel:null,cache:{}};
 
 /* ================= الاستمرارية: الخادم (حفظ على مستوى السجل + كشف التعارض + مزامنة حية) ================= */
 const P={mode:'server',msg:'متصل بالخادم',dirty:new Set(),t:null,busy:false,failed:false,base:{},vers:{},seq:0,online:true};
@@ -2037,15 +2062,29 @@ function shell(){
    <div class="brand"><img class="logo-w dal" src="/dal-white.svg?v=2" alt="دال"><div><b>منصة التطوير والتدريب</b><span>تحفيظ بريدة</span></div></div>
    ${unifiedNavHtml()}
    <div class="side-foot">
-    <div class="save-st" id="savest">${saveStHtml()}</div>
-    <button class="ev-btn" data-act="logout">${ico('x')}تسجيل الخروج</button></div>
+    <div class="save-st" id="savest">${saveStHtml()}</div></div>
   </aside><div class="scrim ${S.nav?'on':''}" data-act="navclose"></div>
   <div class="main"><header class="top">
    <button class="icon-btn side-toggle" data-act="sidetoggle" aria-label="طيّ القائمة الجانبية" title="طيّ القائمة الجانبية">${ico('menu')}</button><button class="hamb" data-act="navopen" aria-label="القائمة">${ico('menu')}</button>
    <div class="gsearch">${ico('search')}<input id="gs" placeholder="ابحث عن دورة أو مدرب…" aria-label="بحث" value=""></div><div class="sp"></div>
    <div style="position:relative"><button class="icon-btn" data-act="bell" aria-label="الإشعارات">${ico('bell')}${ur?`<span class="dot">${ur}</span>`:''}</button>${S.dd?`<div class="dd" role="menu"><div class="h"><b style="color:var(--navy)">آخر الإشعارات</b><span class="outlook-tag">${ico('mail')}صندوق المنصة</span></div>${L.length?L.map(m=>`<div class="it" data-act="openmail" data-id="${m.id}"><span class="ic">${ico('mail')}</span><div style="min-width:0"><div style="${m.unread?'font-weight:700':''};color:var(--navy);line-height:1.5">${esc(m.subj)}</div><small class="muted">${fmt(m.date)}</small></div></div>`).join(''):'<div class="empty">لا إشعارات</div>'}<button class="btn ghost" style="width:100%;border-radius:0;padding:13px" data-act="go" data-v="inbox">عرض كل الإشعارات</button></div>`:''}</div>
-   <div class="user-chip"><div class="av" style="background:${col}">${esc(initials(u.name))}</div><div><b>${esc(u.name.split(' ').slice(0,2).join(' '))}</b><small>${esc(u.email)}</small></div></div>
+   <div style="position:relative"><button class="user-chip" data-act="umenu" aria-haspopup="menu" aria-expanded="${S.um?'true':'false'}" aria-label="حسابي"><div class="av" style="background:${col}">${esc(initials(u.name))}</div><div class="uc-t"><b>${esc(u.name.split(' ').slice(0,2).join(' '))}</b><small>${esc(u.email)}</small></div><span class="uc-ch">${ico('down')}</span></button>${S.um?umenuHtml(u):''}</div>
   </header>${empTabsHtml()}<main class="content" id="view">${view()}</main></div></div>`;
+}
+
+/* قائمة الحساب: مكانُها المتعارَف عليه تحت اسمك في أعلى الصفحة. وكانت
+   الشارة نصًّا ميتًا لا يُضغط، وتسجيلُ الخروج في أسفل الشريط الجانبي —
+   وهو آخر مكانٍ يبحث فيه أحد. */
+function umenuHtml(u){
+  // «ملفي» بندٌ في مجموعة «حسابي» لدى الموظف، وبندٌ مستقلٌّ لدى غيره
+  const prof=navOf().some(x=>x[0]==='profile')?'profile'
+    :(typeof EMP_GROUP_OF!=='undefined'&&EMP_GROUP_OF.profile&&navOf().some(x=>x[0]===EMP_GROUP_OF.profile)?EMP_GROUP_OF.profile:'');
+  return `<div class="dd umenu" role="menu">
+   <div class="um-h"><div class="av" style="background:${S.role==='employee'?'var(--teal)':'var(--navy)'}">${esc(initials(u.name))}</div>
+    <div style="min-width:0"><b>${esc(u.name)}</b><small class="muted">${esc(u.email)}</small></div></div>
+   ${prof?`<button class="um-i" role="menuitem" data-act="go" data-v="${prof}">${ico('user')}ملفي الشخصي</button>`:''}
+   ${u.roles.length>1?`<div class="um-s">الصفة الحالية</div>${u.roles.map(r=>`<button class="um-i${S.role===r?' on':''}" role="menuitemradio" aria-checked="${S.role===r}" data-act="role" data-role="${r}">${ico(r)}${ROLES[r]}${S.role===r?`<span class="um-ck">${ico('check')}</span>`:''}</button>`).join('')}`:''}
+   <button class="um-i um-out" role="menuitem" data-act="logout">${ico('x')}تسجيل الخروج</button></div>`;
 }
 
 /* ================= الرئيسية ================= */
@@ -4954,7 +4993,7 @@ function draw(){
   if(S.me&&S.view==='reader')attachReader();
 }
 function go(v){
-  if(!S.me)return;detachPlayer();detachReader();S.view=v;S.dd=false;S.nav=false;
+  if(!S.me)return;detachPlayer();detachReader();S.view=v;S.dd=false;S.um=false;S.nav=false;
   if(v==='inbox'){const m=mailsOf(S.me)[0];S.mailSel=m?m.id:null}
   draw();window.scrollTo({top:0});
 }
@@ -4977,9 +5016,10 @@ const ACT={
  login(t){doLogin(t.dataset.id)},
  logout(){audit('logout','session','');detachPlayer();S.me=null;S.role=null;draw()},
  go(t){go(t.dataset.v)},
- role(t){const r=t.dataset.role;if(!ME().roles.includes(r))return;detachPlayer();S.role=r;S.view=HOME_OF[r];S.nav=false;audit('role.switch','session','',ROLES[r]);draw()},
+ role(t){const r=t.dataset.role;if(!ME().roles.includes(r))return;detachPlayer();S.role=r;S.view=HOME_OF[r];S.nav=false;S.um=false;S.dd=false;audit('role.switch','session','',ROLES[r]);draw();window.scrollTo({top:0})},
  navopen(){S.nav=true;draw()},navclose(){S.nav=false;draw()},
- bell(){S.dd=!S.dd;draw()},
+ bell(){S.dd=!S.dd;S.um=false;draw()},
+ umenu(){S.um=!S.um;S.dd=false;draw()},
  openmail(t){S.dd=false;S.view='inbox';S.mailSel=t.dataset.id;const m=DB.mails.find(x=>x.id===t.dataset.id);if(m&&m.unread){m.unread=false;commit('mails')}draw()},
  mailgo(t){
   const m=DB.mails.find(x=>x.id===t.dataset.id);if(!m)return;
@@ -5083,6 +5123,13 @@ const ACT={
  'lib-split-go'(t){libSplitGo(t.dataset.id)}
 };
 function run(t,e){const f=ACT[t.dataset.act];if(f){try{f(t,e)}catch(err){console.error(err);toast('حدث خطأ غير متوقع',err.message)}}}
+// منسدلةٌ لا تُغلق بالنقر خارجها تبقى معلّقةً فوق الصفحة: يغلقها كل
+// موقع، وكانت هنا تنتظر نقرةً على زرّها هي أو تبديلَ صفحة.
+document.addEventListener('pointerdown',e=>{
+  if(!S.dd&&!S.um)return;
+  if(e.target.closest('.dd,.umenu,[data-act="bell"],[data-act="umenu"]'))return;
+  S.dd=false;S.um=false;draw();
+},true);
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-act]');if(!t)return;
   if(t.matches('input,select,textarea')&&t.type!=='button')return;
@@ -5091,6 +5138,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&$('#layer').innerHTML){closeLayer();return}
+  if(e.key==='Escape'&&(S.dd||S.um)){S.dd=false;S.um=false;draw();return}
   if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-act][tabindex]')){e.preventDefault();e.target.click()}
   if(e.key==='Enter'&&e.target.id==='lg_email'){ACT['login-email']()}
   if(e.key==='Enter'&&e.target.id==='gs'){const q=e.target.value.trim();if(S.role==='employee'){S.f.q=q;go('opportunities')}else if(S.role==='trainmgr'){S.mf.q=q;go('trainees')}}

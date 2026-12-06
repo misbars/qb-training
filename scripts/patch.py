@@ -807,7 +807,8 @@ html:has(.login),body:has(.login){background:var(--sand-2)}
 _s=h.index('<nav class="nav" aria-label="القائمة الرئيسية">');_e=h.index('</nav>',_s)+len('</nav>')
 h=h[:_s]+'${unifiedNavHtml()}'+h[_e:]
 _a="""    ${u.roles.length>1?`<div class="switch-l">الصفة الحالية</div><div class="switch" style="flex-wrap:wrap">${u.roles.map(r=>`<button data-act="role" data-role="${r}" class="${S.role===r?'on':''}">${ROLES[r]}</button>`).join('')}</div>`:''}\n"""
-assert _a in h, 'switch block';h=h.replace(_a,'',1)
+# صار تبديل الصفة في قائمة الحساب أعلى الصفحة، فحُذف من المصدر نفسه
+if _a in h: h=h.replace(_a,'',1)
 
 # 14) الشاشة الرئيسية العامة: بوابة أمام الدخول، فيها رحلة «خطوتك القادمة» وأرقام المنصة
 _lv='function loginView(){'
