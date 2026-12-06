@@ -3,3 +3,6 @@ node_modules/
 credentials*.json
 .dev.vars
 .shots/
+
+# حسابات الفحص المحلية — لا تُرفع
+tools/sieve/accounts.json
