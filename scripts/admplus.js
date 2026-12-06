@@ -37,7 +37,7 @@ VIEWS['adm-users'] = function () {
       </div>` : ''}</td></tr>`;
   return `${pg('المستخدمون والصلاحيات', 'كل حساب مرتبط ببريده الرسمي. الصفات تحدد ما يظهر للمستخدم من وظائف.', `<button class="btn" data-act="newuser">${ico('plus')}مستخدم جديد</button>`)}
   <div class="note" style="margin-bottom:14px">الصلاحيات تُطبَّق على الخادم: كل حساب يرى وينفّذ ما تسمح به صفته فقط.</div>
-  ${admJobless()}
+  ${admTempBroken()}${admJobless()}
   <div class="adm-bar">
     <div class="adm-search">
       <input class="inp" id="uq" value="${esc(S.uf.q)}" placeholder="ابحث بالاسم أو البريد أو المسمى…" aria-label="بحث في المستخدمين">
@@ -391,6 +391,20 @@ document.addEventListener('keydown', e => {
 const jobless = () => DB.users.filter(u => inc(u) && u.active !== false
   && (u.roles || []).includes('employee') && !u.jobId);
 
+// وصفٌ مؤقّتٌ بلا كفايات يُسكِت الشاشة بدل أن يشتكي: من أُسنِد إليه
+// يفتح «تقييم كفاياتي» فلا يجد ما يضغطه. فيُعرض هنا ومعه زرُّ إصلاح.
+function admTempBroken() {
+  const j = DB.jobs.find(x => x.id === JOB_TEMP_ID);
+  if (!j || (j.comps || []).length) return '';
+  const n = DB.users.filter(u => inc(u) && u.jobId === JOB_TEMP_ID).length;
+  return `<div class="card pad" style="margin-bottom:14px;border-color:var(--clay,#C36F61)">
+   <b style="color:var(--clay,#C36F61)">${ico('alert')} «الوصف العام المؤقّت» بلا كفايات</b>
+   <div class="small muted" style="line-height:1.85;margin-top:4px">
+    ${n ? `${num(n)} ${n === 1 ? 'موظف مُسنَدٌ إليه يفتح' : 'موظفين مُسنَدٌ إليهم يفتحون'} «تقييم كفاياتي»` : 'من يُسنَد إليه يفتح الشاشة'}
+    فلا يجد كفايةً واحدة يقيّمها. وسببه أن كفاياته كانت موسومة «تجريبي» فذهبت مع حذف البيانات التجريبية.
+   </div>
+   <button class="btn" style="margin-top:10px" data-act="job-temp-fix">أعِد كفايات الوصف المؤقّت</button></div>`;
+}
 function admJobless() {
   const L = jobless(); if (!L.length) return '';
   return `<div class="card pad adm-jl" style="margin-bottom:14px">
@@ -411,17 +425,48 @@ function admJobless() {
 
 /* الوصف العام المؤقّت: كفاياتٌ عامّة تخصّ كل موظف مهما كان قسمه */
 const JOB_TEMP_ID = 'job_temp_general';
-const JOB_TEMP_COMPS = [['comm', 3, 4], ['plan', 3, 3], ['digital', 3, 3], ['service', 3, 4]];
+// كان الوصف المؤقّت يفترض أن كفايات بيانات التجربة موجودة، فيُرشّح
+// عليها؛ وهي موسومة «تجريبي» فتذهب مع زرّ حذف البيانات التجريبية.
+// فخرج الوصف بلا كفاية واحدة، وشاشة «تقييم كفاياتي» فارغة ليس فيها ما
+// يُضغط. والوصف المؤقّت يجلب كفاياته معه الآن بدل أن يفترضها.
+const JOB_TEMP_COMPS = [
+  ['comm', 'التواصل الفعّال', 3, 4],
+  ['plan', 'تنظيم العمل والتخطيط', 3, 3],
+  ['digital', 'المهارات الرقمية', 3, 3],
+  ['service', 'خدمة المستفيدين', 3, 4],
+];
+// معرّفٌ جديد لا تحمله صفوفٌ محذوفة: إحياء معرّفٍ مهجور يصطدم برقم
+// نسخته الباقي على الخادم فيُرفض الحفظ.
+function compEnsure(key, name) {
+  const f = DB.comps.find(c => c.id === key || c.name === name);
+  if (f) return f.id;
+  const id = 'cg_' + key;
+  if (!DB.comps.some(c => c.id === id)) DB.comps.push({ id, name });
+  return id;
+}
+function jobTempComps() {
+  const out = JOB_TEMP_COMPS.map(([k, name, req, imp]) => ({ compId: compEnsure(k, name), req, imp }));
+  commit('comps');
+  return out;
+}
 function jobTempEnsure() {
   let j = DB.jobs.find(x => x.id === JOB_TEMP_ID);
-  if (j) return j;
+  if (j) { if (!(j.comps || []).length) { j.comps = jobTempComps(); commit('jobs') } return j }
   j = { id: JOB_TEMP_ID, title: 'وصف عام مؤقّت', temp: true,
     summary: 'كفاياتٌ عامّة تخصّ كل موظف. وصفٌ مؤقّت حتى يصل الوصف الوظيفي المعتمد.',
-    comps: JOB_TEMP_COMPS.filter(([c]) => DB.comps.some(x => x.id === c)).map(([compId, req, imp]) => ({ compId, req, imp })) };
+    comps: jobTempComps() };
   DB.jobs.push(j); commit('jobs'); audit('job.create', 'job', j.id, j.title);
   return j;
 }
 Object.assign(ACT, {
+  'job-temp-fix'() {
+    if (!guard('user.write')) return;
+    const j = DB.jobs.find(x => x.id === JOB_TEMP_ID); if (!j) return;
+    j.comps = jobTempComps(); commit('jobs');
+    audit('job.update', 'job', j.id, 'إعادة كفايات الوصف المؤقّت');
+    toast('رجعت الكفايات', `${num(j.comps.length)} كفايات — الشاشة صارت تقبل التقييم`);
+    draw();
+  },
   'job-temp-all'() {
     if (!guard('user.write')) return;
     const L = jobless(); if (!L.length) return;

@@ -1650,6 +1650,9 @@ const LVL_HELP='1 مبتدئ · 2 أساسي · 3 كفء (يؤدي باستقل�
 function vSelfAssess(){
   const u=ME(),j=jobById(u.jobId);
   if(!j)return `${pg('تقييم كفاياتي','')}<div class="card empty">لم يُربط حسابك بوصف وظيفي بعد. تواصل مع إدارة التدريب.</div>`;
+  // وصفٌ بلا كفايات كان يرسم بطاقةً فارغةً ليس فيها إلا زرّ الحفظ:
+  // لا شيء يُضغط ولا سببٌ معلوم. يقول الآن ما نقص وإلى من يُرجَع.
+  if(!(j.comps||[]).length)return `${pg('تقييم كفاياتي',`وصفك الوظيفي: <b>${esc(j.title)}</b>`)}<div class="card empty">${ico('alert')}<div>لم تُحدَّد كفايات هذا الوصف الوظيفي بعد، فليس هناك ما يُقيَّم.<div class="small muted" style="margin-top:6px">أبلغ إدارة التدريب أو مسؤول النظام ليضيفوا كفايات «${esc(j.title)}».</div></div></div>`;
   S.selfDraft=S.selfDraft||{};
   return `${pg('تقييم كفاياتي',`وصفك الوظيفي: <b>${esc(j.title)}</b> — ${esc(j.summary)}`)}
   ${j.temp?`<div class="note" style="margin-bottom:14px;border-color:var(--gold)">${ico('alert')} هذا <b>وصفٌ عام مؤقّت</b> بكفاياتٍ تخصّ كل موظف، حتى يصل وصفك الوظيفي المعتمد. وحين يصل، <b>تنتقل تقييماتك معك</b> ولا تُعاد من جديد.</div>`:''}
