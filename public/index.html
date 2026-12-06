@@ -1794,7 +1794,21 @@ function purgeDemo(){
   DB.surveys=DB.surveys.filter(s=>uids.has(s.userId));DB.tests=DB.tests.filter(t=>uids.has(t.userId));DB.attempts=DB.attempts.filter(a=>uids.has(a.userId));
   DB.progress=DB.progress.filter(p=>uids.has(p.userId));DB.assess=DB.assess.filter(a=>uids.has(a.empId));DB.mails=DB.mails.filter(m=>uids.has(m.to));
   const cpids=new Set(DB.completions.map(c=>c.id));DB.mgrEvals=DB.mgrEvals.filter(e=>(e.userId?uids.has(e.userId):true)&&(e.completionId?cpids.has(e.completionId):true));DB.nominations=DB.nominations.filter(n=>uids.has(n.empId));
-  DB.users.forEach(u=>{if(u.managerId&&!uids.has(u.managerId))u.managerId=null});
+  /* كان يُفرَّغ الرئيس المعلّق وحده. والقسمُ والوصفُ الوظيفي يُحذفان
+     مع البيانات التجريبية ويبقى المستخدم يشير إليهما، فلا هو موصولٌ
+     ولا هو «بلا وصف» — يسقط من بطاقة من بلا وصف، ومن تقارير الإدارات،
+     بلا أن يظهر في شيء. */
+  const dids=new Set(DB.depts.map(d=>d.id)),jids=new Set(DB.jobs.map(j=>j.id));
+  DB.users.forEach(u=>{
+    if(u.managerId&&!uids.has(u.managerId))u.managerId=null;
+    if(u.deptId&&!dids.has(u.deptId))u.deptId=null;
+    if(u.jobId&&!jids.has(u.jobId))u.jobId=null;
+  });
+  const tids=new Set(DB.trainers.map(t=>t.id));
+  DB.courses.forEach(c=>{if(c.trainerId&&!tids.has(c.trainerId))c.trainerId=null});
+  DB.libs.forEach(l=>{if(l.trainerId&&!tids.has(l.trainerId))l.trainerId=null});
+  const cids2=new Set(DB.comps.map(c=>c.id));
+  DB.jobs.forEach(j=>{if(Array.isArray(j.comps))j.comps=j.comps.filter(x=>cids2.has(x.compId))});
   ensureAdmin();
   DB.settings.demoLoaded=false;commit('settings',...COLS);
   return dropIds;
@@ -7130,8 +7144,10 @@ document.addEventListener('keydown', e => {
 // ما في المنصة بلا أن يُنبَّه أحد: لا تقييم كفايات، ولا فجوات، ولا
 // تحليل احتياج، ولا ترشيحٌ مبنيٌّ عليها. ولا يراه إلا مسؤول النظام
 // لأنه وحده من يكتب في المستخدمين.
+// الوصفُ المعلّق كالعدم: من يشير إلى وصفٍ محذوف لا كفاياتٍ له ولا
+// فجوة، لكنه كان يسقط من هذه البطاقة لأن u.jobId ليس فارغًا.
 const jobless = () => DB.users.filter(u => inc(u) && u.active !== false
-  && (u.roles || []).includes('employee') && !u.jobId);
+  && (u.roles || []).includes('employee') && !(u.jobId && jobById(u.jobId)));
 
 // وصفٌ مؤقّتٌ بلا كفايات يُسكِت الشاشة بدل أن يشتكي: من أُسنِد إليه
 // يفتح «تقييم كفاياتي» فلا يجد ما يضغطه. فيُعرض هنا ومعه زرُّ إصلاح.
