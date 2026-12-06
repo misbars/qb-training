@@ -4813,10 +4813,13 @@ function saveUser(){
     if(u.id===S.me&&!roles.includes(S.role)){toast('لا يمكنك إزالة صفتك الحالية من حسابك');return}
     let c=mg;const seen=new Set();while(c){if(c===u.id){toast('رئيس مباشر يسبب حلقة في التسلسل');return}if(seen.has(c))break;seen.add(c);c=(U(c)||{}).managerId}
   }
+  const _noJob=!fieldVal('us_j')&&roles.includes('employee');
   Object.assign(u,{trainerId:roles.includes('trainer')?trId:null,name:n,email:em,title:fieldVal('us_t'),deptId:fieldVal('us_d')||null,jobId:fieldVal('us_j')||null,managerId:mg||null,roles,empNo:fieldVal('us_no')||u.empNo||'QB-'+(1001+DB.users.length),phone:ph,nid});
   if(u.id){DB.users[DB.users.findIndex(x=>x.id===u.id)]=u;audit('user.update','user',u.id,u.name+' — '+roles.join(','))}
   else{u.id=uid('u');DB.users.push(u);audit('user.create','user',u.id,u.name);notify(u.id,'تم إنشاء حسابك في منصة التطوير والتدريب','مرحبًا بك',`<p>أُنشئ حسابك على البريد <b class="num">${esc(em)}</b>. ادخل بحسابك المؤسسي للاطلاع على الفرص التدريبية.</p>`,'','home')}
-  commit('users');S.ue=null;closeLayer();toast('تم حفظ المستخدم');draw();
+  commit('users');S.ue=null;closeLayer();
+  toast('تم حفظ المستخدم', _noJob ? 'بلا وصف وظيفي — لن يرى تقييم مهاراته ولن تُحسب له فجوة' : '');
+  draw();
 }
 function toggleUser(id){
   if(!guard('user.write'))return;const u=U(id);if(!u)return;
@@ -6697,6 +6700,7 @@ VIEWS['adm-users'] = function () {
       </div>` : ''}</td></tr>`;
   return `${pg('المستخدمون والصلاحيات', 'كل حساب مرتبط ببريده الرسمي. الصفات تحدد ما يظهر للمستخدم من وظائف.', `<button class="btn" data-act="newuser">${ico('plus')}مستخدم جديد</button>`)}
   <div class="note" style="margin-bottom:14px">الصلاحيات تُطبَّق على الخادم: كل حساب يرى وينفّذ ما تسمح به صفته فقط.</div>
+  ${admJobless()}
   <div class="adm-bar">
     <div class="adm-search">
       <input class="inp" id="uq" value="${esc(S.uf.q)}" placeholder="ابحث بالاسم أو البريد أو المسمى…" aria-label="بحث في المستخدمين">
@@ -7040,6 +7044,27 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && S.umenu && !$('#layer').innerHTML) { S.umenu = null; draw() }
 });
+
+
+/* ================= موظفون بلا وصف وظيفي ================= */
+// الوصف الوظيفي اختياريٌّ في نموذج المستخدم، ومن خلا منه يسقط عنه نصف
+// ما في المنصة بلا أن يُنبَّه أحد: لا تقييم كفايات، ولا فجوات، ولا
+// تحليل احتياج، ولا ترشيحٌ مبنيٌّ عليها. ولا يراه إلا مسؤول النظام
+// لأنه وحده من يكتب في المستخدمين.
+const jobless = () => DB.users.filter(u => inc(u) && u.active !== false
+  && (u.roles || []).includes('employee') && !u.jobId);
+
+function admJobless() {
+  const L = jobless(); if (!L.length) return '';
+  return `<div class="card pad adm-jl" style="margin-bottom:14px">
+   <div class="row between wrap" style="gap:10px;align-items:flex-start">
+    <div style="flex:1;min-width:240px">
+     <b style="color:var(--clay,#C36F61)">${ico('alert')} ${num(L.length)} ${L.length === 1 ? 'موظف' : L.length === 2 ? 'موظفان' : 'موظفين'} بلا وصف وظيفي</b>
+     <div class="small muted" style="line-height:1.85;margin-top:4px">لا يرى الواحد منهم «تقييم مهاراتي»، ولا تُحسب له فجوة، ولا يصله ترشيحٌ مبنيّ على كفاياته. والوصف يُسنَد من تحرير المستخدم.</div>
+    </div></div>
+   <div class="row wrap" style="gap:6px;margin-top:10px">${L.map(u =>
+    `<button class="tag" data-act="edituser" data-id="${u.id}">${esc(u.name)}${u.title ? ` <span class="small muted">${esc(u.title)}</span>` : ''}</button>`).join('')}</div></div>`;
+}
 
 /* ================= المرشد: يطلب فعلًا وينتظره ================= */
 // الجولة الأولى كانت شرائح: التالي، التالي، ثم «تمّت» — يمرّ عليها المستخدم

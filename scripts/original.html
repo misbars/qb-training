@@ -3847,10 +3847,13 @@ function saveUser(){
     if(u.id===S.me&&!roles.includes(S.role)){toast('لا يمكنك إزالة صفتك الحالية من حسابك');return}
     let c=mg;const seen=new Set();while(c){if(c===u.id){toast('رئيس مباشر يسبب حلقة في التسلسل');return}if(seen.has(c))break;seen.add(c);c=(U(c)||{}).managerId}
   }
+  const _noJob=!fieldVal('us_j')&&roles.includes('employee');
   Object.assign(u,{trainerId:roles.includes('trainer')?trId:null,name:n,email:em,title:fieldVal('us_t'),deptId:fieldVal('us_d')||null,jobId:fieldVal('us_j')||null,managerId:mg||null,roles,empNo:fieldVal('us_no')||u.empNo||'QB-'+(1001+DB.users.length),phone:ph,nid});
   if(u.id){DB.users[DB.users.findIndex(x=>x.id===u.id)]=u;audit('user.update','user',u.id,u.name+' — '+roles.join(','))}
   else{u.id=uid('u');DB.users.push(u);audit('user.create','user',u.id,u.name);notify(u.id,'تم إنشاء حسابك في منصة التطوير والتدريب','مرحبًا بك',`<p>أُنشئ حسابك على البريد <b class="num">${esc(em)}</b>. ادخل بحسابك المؤسسي للاطلاع على الفرص التدريبية.</p>`,'','home')}
-  commit('users');S.ue=null;closeLayer();toast('تم حفظ المستخدم');draw();
+  commit('users');S.ue=null;closeLayer();
+  toast('تم حفظ المستخدم', _noJob ? 'بلا وصف وظيفي — لن يرى تقييم مهاراته ولن تُحسب له فجوة' : '');
+  draw();
 }
 function toggleUser(id){
   if(!guard('user.write'))return;const u=U(id);if(!u)return;
