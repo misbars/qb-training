@@ -79,23 +79,21 @@ function taskCard(t){
 VIEWS.home=function(){
   const u=ME();if(!u)return '';
   const h=hoursOf(u.id,TODAY().slice(0,4)+'-01-01'),p=Math.round(h/TARGET_H*100);
-  const T=empTasks(u),act=T.filter(t=>t.kind!=='wait'),wait=T.filter(t=>t.kind==='wait');
+  const nx=hmNextPick(u);
+  const T=empTasks(u),wait=T.filter(t=>t.kind==='wait');
+  const act=T.filter(t=>t.kind!=='wait'&&!(nx&&t.kind==='continue'&&t.id===nx.l.id));
   const rec=recommendedFor(u).slice(0,3);
   const certs=DB.completions.filter(c=>c.userId===u.id&&inc(c)).length;
   const n=act.length;
   return `<div class="emp-home">
-  <div class="emp-head"><div><h1>هلا ${esc(u.name.split(' ')[0])}</h1><p>${n?`عندك <b>${n===1?'شي واحد':n===2?'شيئين':n+' أشياء'}</b> ${n===1?'يحتاجك':'تحتاجك'} — ابدأ بالأول وبتمشي البقية`:'ما عندك شي مطلوب — ووقتك هذا أحسن فرصة تتقدّم خطوة في مسارك'}</p></div>
-   <button class="btn gold" data-act="emp-add">${ico('plus')}أضف إنجاز</button></div>
+  ${hmHero(u,h,p,certs,n)}
+  ${hmNextCard(nx)}
   <div class="emp-cols">
    <section class="emp-tasks" aria-label="المطلوب منك">
-    ${act.length?act.map(taskCard).join(''):`<div class="card empty" style="padding:32px">${ico('check')}<div><b style="color:var(--navy)">كل شي تمام</b><div class="small muted" style="margin-top:4px">ما عليك شي مطلوب اليوم. وأحسن وقتٍ تتقدّم فيه هو الوقت الذي ما أحد يطلبك فيه.</div></div><button class="btn" style="margin-top:12px" data-act="go" data-v="opportunities">تصفح الدورات</button></div>`}
+    ${act.length?`<h2 class="emp-h2 hm-sec">المطلوب منك</h2>${act.map(taskCard).join('')}`:`<div class="card empty" style="padding:32px">${ico('check')}<div><b style="color:var(--navy)">كل شي تمام</b><div class="small muted" style="margin-top:4px">ما عليك شي مطلوب اليوم. وأحسن وقتٍ تتقدّم فيه هو الوقت الذي ما أحد يطلبك فيه.</div></div><button class="btn" style="margin-top:12px" data-act="go" data-v="opportunities">تصفح الدورات</button></div>`}
     ${wait.length?`<h2 class="emp-h2">ننتظر غيرك</h2>${wait.map(taskCard).join('')}`:''}
    </section>
    <aside class="emp-side">
-    <section class="card emp-prog" aria-label="تقدّمك هذا العام">
-     <div class="ring" style="--p:${Math.min(100,p)}"><div><div><b class="num">${p}%</b></div></div></div>
-     <div><b class="emp-prog-t">${h>=TARGET_H?'حققت مستهدفك السنوي':`باقي ${num(Math.max(0,TARGET_H-h))} ساعة على مستهدفك`}</b><span><bdi class="num">${num(h)}</bdi> من ${TARGET_H} ساعة هذا العام · ${certs} ${certs===1?'شهادة':certs===2?'شهادتان':certs<=10?'شهادات':'شهادة'}</span><button class="linkbtn" data-act="go" data-v="record">عرض سجلي</button></div>
-    </section>
     ${empHonors()}
     ${rec.length?`<section class="card pad emp-rec"><h2 class="emp-h2" style="margin:0 0 8px">مقترح لك</h2>${rec.map(({c})=>`<button class="emp-rec-i" data-act="go" data-v="opportunities"><b>${esc(c.title)}</b><span>${dow(c.date)} ${fmt(c.date)} · ${esc(c.fmt||'')} · <bdi class="num">${num(c.hours)}</bdi> ${c.hours>2&&c.hours<11?'ساعات':'ساعة'}</span></button>`).join('')}<button class="linkbtn" data-act="go" data-v="opportunities">كل الدورات</button></section>`:''}
    </aside>
@@ -128,4 +126,127 @@ function empHonors(){
    <h2 class="emp-h2" style="margin:0 0 8px">أتمّوا مؤخرًا</h2>
    ${H.slice(0,5).map(h=>`<div class="emp-hon-i"><span class="emp-hon-d" aria-hidden="true"></span><div><b>${esc(h.name)}</b><span>${esc(h.what)}</span></div></div>`).join('')}
   </section>`;
+}
+
+/* ================= صدر الرئيسية ================= */
+// «أبغى أول شي يشوفه يكون جميل». وكان أول ما يراه أربعة صناديق بيضاء
+// متطابقة تقول «قيّم… قيّم…» — قائمةَ مطالبات لا بابَ منصة. والهوية
+// تقول: عنصرٌ بطلٌ واحد، رقمٌ ضخم بمعنى، والباقي يخدمه.
+
+const HM_MON = ['محرّم','صفر','ربيع الأول','ربيع الآخر','جمادى الأولى','جمادى الآخرة',
+  'رجب','شعبان','رمضان','شوّال','ذو القعدة','ذو الحجة'];
+function hmDate() {
+  const d = new Date();
+  let hij = '';
+  try {
+    const f = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn',
+      { day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(d);
+    const g = k => (f.find(x => x.type === k) || {}).value;
+    hij = `${num(+g('day'))} ${HM_MON[+g('month') - 1] || ''} ${g('year')}هـ`;
+  } catch (e) { }
+  const mi = MON.length ? MON : ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  const gr = `${num(d.getDate())} ${mi[d.getMonth()]} ${d.getFullYear()}`;
+  return hij ? `${dow(nowISO().slice(0, 10))} · ${hij} · ${gr}` : `${dow(nowISO().slice(0, 10))} · ${gr}`;
+}
+
+/* سطرٌ يقول له أين هو، لا ماذا عليه */
+function hmLine(u, h, n) {
+  if (h <= 0) return 'ما سجّلت ساعةً بعد — وأول ساعةٍ أقرب مما تظنّ.';
+  if (h >= TARGET_H) return 'تجاوزت مستهدف العام. وما بعد المستهدف يُحسب لك لا عليك.';
+  if (n) return `مشيت ${num(h)} ${h === 1 ? 'ساعة' : h === 2 ? 'ساعتين' : 'ساعات'} هذا العام. و${n === 1 ? 'شيءٌ واحد ينتظرك' : 'أشياءُ قليلة تنتظرك'} تحت.`;
+  return 'ما عليك شيءٌ مطلوب اليوم — وأحسن وقتٍ تتقدّم فيه هو الذي لا أحد يطلبك فيه.';
+}
+
+const HM_SAY = [
+  'ساعةٌ تتعلّمها اليوم، ينتفع بها طلابك عشر سنين.',
+  'أفضل المعلّمين من بقي متعلّمًا.',
+  'التقدّم خطوةٌ صغيرة تتكرّر، لا قفزةٌ تُنتظَر.',
+  'ليس المهمّ كم ساعةً حضرت، بل ما الذي تغيّر في حلقتك بعدها.',
+  'خمس عشرة دقيقة اليوم خيرٌ من ساعتين بعد شهر.',
+  'كلّ خبرةٍ لا تُكتب تضيع بصاحبها.',
+  'ما تتقنه أنت يصير عادةً عند من تعلّمه.',
+  'من علّم غيره ما تعلّم ثبت عنده.',
+  'ابدأ بالذي تستطيعه الآن، فالباقي يسهل بعده.',
+  'الإتقان صنعةٌ تُتعلَّم، كما يُتعلَّم كلّ شيء.',
+  'أثرك في طالبٍ واحد يمتدّ إلى من لا تعرفهم.',
+  'الدرس الذي تؤجّله اليوم تحتاجه غدًا.',
+  'من سأل تعلّم، ومن استحيا بقي حيث هو.',
+  'ما أُتقن عملٌ إلا بمراجعته.'
+];
+function hmSay() {
+  const d = new Date(), day = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5);
+  return `<div class="hm-say"><span aria-hidden="true"></span>
+   <p>${HM_SAY[day % HM_SAY.length]}</p><span aria-hidden="true"></span></div>`;
+}
+
+function hmHero(u, h, p, certs, n) {
+  const ideas = (typeof mineIdeas === 'function' ? mineIdeas().filter(c => c.by === u.id).length : 0);
+  const pc = Math.min(100, Math.max(0, p)), R = 52, C = 2 * Math.PI * R;
+  const stats = [
+    [certs, certs === 1 ? 'شهادة' : certs === 2 ? 'شهادتان' : certs <= 10 ? 'شهادات' : 'شهادة'],
+    [ideas, ideas === 1 ? 'فكرة في المنجم' : ideas === 2 ? 'فكرتان في المنجم' : 'أفكار في المنجم'],
+    [pc + '٪', 'من مستهدفك']
+  ];
+  return `<header class="hm-hero">
+   <span class="pattern hm-pat" aria-hidden="true"></span><span class="hm-glow" aria-hidden="true"></span>
+   <div class="hm-in">
+    <div class="hm-txt">
+     <span class="hm-day">${esc(hmDate())}</span>
+     <h1>هلا ${esc(u.name.split(' ')[0])}</h1>
+     <p>${hmLine(u, h, n)}</p>
+     <div class="hm-stats">${stats.map(([v, l]) =>
+      `<span><b class="num">${typeof v === 'number' ? num(v) : v}</b>${esc(l)}</span>`).join('')}</div>
+     <button class="btn hm-add" data-act="emp-add">${ico('plus')}أضف إنجاز</button>
+    </div>
+    <div class="hm-num" role="img" aria-label="${num(h)} ساعة تدريب هذا العام">
+     <div class="hm-ring">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+       <circle cx="60" cy="60" r="${R}" class="hm-trk"/>
+       <circle cx="60" cy="60" r="${R}" class="hm-arc" style="stroke-dasharray:${C};stroke-dashoffset:${C * (1 - pc / 100)}"/>
+      </svg><b class="num">${num(h)}</b></div>
+     <span>${h === 1 ? 'ساعة' : h === 2 ? 'ساعتان' : 'ساعة'} هذا العام</span>
+    </div>
+   </div>
+  </header>
+  ${hmSay()}`;
+}
+
+/* ---------- واصل من حيث وقفت ---------- */
+// الشيء غير المكتمل أقوى جاذبٍ نفسيّ، والمنصة تعرف أين وقف بالثانية.
+// والصورة من يوتيوب نفسه: لا رفعَ ولا تخزينَ ولا كلفة، وهي صورة محتواكم
+// لا صورةٌ مزاجية من الإنترنت.
+function hmNextPick(u) {
+  const libs = DB.libs.filter(l => l.status === 'published' && inc(l)
+    && !libPassed(u.id, l.id) && allLessons(l).some(x => getProg(u.id, x.id)));
+  if (!libs.length) return null;
+  let best = null;
+  libs.forEach(l => allLessons(l).forEach(les => {
+    const pr = getProg(u.id, les.id); if (!pr) return;
+    if (lessonDone(u.id, l, les)) return;
+    const t = String(pr.at || pr.updatedAt || '');
+    if (!best || t > best.t) best = { l, les, pr, t };
+  }));
+  if (!best) { // كل ما بدأه تمّ، فالتالي درسٌ لم يُفتح بعد
+    // eslint-disable-next-line
+    for (const l of libs) { const x = allLessons(l).find(z => !getProg(u.id, z.id)); if (x) { best = { l, les: x, pr: null, t: '' }; break } }
+  }
+  return best;
+}
+
+function hmNextCard(best) {
+  if (!best) return '';
+  const { l, les, pr } = best;
+  const id = typeof ytId === 'function' ? ytId(les.url) : null;
+  const pct = Math.round(lessonPct(pr, les.dur));
+  const left = Math.max(1, Math.ceil((les.dur - (pr ? coveredSec(pr) : 0)) / 60));
+  return `<button class="hm-next" data-act="openlib" data-id="${l.id}">
+   <span class="hm-thumb"${id ? ` style="background-image:url(https://i.ytimg.com/vi/${id}/hqdefault.jpg)"` : ' data-noimg="1"'}>
+    <i aria-hidden="true">${ico('play')}</i></span>
+   <span class="hm-nt">
+    <em>${pr ? 'واصل من حيث وقفت' : 'الدرس التالي لك'}</em>
+    <b>${esc(les.title || 'الدرس')}</b>
+    <span class="hm-nm">${esc(l.title)} · باقٍ <bdi class="num">${num(left)}</bdi> ${left === 1 ? 'دقيقة' : left === 2 ? 'دقيقتان' : left <= 10 ? 'دقائق' : 'دقيقة'}</span>
+    <span class="pbar"><i style="width:${pct}%"></i></span>
+   </span>
+   <span class="hm-go" aria-hidden="true">${ico('play')}</span></button>`;
 }
