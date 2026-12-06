@@ -32,7 +32,7 @@ VIEWS['adm-users'] = function () {
         : '<span class="tag ok">نشط</span>'}</td>
     <td style="white-space:nowrap;text-align:end;position:relative">
       <button data-act="edituser" data-id="${u.id}" class="btn ghost sm">تحرير</button>
-      <button class="btn sec sm" data-act="urow" data-id="${u.id}" aria-label="إجراءات أخرى" aria-expanded="${S.umenu === u.id}" style="padding:5px 10px;line-height:1">⋯</button>
+      <button class="btn sec sm urow-b" data-act="urow" data-id="${u.id}" aria-label="إجراءات أخرى" aria-expanded="${S.umenu === u.id}">⋯</button>
       ${S.umenu === u.id ? `<div class="urow-menu">
         <button data-act="pw-reset" data-id="${u.id}">إصدار كلمة مرور مؤقتة</button>
         <button data-act="user-toggle" data-id="${u.id}">${u.active !== false ? 'إيقاف الحساب' : 'تفعيل الحساب'}</button>
@@ -160,7 +160,7 @@ Object.assign(ACT, {
   'umenu-close'() { if (S.umenu) { S.umenu = null; draw() } },
   'imp-open'() { if (!guard('user.write')) return; S.imp = {}; impModal() },
   'imp-reset'() { S.imp = {}; impModal() },
-  async 'imp-tpl'() { try { await impTemplate(); toast('نُزّل النموذج') } catch (e) { toast('تعذّر توليد النموذج', e.message) } },
+  async 'imp-tpl'() { try { await impTemplate(); toast('نُزّل النموذج') } catch (e) { toast('تعذّر توليد النموذج', errMsg(e,'تحقّق من اتصالك ثم أعد المحاولة')) } },
   async 'imp-go'() {
     if (!guard('user.write')) return;
     const { add, upd } = S.imp.parsed, created = [];
@@ -351,7 +351,7 @@ document.addEventListener('change', e => {
         const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
         S.imp = { fileName: f.name, parsed: impParse(rows) };
         impModal();
-      } catch (err) { toast('تعذّر قراءة الملف', err.message) }
+      } catch (err) { toast('تعذّر قراءة الملف', errMsg(err,'تأكّد أن الملف سليم وبالصيغة المطلوبة')) }
     })();
   }
 });

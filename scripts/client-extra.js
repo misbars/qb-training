@@ -66,7 +66,7 @@ Object.assign(ACT,{
       miniModal('كلمة المرور المؤقتة',
         `<p>سلّمها لـ <b>${esc(r.name)}</b> بنفسك أو برسالة خاصة. لن تظهر مرة أخرى.</p>${pwBlock(r,u.phone)}`,
         `<button class="btn" data-act="mm-close">تم</button>`);
-    }catch(e){toast('تعذّر إصدار كلمة المرور',e.message)}
+    }catch(e){toast('تعذّر إصدار كلمة المرور',errMsg(e,'تحقّق من اتصالك ثم أعد المحاولة'))}
   },
   'pw-copy'(){const i=$('#pw_tmp');if(!i)return;navigator.clipboard.writeText(i.value).then(()=>toast('نُسخت كلمة المرور')).catch(()=>{i.select();toast('حدّد النص وانسخه')})},
   /* النسخ لحقلٍ بعينه: الضغط على الزرّ ينسخ قيمته وحدها، فلا يلتصق بها
@@ -86,7 +86,7 @@ Object.assign(ACT,{
     const cur=$('#pw_cur').value,n=$('#pw_new').value,n2=$('#pw_new2').value,err=$('#pw_err');
     if(n!==n2){err.textContent='كلمتا المرور الجديدتان غير متطابقتين';return}
     try{await api('/api/password/change',{method:'POST',body:JSON.stringify({current:cur,next:n})});S.mustChange=false;closeLayer();toast('تم تغيير كلمة المرور','سُجّل خروجك من الأجهزة الأخرى')}
-    catch(e){err.textContent=e.message}
+    catch(e){err.textContent=errMsg(e,'تعذّر إتمام العملية — تحقّق من اتصالك')}
   },
   'user-toggle'(t){
     const u=U(t.dataset.id);if(!u)return;const off=u.active!==false;

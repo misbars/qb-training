@@ -12,6 +12,8 @@ const { chromium } = pwl;
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d };
 const BASE = arg('base', 'http://127.0.0.1:8787');
 const OUT  = arg('out', '.shots/sieve');
+const MOB  = process.argv.includes('--mobile');
+const VP   = MOB ? { width: 390, height: 844 } : { width: 1280, height: 950 };
 const WHO  = JSON.parse(fs.readFileSync(arg('accounts', 'tools/sieve/accounts.json'), 'utf8'));
 const ROLES = (arg('roles', Object.keys(WHO).join(',')) || '').split(',').filter(Boolean);
 
@@ -53,7 +55,7 @@ const screensOf = p => p.evaluate(() => {
 
 async function walk(role, acc, dir) {
   const br = global.__br;
-  const ctx = await br.newContext({ viewport: { width: 1280, height: 950 }, locale: 'ar-SA' });
+  const ctx = await br.newContext({ viewport: VP, locale: 'ar-SA', isMobile: MOB, hasTouch: MOB, deviceScaleFactor: MOB ? 3 : 1 });
   const bag = { console: [], pageerr: [], denied: [] };
   ctx.on('page', pg => {
     pg.on('console', m => { if (m.type() === 'error') bag.console.push(m.text().slice(0, 200)) });
@@ -78,7 +80,26 @@ async function walk(role, acc, dir) {
       const v = document.querySelector('#view');
       if (!v) return null;
       const acts = v.querySelectorAll('button,a[href],input,select,textarea,[data-act]');
-      return { text: (v.innerText || '').replace(/\s+/g, ' ').trim(), acts: acts.length, empty: !(v.innerText || '').trim() };
+      /* الخروج الأفقي: الصفحة العربية تُقرأ من اليمين، فعمودٌ أعرض من
+         الشاشة يدفع أولَ السطر خارجها — لا آخره. ويُستثنى ما وُضع
+         عمدًا في صندوقٍ يُمرَّر وحده (جدول · مخطّط · شيفرة). */
+      const docW = document.documentElement.scrollWidth, winW = window.innerWidth;
+      const wide = [];
+      if (docW > winW + 1) {
+        document.querySelectorAll('#view *').forEach(e => {
+          const r = e.getBoundingClientRect(); if (r.width <= winW + 1) return;
+          let q = e, inScroll = false;
+          while (q && q !== document.body) { const st = getComputedStyle(q);
+            if (/auto|scroll/.test(st.overflowX)) { inScroll = true; break } q = q.parentElement }
+          if (!inScroll) wide.push((e.tagName + '.' + String(e.className || '').split(' ')[0]).slice(0, 40) + ' ' + Math.round(r.width) + 'px');
+        });
+      }
+      /* هدفُ اللمس: ما دون 32px يصعب إصابته بالإبهام */
+      const tiny = [...v.querySelectorAll('button,[data-act],a[href]')].filter(e => {
+        const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && (r.height < 32 || r.width < 32) })
+        .map(e => ((e.innerText||'').trim().slice(0,18) || e.dataset.act || e.tagName));
+      return { text: (v.innerText || '').replace(/\s+/g, ' ').trim(), acts: acts.length, empty: !(v.innerText || '').trim(),
+               overflow: docW > winW + 1 ? (docW - winW) : 0, wide: [...new Set(wide)].slice(0, 6), tiny: [...new Set(tiny)].slice(0, 8) };
     });
     if (!seen) { found.push({ role, ...s, kind: 'لا عرض', detail: '#view غير موجود' }); continue }
     const shot = `${role}__${s.v}.png`;
@@ -90,6 +111,8 @@ async function walk(role, acc, dir) {
     if (!seen.acts)        found.push({ ...rec, kind: 'بلا ما يُضغط', detail: 'صفر عنصر تفاعلي' });
     if (lat.length)        found.push({ ...rec, kind: 'نصّ لاتيني', detail: lat.join(' · ') });
     if (gh.length)         found.push({ ...rec, kind: 'قيمة شاردة', detail: gh.join(' · ') });
+    if (seen.overflow)     found.push({ ...rec, kind: 'خروج أفقي', detail: `الصفحة أعرض من الشاشة بـ ${seen.overflow}px` + (seen.wide.length ? ' — ' + seen.wide.join(' · ') : '') });
+    if (MOB && seen.tiny && seen.tiny.length) found.push({ ...rec, kind: 'هدف لمسٍ صغير', detail: seen.tiny.join(' · ') });
     const dc = bag.pageerr.slice(before.e), dd = bag.denied.slice(before.d), cc = bag.console.slice(before.c);
     if (dc.length)         found.push({ ...rec, kind: 'خطأ JS', detail: [...new Set(dc)].join(' | ') });
     if (dd.length)         found.push({ ...rec, kind: 'رفضٌ من الخادم', detail: [...new Set(dd)].join(' | ') });

@@ -500,6 +500,12 @@ const IC={
  ext:'<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/>',
  rotate:'<path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15"/>'
 };
+/* رسائل خادمنا عربية ومفيدة، ورسائل المحرّك إنجليزية ولا تعني
+   للمستخدم شيئًا: «Failed to fetch»، «Cannot read properties of
+   undefined». تمرّ الأولى وتُحجب الثانية، وتبقى كلتاهما في الـ console. */
+const errMsg=(e,alt='')=>{try{console.warn('[dal]',e)}catch(_){}
+  const m=String((e&&(e.message||e.code))||'').trim();
+  return /[\u0600-\u06FF]/.test(m)?m:alt};
 const ico=(n,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]||''}</svg>`;
 const starSvg='<svg viewBox="0 0 24 24"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>';
 const stars=(v)=>`<span class="stars" role="img" aria-label="${v} من 5">${[1,2,3,4,5].map(i=>`<span class="${i<=Math.round(v)?'':'off'}">${starSvg}</span>`).join('')}</span>`;
@@ -1517,7 +1523,7 @@ async function doSubmitExam(){
   if(lib.quiz.some((q,i)=>ex.ans[i]==null)){toast('أجب عن جميع الأسئلة');return}
   let r;
   try{r=await api('/api/exam',{method:'POST',body:JSON.stringify({libId:lib.id,kind:'post',answers:ex.ans})})}
-  catch(e){toast('تعذّر الإرسال',e.message);closeLayer();draw();return}
+  catch(e){toast('تعذّر الإرسال',errMsg(e,'تحقّق من اتصالك ثم أعد المحاولة'));closeLayer();draw();return}
   await poll();
   S._exam=null;const st=examState(S.me,lib);
   mask(`${mHead(r.passed?'اجتزت الاختبار':'لم تبلغ درجة النجاح',esc(lib.title))}<div class="m-b" style="text-align:center"><div style="font-size:54px;font-weight:600;color:${r.passed?'var(--ok)':'var(--clay)'}" class="num">${r.score}%</div><p class="muted">الدرجة المطلوبة <span class="num">${st.passScore}%</span></p>${r.passed?`<p style="margin-top:10px">أُصدرت شهادتك رقم <b class="num">${r.completion.cert}</b> وأُضيفت <b class="num">${num(r.completion.hours)}</b> ساعات إلى سجلك.</p>`:`<p style="margin-top:10px">${st.open?`يمكنك إعادة المحاولة (متبقي <b class="num">${st.maxA-st.attempts}</b>).`:esc(st.reason)}</p>`}</div><div class="m-f"><button class="btn sec" data-act="close-draw">إغلاق</button>${r.passed?`<button class="btn gold" data-act="rate" data-kind="l" data-id="${lib.id}">قيّم الدورة</button><button class="btn" data-act="cert" data-id="${r.completion.id}">عرض الشهادة</button>`:''}</div>`);
@@ -1533,7 +1539,7 @@ async function doSubmitPre(){
   if(lib.preQuiz.some((q,i)=>ex.ans[i]==null)){toast('أجب عن جميع الأسئلة');return}
   if(DB.tests.some(t=>t.userId===S.me&&t.ref==='l'&&t.refId===lib.id&&t.kind==='pre')){toast('أجريته سابقًا');return}
   try{await api('/api/exam',{method:'POST',body:JSON.stringify({libId:lib.id,kind:'pre',answers:ex.ans})})}
-  catch(e){toast('تعذّر الإرسال',e.message);return}
+  catch(e){toast('تعذّر الإرسال',errMsg(e,'تحقّق من اتصالك ثم أعد المحاولة'));return}
   await poll();
   S._exam=null;closeLayer();toast('سُجّل الاختبار القبلي','سيظهر الفرق بعد إتمام الدورة');draw();
 }
@@ -2873,7 +2879,7 @@ async function showReadPage(){
       const cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;cv.style.cssText='max-width:100%;height:auto;display:block;margin:auto';
       await page.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
       if(S.rn===n&&document.getElementById('rdpage')){box.innerHTML='';box.appendChild(cv);RD.ready=n}
-    }catch(e){box.innerHTML=`<div class="note bad" style="margin:16px">تعذّر تحميل ملف PDF أو مكتبة العرض (${esc(e.message||'')}). تأكد من توفر الاتصال بمكتبة العرض أو ارفع صفحات المادة كصور.</div>`}
+    }catch(e){box.innerHTML=`<div class="note bad" style="margin:16px">تعذّر تحميل ملف PDF أو مكتبة العرض (${esc(errMsg(e,'تعذّر الاتصال')||'')}). تأكد من توفر الاتصال بمكتبة العرض أو ارفع صفحات المادة كصور.</div>`}
   }else box.innerHTML='<div class="note bad" style="margin:16px">لا يوجد ملف مرتبط بهذه المادة.</div>';
 }
 function attachReader(){
@@ -3286,7 +3292,7 @@ async function uploadReadPdf(f){
   if(f.size>20*1048576){toast('الحجم يتجاوز 20 م.ب','استخدم رابط ملف مستضاف لدى الجمعية');return}
   const A=await getAssets();if(!A){toast('الرفع إلى استضافة المنصة غير متاح لحسابك','متاح لمالك المنصة/المحرّرين؛ استخدم رابط PDF مستضاف');return}
   try{const r=await A.upload(f);S.ed.pdfAsset=r.id;S.ed.pdfUrl='/_blob/'+r.id;const n=await probePdf(S.ed.pdfUrl);setPdfPages(n);toast('تم رفع الملف',`${n} صفحة`);rerenderEd()}
-  catch(e){toast('تعذّر الرفع',(e&&(e.code||e.message))||'')}
+  catch(e){toast('تعذّر الرفع',errMsg(e,'تحقّق من الملف واتصالك ثم أعد المحاولة'))}
 }
 async function probeReadUrl(){
   const u=(S.ed.pdfUrl||'').trim();if(!/^(https:\/\/|\/_blob\/|\.\/|[\w\-\/]+\.pdf$)/i.test(u)){toast('الرابط يجب أن يبدأ بـ https://');return}
@@ -3303,7 +3309,7 @@ async function uploadLessonVideo(mi,li,f){
   toast('جارٍ رفع الفيديو…');
   try{const dur=await probeVideoDur(f);if(!dur){toast('تعذّر قراءة مدة الفيديو','الملف قد يكون تالفًا');return}
     const r=await A.upload(f);const l=S.ed.modules[mi].lessons[li];l.src='asset';l.assetId=r.id;l.url='/_blob/'+r.id;l.dur=dur;l.sizeBytes=r.sizeBytes;l.fileName=f.name;toast('تم رفع الفيديو',`${dur} ثانية`);rerenderEd()}
-  catch(e){toast('تعذّر الرفع',(e&&(e.code||e.message))||'')}
+  catch(e){toast('تعذّر الرفع',errMsg(e,'تحقّق من الملف واتصالك ثم أعد المحاولة'))}
 }
 function resizeImage(f,max=480){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const s=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);res(c.toDataURL('image/jpeg',.78))};img.onerror=()=>rej(new Error('img'));img.src=URL.createObjectURL(f)})}
 async function pickCover(f){

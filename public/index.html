@@ -919,6 +919,10 @@ html:has(.login),body:has(.login){background:var(--sand-2)}
  .lg2.out .lg-bg{opacity:.5;transition:opacity .3s ease-in}
 }
 /* ===== شاشة الموظف ===== */
+/* زرّ «⋯» بابُ أفعال المستخدم كلها — ومنها إصدار كلمة المرور. وكان
+   ارتفاعه دون 32px، وهو ما لا يصيبه الإبهام على الجوّال. */
+.urow-b{padding:5px 10px;line-height:1;min-width:34px;min-height:34px;display:inline-flex;align-items:center;justify-content:center}
+@media(max-width:760px){.urow-b{min-width:40px;min-height:40px;font-size:17px}}
 .adm-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0 2px}.adm-bar .inp{width:auto;min-width:140px}.adm-search{position:relative;flex:1;min-width:230px}.adm-search .inp{width:100%}.urow-menu{position:absolute;inset-inline-end:0;top:calc(100% - 4px);z-index:40;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px rgba(7,44,73,.16);padding:5px;display:flex;flex-direction:column;min-width:190px;text-align:start}.urow-menu button{padding:9px 12px;border-radius:7px;font-size:13.5px;color:var(--navy);text-align:start;white-space:nowrap}.urow-menu button:hover{background:var(--sand-2)}@media(max-width:700px){.adm-bar .inp,.adm-search{width:100%;flex:1 1 100%}}.ui-pill{position:absolute;left:0;top:0;pointer-events:none;z-index:0;transition:transform .34s cubic-bezier(.4,0,.2,1),height .34s cubic-bezier(.4,0,.2,1),width .34s cubic-bezier(.4,0,.2,1)}.nav>.ui-pill{border-radius:10px;background:rgba(157,218,229,.16)}.nav>.ui-pill:before{content:"";position:absolute;inset-inline-start:-12px;top:10px;bottom:10px;width:4px;background:var(--sky);border-radius:4px}.nav button{z-index:1}.nav button.on{background:transparent}.nav button.on:before{display:none}@media(prefers-reduced-motion:reduce){.ui-pill{transition:none}}@property --p{syntax:"<number>";inherits:false;initial-value:0}@keyframes inUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}.in-up{animation:inUp .4s cubic-bezier(.22,.8,.3,1) both;animation-delay:var(--d,0ms)}.ring{transition:--p .9s cubic-bezier(.22,.8,.3,1) .15s}.side-toggle{display:none}@media(min-width:901px){.app{grid-template-columns:var(--sidew,268px) 1fr;transition:grid-template-columns .3s cubic-bezier(.4,0,.2,1)}.side-toggle{display:grid}html.side-off{--sidew:76px}html.side-off .brand{padding:22px 0 16px;justify-content:center}html.side-off .brand img{height:40px}html.side-off .brand div,html.side-off .nav-h,html.side-off .nav button span,html.side-off .save-st,html.side-off .switch-l,html.side-off .switch{display:none}html.side-off .nav{padding:8px 14px}html.side-off .nav button{justify-content:center;padding:11px 0}html.side-off .nav .badge{position:absolute;top:5px;inset-inline-end:7px;min-width:8px;width:8px;height:8px;padding:0;border-radius:50%;font-size:0;overflow:hidden}html.side-off .nav>.ui-pill:before{display:none}html.side-off .side-foot{padding:10px 14px}html.side-off .ev-btn{font-size:0;gap:0;padding:11px 0}}@media(prefers-reduced-motion:reduce){.in-up{animation:none}.app,.ring,.pbar i{transition:none}}.emp-tabs{display:none}
 @media(max-width:900px){.emp-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--navy);padding:0 8px;position:sticky;top:0;z-index:20}.emp-tabs button{min-height:46px;color:#CFE0EA;font-size:14.5px;font-weight:500;border-bottom:3px solid transparent}.emp-tabs button.on{color:#fff;font-weight:700;border-bottom-color:transparent}.emp-tabs button{position:relative;z-index:1}.emp-tabs .badge{display:inline-grid;margin-inline-start:5px;vertical-align:middle;min-width:20px;height:20px;border-radius:10px;font-size:11.5px}.emp-tabs>.ui-pill{height:3px;background:var(--sky);border-radius:3px 3px 0 0}}
 .emp-sub{display:flex;gap:6px;flex-wrap:wrap;margin:-6px 0 18px}
@@ -1177,6 +1181,12 @@ const IC={
  ext:'<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/>',
  rotate:'<path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15"/>'
 };
+/* رسائل خادمنا عربية ومفيدة، ورسائل المحرّك إنجليزية ولا تعني
+   للمستخدم شيئًا: «Failed to fetch»، «Cannot read properties of
+   undefined». تمرّ الأولى وتُحجب الثانية، وتبقى كلتاهما في الـ console. */
+const errMsg=(e,alt='')=>{try{console.warn('[dal]',e)}catch(_){}
+  const m=String((e&&(e.message||e.code))||'').trim();
+  return /[\u0600-\u06FF]/.test(m)?m:alt};
 const ico=(n,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]||''}</svg>`;
 const starSvg='<svg viewBox="0 0 24 24"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>';
 const stars=(v)=>`<span class="stars" role="img" aria-label="${v} من 5">${[1,2,3,4,5].map(i=>`<span class="${i<=Math.round(v)?'':'off'}">${starSvg}</span>`).join('')}</span>`;
@@ -1256,7 +1266,14 @@ async function flush(){
     }
     P.failed=false;P.online=true;P.msg='محفوظ في الخادم · '+new Date().toLocaleTimeString('ar-SA-u-nu-latn',{hour:'2-digit',minute:'2-digit'});
   }catch(e){
-    P.failed=true;P.online=false;P.msg='تعذّر الحفظ في الخادم — سيُعاد المحاولة ('+e.message+')';
+    /* كانت رسالة المحرّك تُلصق بالنصّ، فيقرأ المستخدم على جوّاله
+       «(Failed to fetch)». وهي أشيعُ ما يظهر — كلُّ انقطاعٍ للشبكة —
+       ولا تعني له شيئًا. تبقى في الـ console لمن يصلح. */
+    console.warn('[dal] flush', e);
+    P.failed=true;P.online=false;
+    P.msg = (typeof navigator!=='undefined' && navigator.onLine===false)
+      ? 'لا اتصال بالإنترنت — عملك محفوظٌ هنا وسيُرسَل حين يعود'
+      : 'تعذّر الحفظ في الخادم — سيُعاد المحاولة تلقائيًّا';
     clearTimeout(P.t);P.t=setTimeout(flush,3000);
   }finally{P.busy=false}
   const el=$('#savest');if(el)el.innerHTML=saveStHtml();
@@ -2484,7 +2501,7 @@ async function doSubmitExam(){
   if(lib.quiz.some((q,i)=>ex.ans[i]==null)){toast('أجب عن جميع الأسئلة');return}
   let r;
   try{r=await api('/api/exam',{method:'POST',body:JSON.stringify({libId:lib.id,kind:'post',answers:ex.ans})})}
-  catch(e){toast('تعذّر الإرسال',e.message);closeLayer();draw();return}
+  catch(e){toast('تعذّر الإرسال',errMsg(e,'تحقّق من اتصالك ثم أعد المحاولة'));closeLayer();draw();return}
   await poll();
   S._exam=null;const st=examState(S.me,lib);
   mask(`${mHead(r.passed?'اجتزت الاختبار':'لم تبلغ درجة النجاح',esc(lib.title))}<div class="m-b" style="text-align:center"><div style="font-size:54px;font-weight:600;color:${r.passed?'var(--ok)':'var(--clay)'}" class="num">${r.score}%</div><p class="muted">الدرجة المطلوبة <span class="num">${st.passScore}%</span></p>${r.passed?`<p style="margin-top:10px">أُصدرت شهادتك رقم <b class="num">${r.completion.cert}</b> وأُضيفت <b class="num">${num(r.completion.hours)}</b> ساعات إلى سجلك.</p>`:`<p style="margin-top:10px">${st.open?`يمكنك إعادة المحاولة (متبقي <b class="num">${st.maxA-st.attempts}</b>).`:esc(st.reason)}</p>`}</div><div class="m-f"><button class="btn sec" data-act="close-draw">إغلاق</button>${r.passed?`<button class="btn gold" data-act="rate" data-kind="l" data-id="${lib.id}">قيّم الدورة</button><button class="btn" data-act="cert" data-id="${r.completion.id}">عرض الشهادة</button>`:''}</div>`);
@@ -2500,7 +2517,7 @@ async function doSubmitPre(){
   if(lib.preQuiz.some((q,i)=>ex.ans[i]==null)){toast('أجب عن جميع الأسئلة');return}
   if(DB.tests.some(t=>t.userId===S.me&&t.ref==='l'&&t.refId===lib.id&&t.kind==='pre')){toast('أجريته سابقًا');return}
   try{await api('/api/exam',{method:'POST',body:JSON.stringify({libId:lib.id,kind:'pre',answers:ex.ans})})}
-  catch(e){toast('تعذّر الإرسال',e.message);return}
+  catch(e){toast('تعذّر الإرسال',errMsg(e,'تحقّق من اتصالك ثم أعد المحاولة'));return}
   await poll();
   S._exam=null;closeLayer();toast('سُجّل الاختبار القبلي','سيظهر الفرق بعد إتمام الدورة');draw();
 }
@@ -3838,7 +3855,7 @@ async function showReadPage(){
       const cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;cv.style.cssText='max-width:100%;height:auto;display:block;margin:auto';
       await page.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
       if(S.rn===n&&document.getElementById('rdpage')){box.innerHTML='';box.appendChild(cv);RD.ready=n}
-    }catch(e){box.innerHTML=`<div class="note bad" style="margin:16px">تعذّر تحميل ملف PDF أو مكتبة العرض (${esc(e.message||'')}). تأكد من توفر الاتصال بمكتبة العرض أو ارفع صفحات المادة كصور.</div>`}
+    }catch(e){box.innerHTML=`<div class="note bad" style="margin:16px">تعذّر تحميل ملف PDF أو مكتبة العرض (${esc(errMsg(e,'تعذّر الاتصال')||'')}). تأكد من توفر الاتصال بمكتبة العرض أو ارفع صفحات المادة كصور.</div>`}
   }else box.innerHTML='<div class="note bad" style="margin:16px">لا يوجد ملف مرتبط بهذه المادة.</div>';
 }
 function attachReader(){
@@ -4251,7 +4268,7 @@ async function uploadReadPdf(f){
   if(f.size>20*1048576){toast('الحجم يتجاوز 20 م.ب','استخدم رابط ملف مستضاف لدى الجمعية');return}
   const A=await getAssets();if(!A){toast('الرفع إلى استضافة المنصة غير متاح لحسابك','متاح لمالك المنصة/المحرّرين؛ استخدم رابط PDF مستضاف');return}
   try{const r=await A.upload(f);S.ed.pdfAsset=r.id;S.ed.pdfUrl='/_blob/'+r.id;const n=await probePdf(S.ed.pdfUrl);setPdfPages(n);toast('تم رفع الملف',`${n} صفحة`);rerenderEd()}
-  catch(e){toast('تعذّر الرفع',(e&&(e.code||e.message))||'')}
+  catch(e){toast('تعذّر الرفع',errMsg(e,'تحقّق من الملف واتصالك ثم أعد المحاولة'))}
 }
 async function probeReadUrl(){
   const u=(S.ed.pdfUrl||'').trim();if(!/^(https:\/\/|\/_blob\/|\.\/|[\w\-\/]+\.pdf$)/i.test(u)){toast('الرابط يجب أن يبدأ بـ https://');return}
@@ -4268,7 +4285,7 @@ async function uploadLessonVideo(mi,li,f){
   toast('جارٍ رفع الفيديو…');
   try{const dur=await probeVideoDur(f);if(!dur){toast('تعذّر قراءة مدة الفيديو','الملف قد يكون تالفًا');return}
     const r=await A.upload(f);const l=S.ed.modules[mi].lessons[li];l.src='asset';l.assetId=r.id;l.url='/_blob/'+r.id;l.dur=dur;l.sizeBytes=r.sizeBytes;l.fileName=f.name;toast('تم رفع الفيديو',`${dur} ثانية`);rerenderEd()}
-  catch(e){toast('تعذّر الرفع',(e&&(e.code||e.message))||'')}
+  catch(e){toast('تعذّر الرفع',errMsg(e,'تحقّق من الملف واتصالك ثم أعد المحاولة'))}
 }
 function resizeImage(f,max=480){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const s=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);res(c.toDataURL('image/jpeg',.78))};img.onerror=()=>rej(new Error('img'));img.src=URL.createObjectURL(f)})}
 async function pickCover(f){
@@ -5297,7 +5314,9 @@ Object.assign(ACT,{
       const lg=document.querySelector('.lg2');
       if(lg&&!matchMedia('(prefers-reduced-motion: reduce)').matches){lg.classList.add('out');await new Promise(r2=>setTimeout(r2,240))}
       doLogin(r.user.id);if(S.mustChange)askPwChange(true);
-    }catch(e){fail(e.message);btn.disabled=false;lab.textContent=lab0}
+    // شاشة الدخول أول ما يُرى، فلا يصحّ أن يقف من انقطعت شبكته أمام
+    // «Failed to fetch» ولا يدري أهو أخطأ كلمته أم الشبكة.
+    }catch(e){fail(errMsg(e,'تعذّر الاتصال بالخادم — تحقّق من اتصالك ثم أعد المحاولة'));btn.disabled=false;lab.textContent=lab0}
   },
   'pw-eye'(t){
     const w=t.closest('.pw-wrap'),i=w.querySelector('input'),on=i.type==='password';
@@ -5382,7 +5401,7 @@ Object.assign(ACT,{
       miniModal('كلمة المرور المؤقتة',
         `<p>سلّمها لـ <b>${esc(r.name)}</b> بنفسك أو برسالة خاصة. لن تظهر مرة أخرى.</p>${pwBlock(r,u.phone)}`,
         `<button class="btn" data-act="mm-close">تم</button>`);
-    }catch(e){toast('تعذّر إصدار كلمة المرور',e.message)}
+    }catch(e){toast('تعذّر إصدار كلمة المرور',errMsg(e,'تحقّق من اتصالك ثم أعد المحاولة'))}
   },
   'pw-copy'(){const i=$('#pw_tmp');if(!i)return;navigator.clipboard.writeText(i.value).then(()=>toast('نُسخت كلمة المرور')).catch(()=>{i.select();toast('حدّد النص وانسخه')})},
   /* النسخ لحقلٍ بعينه: الضغط على الزرّ ينسخ قيمته وحدها، فلا يلتصق بها
@@ -5402,7 +5421,7 @@ Object.assign(ACT,{
     const cur=$('#pw_cur').value,n=$('#pw_new').value,n2=$('#pw_new2').value,err=$('#pw_err');
     if(n!==n2){err.textContent='كلمتا المرور الجديدتان غير متطابقتين';return}
     try{await api('/api/password/change',{method:'POST',body:JSON.stringify({current:cur,next:n})});S.mustChange=false;closeLayer();toast('تم تغيير كلمة المرور','سُجّل خروجك من الأجهزة الأخرى')}
-    catch(e){err.textContent=e.message}
+    catch(e){err.textContent=errMsg(e,'تعذّر إتمام العملية — تحقّق من اتصالك')}
   },
   'user-toggle'(t){
     const u=U(t.dataset.id);if(!u)return;const off=u.active!==false;
@@ -6785,7 +6804,7 @@ VIEWS['adm-users'] = function () {
         : '<span class="tag ok">نشط</span>'}</td>
     <td style="white-space:nowrap;text-align:end;position:relative">
       <button data-act="edituser" data-id="${u.id}" class="btn ghost sm">تحرير</button>
-      <button class="btn sec sm" data-act="urow" data-id="${u.id}" aria-label="إجراءات أخرى" aria-expanded="${S.umenu === u.id}" style="padding:5px 10px;line-height:1">⋯</button>
+      <button class="btn sec sm urow-b" data-act="urow" data-id="${u.id}" aria-label="إجراءات أخرى" aria-expanded="${S.umenu === u.id}">⋯</button>
       ${S.umenu === u.id ? `<div class="urow-menu">
         <button data-act="pw-reset" data-id="${u.id}">إصدار كلمة مرور مؤقتة</button>
         <button data-act="user-toggle" data-id="${u.id}">${u.active !== false ? 'إيقاف الحساب' : 'تفعيل الحساب'}</button>
@@ -6913,7 +6932,7 @@ Object.assign(ACT, {
   'umenu-close'() { if (S.umenu) { S.umenu = null; draw() } },
   'imp-open'() { if (!guard('user.write')) return; S.imp = {}; impModal() },
   'imp-reset'() { S.imp = {}; impModal() },
-  async 'imp-tpl'() { try { await impTemplate(); toast('نُزّل النموذج') } catch (e) { toast('تعذّر توليد النموذج', e.message) } },
+  async 'imp-tpl'() { try { await impTemplate(); toast('نُزّل النموذج') } catch (e) { toast('تعذّر توليد النموذج', errMsg(e,'تحقّق من اتصالك ثم أعد المحاولة')) } },
   async 'imp-go'() {
     if (!guard('user.write')) return;
     const { add, upd } = S.imp.parsed, created = [];
@@ -7104,7 +7123,7 @@ document.addEventListener('change', e => {
         const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
         S.imp = { fileName: f.name, parsed: impParse(rows) };
         impModal();
-      } catch (err) { toast('تعذّر قراءة الملف', err.message) }
+      } catch (err) { toast('تعذّر قراءة الملف', errMsg(err,'تأكّد أن الملف سليم وبالصيغة المطلوبة')) }
     })();
   }
 });
