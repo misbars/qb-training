@@ -7349,6 +7349,54 @@ function admNoMgr() {
     `<button class="tag" data-act="edituser" data-id="${u.id}">${esc(u.name)}</button>`).join('')}</div></div>`;
 }
 
+/* ===== قائمة إدارة التدريب: 14 بندًا مسطّحًا ← 6 =====
+   الموظف نُظِّمت قائمته في خمس مجموعات، وإدارة التدريب — وهي من تفتح
+   المنصة كل يوم — تُركت بأربعة عشر بندًا في عمودٍ واحد. والآلية هي
+   آلية مجموعات الموظف نفسها، لا جديد فيها. */
+const TM_GROUPS = {
+  // «المدربون» و«الإشعارات» مشتركتان مع مجموعات الموظف، فتُترك
+  // خارج التجميع لئلا تتداخل الطبقتان على شاشةٍ واحدة.
+  tmcontent: { label: 'المحتوى', icon: 'layers', subs: [
+    ['courses', 'الدورات والحضور'], ['libadmin', 'المكتبة الإلكترونية'],
+    ['trackadm', 'المسارات التدريبية'], ['plans', 'الخطط والبرامج']] },
+  tmpeople: { label: 'المتدربون', icon: 'users', subs: [
+    ['trainees', 'إنجاز المتدربين'], ['needs', 'تحليل الاحتياج']] },
+  tmreports: { label: 'التقارير', icon: 'chart', subs: [
+    ['reports', 'التقارير والمؤشرات'], ['activities', 'الأنشطة والتطوير'], ['impact', 'قياس الأثر']] },
+};
+const TM_GROUP_OF = {};
+Object.entries(TM_GROUPS).forEach(([g, o]) => o.subs.forEach(([v]) => TM_GROUP_OF[v] = g));
+NAV.trainmgr = [
+  ['dash', 'لوحة التحكم', 'chart'],
+  ['requests', 'الطلبات والمتابعة', 'inbox'],
+  ...Object.entries(TM_GROUPS).map(([g, o]) => [g, o.label, o.icon]),
+  ['trainers', 'المدربون', 'users'],
+  ['help', 'دليل التشغيل والحسابات', 'file'],
+  ['inbox', 'الإشعارات', 'mail'],
+];
+S.tmLast = S.tmLast || {};
+function tmGroupBar(g, cur) {
+  const o = TM_GROUPS[g];
+  return `<div class="emp-sub" role="tablist" aria-label="${esc(o.label)}">${o.subs.map(([v, l]) =>
+    `<button role="tab" class="${v === cur ? 'on' : ''}" aria-selected="${v === cur}" data-act="go" data-v="${v}">${esc(l)}${
+      navBadge('trainmgr', v) ? ` <span class="badge num">${navBadge('trainmgr', v)}</span>` : ''}</button>`).join('')}</div>`;
+}
+Object.entries(TM_GROUPS).forEach(([g, o]) => {
+  VIEWS[g] = () => { const v = S.tmLast[g] || o.subs[0][0]; S.view = v; return VIEWS[v]() };
+  o.subs.forEach(([v]) => { const orig = VIEWS[v]; if (!orig) return;
+    VIEWS[v] = () => { if (S.role !== 'trainmgr') return orig(); S.tmLast[g] = v; return tmGroupBar(g, v) + orig() } });
+});
+// إبراز المجموعة في القائمة، وقبولُ شاشاتها الداخلية في موجّه الصفحات
+const _navOnTm = navOn;
+navOn = function (k) { if (S.role === 'trainmgr' && TM_GROUP_OF[S.view]) return TM_GROUP_OF[S.view] === k; return _navOnTm.apply(this, arguments) };
+// الشريط يضيفه غلافُ VIEWS نفسه، فلا يضيفه هذا الغلاف مرّةً أخرى —
+// مهمّته أن يمرّر شاشات المجموعات من فحص «هل هي في القائمة؟» لا غير.
+const _viewTm = view;
+view = function () {
+  if (S.role === 'trainmgr' && TM_GROUP_OF[S.view]) return VIEWS[S.view]();
+  return _viewTm.apply(this, arguments);
+};
+
 /* ================= المرشد: يطلب فعلًا وينتظره ================= */
 // الجولة الأولى كانت شرائح: التالي، التالي، ثم «تمّت» — يمرّ عليها المستخدم
 // ولا يتعلّم شيئًا. وهذي تطلب منه أن يضغط بنفسه، وتبقى حتى يضغط، ثم تنتقل.
