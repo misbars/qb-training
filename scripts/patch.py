@@ -392,6 +392,36 @@ h=h.replace('/* ===== خط ثمانية ===== */','/* ===== خط ثمانية ==
 .eh-num b{font-size:46px;font-weight:700;color:var(--gold);line-height:1;font-family:var(--display)}
 .eh-num>span{font-size:12.5px;color:#A8C6D8;white-space:nowrap}
 .eh-ring b{position:relative}
+.eh-steps{position:relative;list-style:none;display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:16px;padding:0}
+.eh-steps li{display:flex;align-items:flex-start;gap:9px;max-width:200px}
+.eh-steps b{flex:0 0 auto;width:23px;height:23px;display:grid;place-items:center;border-radius:50%;
+ background:rgba(222,164,112,.18);color:var(--gold);font-size:12.5px;font-weight:700}
+.eh-steps span{font-size:11.5px;line-height:1.7;color:#8FAFC4}
+.eh-steps em{display:block;font-style:normal;font-size:13.5px;font-weight:700;color:#fff}
+.eh-seal{flex:0 0 auto;width:150px;height:150px;display:grid;place-items:center;position:relative}
+.eh-seal:before{content:"";position:absolute;inset:-14px;border-radius:50%;
+ background:radial-gradient(circle,rgba(222,164,112,.22),rgba(222,164,112,0) 68%)}
+.eh-seal img{position:relative;width:128px;filter:brightness(0) saturate(100%) invert(74%) sepia(22%) saturate(788%) hue-rotate(336deg) brightness(94%) contrast(89%);
+ opacity:.92}
+
+.eh-start{margin-bottom:14px}
+.eh-start-i{display:flex;align-items:center;gap:12px;width:100%;text-align:start;padding:11px 12px;
+ border-radius:14px;border:1px solid var(--line);background:#fff;margin-bottom:8px;cursor:pointer;
+ transition:border-color .18s,background .18s}
+.eh-start-i:last-child{margin-bottom:0}
+.eh-start-i:hover{border-color:var(--gold);background:var(--paper-3,#F7F3ED)}
+.eh-start-ic{flex:0 0 auto;display:grid;place-items:center;width:38px;height:38px;border-radius:11px;
+ background:#EAF6F9;color:var(--teal)}
+.eh-start-ic svg{width:17px;height:17px}
+.eh-start-t{flex:1;min-width:0}
+.eh-start-t b{display:block;font-size:14.5px;font-weight:700;color:var(--navy);line-height:1.5}
+.eh-start-t em{display:block;font-style:normal;font-size:12px;color:var(--ink-2);margin-top:1px}
+@media(max-width:760px){
+ .eh-seal{width:118px;height:118px;order:-1;margin-inline:auto}
+ .eh-seal img{width:100px}
+ .eh-steps{gap:10px 16px}
+ .eh-steps li{max-width:none;flex:1 1 100%}
+}
 .eh-cta{position:relative;display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:18px}
 .eh-go1{background:var(--gold);color:#2A1A0C;font-weight:700}
 .eh-go1:hover{background:#E9B687}

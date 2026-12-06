@@ -79,23 +79,24 @@ function taskCard(t){
 VIEWS.home=function(){
   const u=ME();if(!u)return '';
   const h=hoursOf(u.id,TODAY().slice(0,4)+'-01-01'),p=Math.round(h/TARGET_H*100);
-  const nx=hmNextPick(u);
+  const nx=ehNextPick(u);
   const T=empTasks(u),wait=T.filter(t=>t.kind==='wait');
   const act=T.filter(t=>t.kind!=='wait'&&!(nx&&t.kind==='continue'&&t.id===nx.l.id));
   const rec=recommendedFor(u).slice(0,3);
   const certs=DB.completions.filter(c=>c.userId===u.id&&inc(c)).length;
   const n=act.length;
   return `<div class="emp-home">
-  ${hmHero(u,h,p,certs,n)}
-  ${hmNextCard(nx)}
+  ${ehHero(u,h,p,certs,n)}
+  ${ehNextCard(nx)}
   <div class="emp-cols">
    <section class="emp-tasks" aria-label="المطلوب منك">
+    ${ehFresh(u,h,certs)?ehStart(u):''}
     ${act.length?`<h2 class="emp-h2 eh-sec">المطلوب منك</h2>${act.map(taskCard).join('')}`:`<div class="card empty" style="padding:32px">${ico('check')}<div><b style="color:var(--navy)">كل شي تمام</b><div class="small muted" style="margin-top:4px">ما عليك شي مطلوب اليوم. وأحسن وقتٍ تتقدّم فيه هو الوقت الذي ما أحد يطلبك فيه.</div></div><button class="btn" style="margin-top:12px" data-act="go" data-v="opportunities">تصفح الدورات</button></div>`}
     ${wait.length?`<h2 class="emp-h2">ننتظر غيرك</h2>${wait.map(taskCard).join('')}`:''}
    </section>
    <aside class="emp-side">
     ${empHonors()}
-    ${rec.length?`<section class="card pad emp-rec"><h2 class="emp-h2" style="margin:0 0 8px">مقترح لك</h2>${rec.map(({c})=>`<button class="emp-rec-i" data-act="go" data-v="opportunities"><b>${esc(c.title)}</b><span>${dow(c.date)} ${fmt(c.date)} · ${esc(c.fmt||'')} · <bdi class="num">${num(c.hours)}</bdi> ${c.hours>2&&c.hours<11?'ساعات':'ساعة'}</span></button>`).join('')}<button class="linkbtn" data-act="go" data-v="opportunities">كل الدورات</button></section>`:''}
+    ${rec.length&&!ehFresh(u,h,certs)?`<section class="card pad emp-rec"><h2 class="emp-h2" style="margin:0 0 8px">مقترح لك</h2>${rec.map(({c})=>`<button class="emp-rec-i" data-act="go" data-v="opportunities"><b>${esc(c.title)}</b><span>${dow(c.date)} ${fmt(c.date)} · ${esc(c.fmt||'')} · <bdi class="num">${num(c.hours)}</bdi> ${c.hours>2&&c.hours<11?'ساعات':'ساعة'}</span></button>`).join('')}<button class="linkbtn" data-act="go" data-v="opportunities">كل الدورات</button></section>`:''}
    </aside>
   </div></div>`;
 };
@@ -133,16 +134,20 @@ function empHonors(){
 // متطابقة تقول «قيّم… قيّم…» — قائمةَ مطالبات لا بابَ منصة. والهوية
 // تقول: عنصرٌ بطلٌ واحد، رقمٌ ضخم بمعنى، والباقي يخدمه.
 
-const HM_MON = ['محرّم','صفر','ربيع الأول','ربيع الآخر','جمادى الأولى','جمادى الآخرة',
+const ehFresh = (u, h, certs) => h <= 0 && certs === 0;
+const EH_STEPS = [['اختر دورة', 'من المكتبة أو ممّا يُقترح لك'],
+  ['أكملها', 'وتُحتسب دقائقك وأنت تشاهد'],
+  ['خذ شهادتك', 'برقمٍ يُتحقّق منه']];
+const EH_MON = ['محرّم','صفر','ربيع الأول','ربيع الآخر','جمادى الأولى','جمادى الآخرة',
   'رجب','شعبان','رمضان','شوّال','ذو القعدة','ذو الحجة'];
-function hmDate() {
+function ehDate() {
   const d = new Date();
   let hij = '';
   try {
     const f = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn',
       { day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(d);
     const g = k => (f.find(x => x.type === k) || {}).value;
-    hij = `${num(+g('day'))} ${HM_MON[+g('month') - 1] || ''} ${g('year')}هـ`;
+    hij = `${num(+g('day'))} ${EH_MON[+g('month') - 1] || ''} ${g('year')}هـ`;
   } catch (e) { }
   // تقويمٌ واحد لا اثنان. والهجريّ أليق بصدر منصةٍ لجمعية تحفيظ، وهذا
   // سطر تحيّةٍ لا موعدَ عمل — ومواعيد الدورات تبقى ميلادية كما هي.
@@ -151,14 +156,14 @@ function hmDate() {
 }
 
 /* سطرٌ يقول له أين هو، لا ماذا عليه */
-function hmLine(u, h, n) {
-  if (h <= 0) return 'ما سجّلت ساعةً بعد — وأول ساعةٍ أقرب مما تظنّ.';
+function ehLine(u, h, n) {
+  if (h <= 0) return 'أهلًا بك. هنا دوراتك وساعاتك وشهاداتك في مكانٍ واحد — ويبدأ كلُّ ذلك بخطوة.';
   if (h >= TARGET_H) return 'تجاوزت مستهدف العام. وما بعد المستهدف يُحسب لك لا عليك.';
   if (n) return `مشيت ${num(h)} ${h === 1 ? 'ساعة' : h === 2 ? 'ساعتين' : 'ساعات'} هذا العام. و${n === 1 ? 'شيءٌ واحد ينتظرك' : 'أشياءُ قليلة تنتظرك'} تحت.`;
   return 'ما عليك شيءٌ مطلوب اليوم — وأحسن وقتٍ تتقدّم فيه هو الذي لا أحد يطلبك فيه.';
 }
 
-const HM_SAY = [
+const EH_SAY = [
   'ساعةٌ تتعلّمها اليوم، ينتفع بها طلابك عشر سنين.',
   'أفضل المعلّمين من بقي متعلّمًا.',
   'التقدّم خطوةٌ صغيرة تتكرّر، لا قفزةٌ تُنتظَر.',
@@ -174,13 +179,17 @@ const HM_SAY = [
   'من سأل تعلّم، ومن استحيا بقي حيث هو.',
   'ما أُتقن عملٌ إلا بمراجعته.'
 ];
-function hmSay() {
+function ehSay() {
   const d = new Date(), day = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5);
   return `<div class="eh-say"><span aria-hidden="true"></span>
-   <p>${HM_SAY[day % HM_SAY.length]}</p><span aria-hidden="true"></span></div>`;
+   <p>${EH_SAY[day % EH_SAY.length]}</p><span aria-hidden="true"></span></div>`;
 }
 
-function hmHero(u, h, p, certs, n) {
+// الحساب الجديد لا يُستقبَل بلوحة أصفار: صفرٌ في الحلقة وثلاثةٌ تحته
+// لا تقول «أين أنت» بل «كم تأخّرت»، وهي أوّل ما يراه من لم يبدأ بعد.
+// فتحلّ محلّها زخرفةُ الهوية وثلاثُ خطواتٍ تقول له كيف يبدأ.
+function ehHero(u, h, p, certs, n) {
+  const fresh = ehFresh(u, h, certs);
   const ideas = (typeof mineIdeas === 'function' ? mineIdeas().filter(c => c.by === u.id).length : 0);
   const pc = Math.min(100, Math.max(0, p)), R = 52, C = 2 * Math.PI * R;
   const stats = [
@@ -193,34 +202,37 @@ function hmHero(u, h, p, certs, n) {
    <img class="eh-orn" src="/brand-mesh-l.svg" alt="" aria-hidden="true">
    <div class="eh-in">
     <div class="eh-txt">
-     <span class="eh-day">${esc(hmDate())}</span>
+     <span class="eh-day">${esc(ehDate())}</span>
      <h1>هلا ${esc(u.name.split(' ')[0])}</h1>
-     <p>${hmLine(u, h, n)}</p>
-     <div class="eh-stats">${stats.map(([v, l]) =>
-      `<span><b class="num">${typeof v === 'number' ? num(v) : v}</b>${esc(l)}</span>`).join('')}</div>
+     <p>${ehLine(u, h, n)}</p>
+     ${fresh ? `<ol class="eh-steps">${EH_STEPS.map(([t, d], i) =>
+      `<li><b>${num(i + 1)}</b><span><em>${t}</em>${d}</span></li>`).join('')}</ol>`
+      : `<div class="eh-stats">${stats.map(([v, l]) =>
+      `<span><b class="num">${typeof v === 'number' ? num(v) : v}</b>${esc(l)}</span>`).join('')}</div>`}
      <div class="eh-cta">
       <button class="btn eh-go1" data-act="go" data-v="library">${ico('book')}${h > 0 ? 'ادخل دورة جديدة' : 'ابدأ أول دورة'}</button>
       <button class="linkbtn eh-add" data-act="emp-add">أو سجّل إنجازًا خارجيًّا</button>
      </div>
     </div>
-    <div class="eh-num" role="img" aria-label="${num(h)} ساعة تدريب هذا العام">
+    ${fresh ? `<div class="eh-seal" aria-hidden="true"><img src="/brand-motif.svg" alt=""></div>`
+     : `<div class="eh-num" role="img" aria-label="${num(h)} ساعة تدريب هذا العام">
      <div class="eh-ring">
       <svg viewBox="0 0 120 120" aria-hidden="true">
        <circle cx="60" cy="60" r="${R}" class="eh-trk"/>
        <circle cx="60" cy="60" r="${R}" class="eh-arc" style="stroke-dasharray:${C};stroke-dashoffset:${C * (1 - pc / 100)}"/>
       </svg><b class="num">${num(h)}</b></div>
      <span>${h === 1 ? 'ساعة' : h === 2 ? 'ساعتان' : 'ساعة'} هذا العام</span>
-    </div>
+    </div>`}
    </div>
   </header>
-  ${hmSay()}`;
+  ${ehSay()}`;
 }
 
 /* ---------- واصل من حيث وقفت ---------- */
 // الشيء غير المكتمل أقوى جاذبٍ نفسيّ، والمنصة تعرف أين وقف بالثانية.
 // والصورة من يوتيوب نفسه: لا رفعَ ولا تخزينَ ولا كلفة، وهي صورة محتواكم
 // لا صورةٌ مزاجية من الإنترنت.
-function hmNextPick(u) {
+function ehNextPick(u) {
   const libs = DB.libs.filter(l => l.status === 'published' && inc(l)
     && !libPassed(u.id, l.id) && allLessons(l).some(x => getProg(u.id, x.id)));
   if (!libs.length) return null;
@@ -238,7 +250,7 @@ function hmNextPick(u) {
   return best;
 }
 
-function hmNextCard(best) {
+function ehNextCard(best) {
   if (!best) return '';
   const { l, les, pr } = best;
   const pct = Math.round(lessonPct(pr, les.dur));
@@ -253,4 +265,18 @@ function hmNextCard(best) {
     <span class="pbar"><i style="width:${pct}%"></i></span>
    </span>
    <span class="eh-go" aria-hidden="true">${ico('play')}</span></button>`;
+}
+
+
+/* «ابدأ من هنا»: الحساب الجديد يرى دوراتٍ يفتحها، لا عمودًا فارغًا */
+function ehStart(u) {
+  const r = (typeof recommendedFor === 'function' ? recommendedFor(u) : []).slice(0, 3);
+  if (!r.length) return '';
+  return `<section class="card pad eh-start">
+   <h2 class="emp-h2" style="margin:0 0 3px">ابدأ بواحدةٍ من هذي</h2>
+   <p class="small muted" style="margin-bottom:12px">مقترحةٌ على مسمّاك الوظيفي وما ينقصك.</p>
+   ${r.map(({ c }) => `<button class="eh-start-i" data-act="go" data-v="opportunities">
+    <span class="eh-start-ic">${ico('book')}</span>
+    <span class="eh-start-t"><b>${esc(c.title)}</b><em>${dow(c.date)} ${fmt(c.date)} · ${esc(c.fmt || '')} · <bdi class="num">${num(c.hours)}</bdi> ${c.hours > 2 && c.hours < 11 ? 'ساعات' : 'ساعة'}</em></span>
+   </button>`).join('')}</section>`;
 }
