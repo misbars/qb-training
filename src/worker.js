@@ -607,6 +607,15 @@ async function api(req, env, url) {
     if (!own && !mgr && !line) return json({ error: 'غير مصرّح' }, 403);
     return json({ url: url.origin + '/v/' + id + '.' + (await vCode(S, id)) });
   }
+  /* الحساب يُنشأ بصفّ auth بلا ملحٍ ولا بصمة، فلا يدخل صاحبه حتى
+     تُصدَر له كلمة مرور. والجدول كان يقول «نشط» عن حسابٍ لا يُدخل
+     إليه: مسؤول النظام يراه جاهزًا وصاحبه محجوبٌ عن الباب. ولا سبيل
+     للعميل أن يعرف، لأن auth ليست من صفوف المزامنة. */
+  if (p === '/api/auth/pending' && req.method === 'GET') {
+    if (ses.role !== 'sysadmin') return json({ error: 'لمسؤول النظام وحده' }, 403);
+    const r = await S.db.prepare("SELECT user_id FROM auth WHERE hash IS NULL OR hash=''").all();
+    return json({ ids: (r.results || []).map(x => x.user_id) });
+  }
   if (p === '/api/password/reset' && req.method === 'POST') {
     const b = await body();
     if (ses.role !== 'sysadmin') { await S.log(ses.user.id, ses.role, 'denied', 'auth', b.userId, 0, 'reset password'); return json({ error: 'إصدار كلمات المرور لمسؤول النظام فقط' }, 403) }

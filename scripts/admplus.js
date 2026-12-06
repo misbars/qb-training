@@ -26,7 +26,10 @@ VIEWS['adm-users'] = function () {
     <td class="small">${u.roles.map(r => ROLES[r]).join('، ')}${u.commApprover === true ? '<div><span class="tag">معتمد اتصال مؤسسي</span></div>' : ''}</td>
     <td class="small">${esc(deptName(u.deptId))}</td>
     <td class="small">${esc((U(u.managerId) || {}).name || '—')}</td>
-    <td><span class="tag ${u.active !== false ? 'ok' : 'bad'}">${u.active !== false ? 'نشط' : 'موقوف'}</span></td>
+    <td>${u.active === false ? '<span class="tag bad">موقوف</span>'
+      : (S.noPw && S.noPw.has(u.id) && u.id !== S.me)
+        ? `<span class="tag warn" title="لم تُصدَر له كلمة مرور بعد">${ico('lock')} بلا كلمة مرور</span>`
+        : '<span class="tag ok">نشط</span>'}</td>
     <td style="white-space:nowrap;text-align:end;position:relative">
       <button data-act="edituser" data-id="${u.id}" class="btn ghost sm">تحرير</button>
       <button class="btn sec sm" data-act="urow" data-id="${u.id}" aria-label="إجراءات أخرى" aria-expanded="${S.umenu === u.id}" style="padding:5px 10px;line-height:1">⋯</button>
@@ -37,7 +40,7 @@ VIEWS['adm-users'] = function () {
       </div>` : ''}</td></tr>`;
   return `${pg('المستخدمون والصلاحيات', 'كل حساب مرتبط ببريده الرسمي. الصفات تحدد ما يظهر للمستخدم من وظائف.', `<button class="btn" data-act="newuser">${ico('plus')}مستخدم جديد</button>`)}
   <div class="note" style="margin-bottom:14px">الصلاحيات تُطبَّق على الخادم: كل حساب يرى وينفّذ ما تسمح به صفته فقط.</div>
-  ${admTempBroken()}${admJobless()}
+  ${admTempBroken()}${admNoPw()}${admJobless()}
   <div class="adm-bar">
     <div class="adm-search">
       <input class="inp" id="uq" value="${esc(S.uf.q)}" placeholder="ابحث بالاسم أو البريد أو المسمى…" aria-label="بحث في المستخدمين">
@@ -479,3 +482,52 @@ Object.assign(ACT, {
   }
 });
 
+
+
+/* حسابٌ بلا كلمة مرور يظهر في الجدول «نشط»، وصاحبه يُردّ عن الباب
+   برسالة «لم تُفعَّل كلمة مرور لهذا الحساب بعد». فمسؤول النظام يرى كل
+   شيءٍ جاهزًا، و350 موظفًا يقفون خارجه أول يوم. وauth ليست من صفوف
+   المزامنة، فتُقرأ من مسارٍ خاص ثم تُحفظ في S. */
+S.noPw = S.noPw || null;
+async function noPwLoad(force) {
+  if (S.noPw && !force) return S.noPw;
+  try { const r = await api('/api/auth/pending'); S.noPw = new Set(r.ids || []) }
+  catch (e) { S.noPw = new Set() }
+  return S.noPw;
+}
+const noPwList = () => {
+  if (!S.noPw) return [];
+  return DB.users.filter(u => inc(u) && u.active !== false && u.id !== S.me && S.noPw.has(u.id));
+};
+function admNoPw() {
+  if (!S.noPw) { noPwLoad().then(() => { try { draw() } catch (e) {} }); return '' }
+  const L = noPwList(); if (!L.length) return '';
+  return `<div class="card pad" style="margin-bottom:14px;border-color:var(--clay,#C36F61)">
+   <div style="flex:1;min-width:240px">
+    <b style="color:var(--clay,#C36F61)">${ico('lock')} ${num(L.length)} ${L.length === 1 ? 'حساب' : L.length === 2 ? 'حسابان' : 'حسابًا'} بلا كلمة مرور</b>
+    <div class="small muted" style="line-height:1.85;margin-top:4px">يظهر في الجدول «نشط»، وصاحبه يُردّ عن الباب: «لم تُفعَّل كلمة مرور لهذا الحساب بعد». لا يدخل حتى تُصدَر له واحدة.</div>
+   </div>
+   <div class="row wrap" style="gap:6px;margin-top:10px">${L.slice(0, 40).map(u =>
+    `<button class="tag" data-act="pw-reset" data-id="${u.id}">${esc(u.name)}</button>`).join('')}${
+    L.length > 40 ? `<span class="tag">+${num(L.length - 40)}</span>` : ''}</div>
+   <button class="btn" style="margin-top:10px" data-act="pw-all">أصدر كلمة مرور لهؤلاء جميعًا</button>
+   <div class="small muted" style="margin-top:6px">تُعرض مرةً واحدة على الشاشة مع زرّ واتساب لكل واحد، ثم تُمحى بإغلاق النافذة.</div></div>`;
+}
+Object.assign(ACT, {
+  async 'pw-all'() {
+    if (!guard('user.write')) return;
+    const L = noPwList(); if (!L.length) return;
+    await impPasswords(L);
+    await noPwLoad(true); draw();
+  }
+});
+
+/* إضافةُ مستخدمٍ جديد تُنشئ له صفّ auth بلا بصمة، فيدخل قائمة «بلا
+   كلمة مرور» — لكن القائمة محفوظةٌ في S فلا تعرف بالجديد حتى تُحدَّث.
+   ولولا هذا لرآها مسؤول النظام صحيحةً مرةً واحدة ثم قديمةً بعدها. */
+const _saveUserNoPw = typeof saveUser === 'function' ? saveUser : null;
+if (_saveUserNoPw) saveUser = function () {
+  const r = _saveUserNoPw.apply(this, arguments);
+  setTimeout(() => { noPwLoad(true).then(() => { try { draw() } catch (e) {} }) }, 1200);
+  return r;
+};
