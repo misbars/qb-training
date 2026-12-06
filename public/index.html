@@ -2618,6 +2618,7 @@ function vSelfAssess(){
   if(!j)return `${pg('تقييم مهاراتي','')}<div class="card empty">لم يُربط حسابك بوصف وظيفي بعد. تواصل مع إدارة التدريب.</div>`;
   S.selfDraft=S.selfDraft||{};
   return `${pg('تقييم مهاراتي',`وصفك الوظيفي: <b>${esc(j.title)}</b> — ${esc(j.summary)}`)}
+  ${j.temp?`<div class="note" style="margin-bottom:14px;border-color:var(--gold)">${ico('alert')} هذا <b>وصفٌ عام مؤقّت</b> بكفاياتٍ تخصّ كل موظف، حتى يصل وصفك الوظيفي المعتمد. وحين يصل، <b>تنتقل تقييماتك معك</b> ولا تُعاد من جديد.</div>`:''}
   <div class="note" style="margin-bottom:14px">اختر مستواك الحالي في كل مهارة بصدق. نقارنه بتقييم رئيسك، ومنه نقترح لك الدورات المناسبة. <span class="ins">${LVL_HELP}</span></div>
   <div class="card pad">${j.comps.map(jc=>{const a=assessOf(u.id,jc.compId),draft=S.selfDraft[jc.compId],val=draft??(a?a.self:null);const g=gapInfo(u,jc);
    return `<div class="rate-row" style="align-items:flex-start;gap:14px;flex-wrap:wrap"><span style="min-width:200px;flex:1"><b style="color:var(--navy)">${esc((compById(jc.compId)||{}).name)}</b><div class="small muted">المطلوب للوظيفة: <b class="num">${jc.req}</b> (${LEVELS[jc.req]}) · الأهمية <span class="num">${jc.imp}</span>/5</div>${a&&a.mgr!=null&&a.self!=null?`<div class="small" style="color:var(--teal)">تقييم رئيسك: <b class="num">${a.mgr}</b> (${LEVELS[a.mgr]})${g.gap>0?` · الفجوة <span class="num">${g.gap}</span>`:' · لا فجوة'}</div>`:(a&&a.mgr!=null?'<div class="small muted">يظهر تقييم رئيسك بعد ما تحفظ تقييمك</div>':'<div class="small muted">لم يقيّمك رئيسك بعد</div>')}</span>${lvlBtns(esc((compById(jc.compId)||{}).name),val,`data-act="self-lvl" data-c="${jc.compId}"`)}</div>`}).join('')}
@@ -7063,8 +7064,40 @@ function admJobless() {
      <div class="small muted" style="line-height:1.85;margin-top:4px">لا يرى الواحد منهم «تقييم مهاراتي»، ولا تُحسب له فجوة، ولا يصله ترشيحٌ مبنيّ على كفاياته. والوصف يُسنَد من تحرير المستخدم.</div>
     </div></div>
    <div class="row wrap" style="gap:6px;margin-top:10px">${L.map(u =>
-    `<button class="tag" data-act="edituser" data-id="${u.id}">${esc(u.name)}${u.title ? ` <span class="small muted">${esc(u.title)}</span>` : ''}</button>`).join('')}</div></div>`;
+    `<button class="tag" data-act="edituser" data-id="${u.id}">${esc(u.name)}${u.title ? ` <span class="small muted">${esc(u.title)}</span>` : ''}</button>`).join('')}</div>
+   <div class="note" style="margin-top:12px">
+    إن تأخّرت الأوصاف الوظيفية، أسنِد إليهم <b>وصفًا عامًّا مؤقّتًا</b> بأربع كفاياتٍ تخصّ كل موظف،
+    فيبدؤون التقييم اليوم. وحين يصل وصف أحدهم الحقيقي تُبدّله، <b>وتنتقل تقييماته معه</b> —
+    لأن التقييم محفوظٌ بالكفاية لا بالوصف.
+   </div>
+   <button class="btn sec" style="margin-top:10px" data-act="job-temp-all">أسنِد الوصف العام المؤقّت لهؤلاء</button></div>`;
 }
+
+/* الوصف العام المؤقّت: كفاياتٌ عامّة تخصّ كل موظف مهما كان قسمه */
+const JOB_TEMP_ID = 'job_temp_general';
+const JOB_TEMP_COMPS = [['comm', 3, 4], ['plan', 3, 3], ['digital', 3, 3], ['service', 3, 4]];
+function jobTempEnsure() {
+  let j = DB.jobs.find(x => x.id === JOB_TEMP_ID);
+  if (j) return j;
+  j = { id: JOB_TEMP_ID, title: 'وصف عام مؤقّت', temp: true,
+    summary: 'كفاياتٌ عامّة تخصّ كل موظف. وصفٌ مؤقّت حتى يصل الوصف الوظيفي المعتمد.',
+    comps: JOB_TEMP_COMPS.filter(([c]) => DB.comps.some(x => x.id === c)).map(([compId, req, imp]) => ({ compId, req, imp })) };
+  DB.jobs.push(j); commit('jobs'); audit('job.create', 'job', j.id, j.title);
+  return j;
+}
+Object.assign(ACT, {
+  'job-temp-all'() {
+    if (!guard('user.write')) return;
+    const L = jobless(); if (!L.length) return;
+    const j = jobTempEnsure();
+    if (!j.comps.length) return toast('تعذّر', 'لا توجد كفايات عامة معرّفة بعد');
+    L.forEach(u => { u.jobId = j.id });
+    commit('users'); audit('user.update', 'users', '', `وصف عام مؤقّت لـ ${L.length}`);
+    toast('أُسنِد الوصف العام المؤقّت', `${num(L.length)} ${L.length === 1 ? 'موظف يقدر يبدأ تقييمه' : 'موظفين يقدرون يبدؤون تقييمهم'}`);
+    draw();
+  }
+});
+
 
 /* ================= المرشد: يطلب فعلًا وينتظره ================= */
 // الجولة الأولى كانت شرائح: التالي، التالي، ثم «تمّت» — يمرّ عليها المستخدم

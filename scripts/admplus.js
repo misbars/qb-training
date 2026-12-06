@@ -400,5 +400,37 @@ function admJobless() {
      <div class="small muted" style="line-height:1.85;margin-top:4px">لا يرى الواحد منهم «تقييم مهاراتي»، ولا تُحسب له فجوة، ولا يصله ترشيحٌ مبنيّ على كفاياته. والوصف يُسنَد من تحرير المستخدم.</div>
     </div></div>
    <div class="row wrap" style="gap:6px;margin-top:10px">${L.map(u =>
-    `<button class="tag" data-act="edituser" data-id="${u.id}">${esc(u.name)}${u.title ? ` <span class="small muted">${esc(u.title)}</span>` : ''}</button>`).join('')}</div></div>`;
+    `<button class="tag" data-act="edituser" data-id="${u.id}">${esc(u.name)}${u.title ? ` <span class="small muted">${esc(u.title)}</span>` : ''}</button>`).join('')}</div>
+   <div class="note" style="margin-top:12px">
+    إن تأخّرت الأوصاف الوظيفية، أسنِد إليهم <b>وصفًا عامًّا مؤقّتًا</b> بأربع كفاياتٍ تخصّ كل موظف،
+    فيبدؤون التقييم اليوم. وحين يصل وصف أحدهم الحقيقي تُبدّله، <b>وتنتقل تقييماته معه</b> —
+    لأن التقييم محفوظٌ بالكفاية لا بالوصف.
+   </div>
+   <button class="btn sec" style="margin-top:10px" data-act="job-temp-all">أسنِد الوصف العام المؤقّت لهؤلاء</button></div>`;
 }
+
+/* الوصف العام المؤقّت: كفاياتٌ عامّة تخصّ كل موظف مهما كان قسمه */
+const JOB_TEMP_ID = 'job_temp_general';
+const JOB_TEMP_COMPS = [['comm', 3, 4], ['plan', 3, 3], ['digital', 3, 3], ['service', 3, 4]];
+function jobTempEnsure() {
+  let j = DB.jobs.find(x => x.id === JOB_TEMP_ID);
+  if (j) return j;
+  j = { id: JOB_TEMP_ID, title: 'وصف عام مؤقّت', temp: true,
+    summary: 'كفاياتٌ عامّة تخصّ كل موظف. وصفٌ مؤقّت حتى يصل الوصف الوظيفي المعتمد.',
+    comps: JOB_TEMP_COMPS.filter(([c]) => DB.comps.some(x => x.id === c)).map(([compId, req, imp]) => ({ compId, req, imp })) };
+  DB.jobs.push(j); commit('jobs'); audit('job.create', 'job', j.id, j.title);
+  return j;
+}
+Object.assign(ACT, {
+  'job-temp-all'() {
+    if (!guard('user.write')) return;
+    const L = jobless(); if (!L.length) return;
+    const j = jobTempEnsure();
+    if (!j.comps.length) return toast('تعذّر', 'لا توجد كفايات عامة معرّفة بعد');
+    L.forEach(u => { u.jobId = j.id });
+    commit('users'); audit('user.update', 'users', '', `وصف عام مؤقّت لـ ${L.length}`);
+    toast('أُسنِد الوصف العام المؤقّت', `${num(L.length)} ${L.length === 1 ? 'موظف يقدر يبدأ تقييمه' : 'موظفين يقدرون يبدؤون تقييمهم'}`);
+    draw();
+  }
+});
+

@@ -146,7 +146,19 @@ export function authorize(ses, col, oldO, newO, del, ctx) {
       }
       return only('phone','bio','photo','prefs','lastSeen') ? true : 'لا يعدّل الموظف دوره أو إدارته أو حالته';
     }
-    case 'assess': return only('self','selfAt','history','selfNote') ? true : 'تقييم الرئيس لا يكتبه الموظف';
+    case 'assess': {
+      // الصفّ الجديد تُحسب كل حقوله «تغييرًا»، ومنها حقول الرئيس، فكان
+      // إنشاؤه يُرفض دائمًا: لا يقيّم الموظف إلا كفايةً لها صفٌّ سابق.
+      // وفي بيانات التجربة كانت الصفوف مولَّدةً سلفًا فاختفى العيب،
+      // وفي جمعيةٍ تبدأ من الصفر يُرفض كل تقييمٍ ذاتيّ أوّل.
+      if (!oldO) {
+        if (newO.empId !== me) return 'التقييم الذاتي لصاحبه وحده';
+        if (newO.mgr != null || newO.mgrAt || (newO.causes || []).length || newO.note)
+          return 'تقييم الرئيس لا يكتبه الموظف';
+        return true;
+      }
+      return only('self', 'selfAt', 'history', 'selfNote') ? true : 'تقييم الرئيس لا يكتبه الموظف';
+    }
     case 'enrolls': {
       if (!oldO) return ['registered','waitlist','pending_lm','pending'].includes(newO.status) ? true : 'لا يسجّل الموظف نفسه بحالة «' + newO.status + '»';
       if (diff.some(k => ['att','pre','post'].includes(k))) return 'الحضور والدرجات يسجّلها مدير التدريب';
