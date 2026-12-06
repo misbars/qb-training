@@ -36,7 +36,7 @@ await p.evaluate(r=>{try{setRole(r)}catch(e){}},ROLE);await sleep(600);
 const views=await p.evaluate(()=>{const o=[];(navOf()||[]).forEach(([v])=>{o.push(v);
   if(typeof EMP_GROUPS!=='undefined'&&EMP_GROUPS[v])(EMP_GROUPS[v].subs||[]).forEach(([s])=>o.push(s))});return o});
 
-const marks=[]; let acted=0;
+const marks=[]; let acted=0; const trail=[];
 const snap=async()=>p.evaluate(()=>{const v=document.querySelector('#view'),L=document.querySelector('#layer');
   return {href:location.href, app:typeof S!=='undefined',
     view:(typeof S!=='undefined'&&S.view)||'?', dead:!v||!(v.innerText||'').trim(),
@@ -89,7 +89,10 @@ for(let i=0;i<N;i++){
     if(bag.dialog) {note.push('نافذة متصفح');bag.dialog=0}
     if(bag.err.length) note.push('خطأ JS: '+[...new Set(bag.err)].join(' | '));
     if(bag.denied.length) note.push('رفض: '+[...new Set(bag.denied)].join(' | '));
-    if(note.length) marks.push({i,what,view:st.view,note:note.join(' · ')});
+    trail.push(`#${i} ${what} (في ${st.view})`); if(trail.length>7) trail.shift();
+    // الرفضُ قد يصل متأخّرًا عن فعله، فيُنسب خطأً إلى الفعل الحاضر.
+    // تُحفظ معه آخرُ سبعة أفعالٍ ليُعرف من أين جاء.
+    if(note.length) marks.push({i,what,view:st.view,note:note.join(' · '),trail:trail.slice()});
     if(st.out){ await p.goto(BASE,{waitUntil:'networkidle'});
       const g2=p.locator('[data-act="to-login"]').first(); if(await g2.count()){await g2.click();await sleep(250)}
       await p.fill('#lg_email',ACC.email);await p.fill('#lg_pw',ACC.pw);await p.click('#lg_btn');
@@ -101,7 +104,8 @@ const dir=path.join('.shots/chaos',new Date().toISOString().slice(0,16).replace(
 fs.mkdirSync(dir,{recursive:true});
 await p.screenshot({path:path.join(dir,'end.png')}).catch(()=>{});
 let md=`# العابث — ${ROLE}\n\n${acted} فعلًا · ${marks.length} ملحوظة\n\n`;
-marks.forEach(m=>{md+=`**#${m.i} ${m.what}** (في \`${m.view}\`)\n\n> ${m.note}\n\n`});
+marks.forEach(m=>{md+=`**#${m.i} ${m.what}** (في \`${m.view}\`)\n\n> ${m.note}\n\n`;
+  if(m.trail) md+='قبلها:\n'+m.trail.map(x=>'- '+x).join('\n')+'\n\n'});
 fs.writeFileSync(path.join(dir,'report.md'),md);
 console.log(`${acted} فعلًا · ${marks.length} ملحوظة`);
 const uniq={};marks.forEach(m=>{const k=m.note.slice(0,80);uniq[k]=(uniq[k]||0)+1});

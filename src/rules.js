@@ -73,7 +73,13 @@ export function authorize(ses, col, oldO, newO, del, ctx) {
   const me = ses.user.id, role = ses.role, row = newO || oldO;
   const diff = changed(oldO, newO);
   const ownerF = OWNER[col], isOwn = ownerF && row && row[ownerF] === me && (!oldO || oldO[ownerF] === me);
-  const only = (...ks) => diff.every(k => ks.includes(k));
+  /* المعرّف مفتاحُ الصفّ، لا يتغيّر ولا يُغيَّر: شرطُ الكتابة في
+     WHERE هو المعرّف نفسه. وكان يُحسب «تغييرًا» حين يرسله العميل في
+     جسم الصفّ والخادم لا يخزّنه فيه — وهذا حال «settings» وحدها من
+     بين كل المجموعات. فكان الفرق ['id','showDemo'] لا ['showDemo']،
+     فتسقط only وتُرفض كلُّ كتابةٍ لغير مسؤول النظام برسالةٍ تقول إن
+     الإعدادات له وحده — وهي رسالةٌ تَصدُق في غير موضعها. */
+  const only = (...ks) => diff.every(k => k === 'id' || ks.includes(k));
   // سجل التدقيق والإشعارات: إضافة فقط
   if (col === 'audit') { if (oldO) return del ? 'skip' : 'لا يُعدَّل سجل التدقيق'; return newO.by === me ? true : 'لا يُكتب التدقيق باسم مستخدم آخر' }
   if (col === 'mails') {
