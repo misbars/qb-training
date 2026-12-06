@@ -898,6 +898,117 @@ html:has(.login),body:has(.login){background:var(--sand-2)}
 .emp-sub{display:flex;gap:6px;flex-wrap:wrap;margin:-6px 0 18px}
 .emp-sub button{min-height:40px;padding:0 16px;border-radius:99px;border:1.5px solid var(--line);background:#fff;color:var(--ink-2);font-weight:500;font-size:14px}
 .emp-sub button.on{background:transparent;border-color:transparent;color:#fff;font-weight:600}.emp-sub{position:relative}.emp-sub button{position:relative;z-index:1}.emp-sub>.ui-pill{border-radius:99px;background:var(--navy)}
+.eh-hero{position:relative;overflow:hidden;border-radius:28px;margin-bottom:18px;padding:28px 30px 26px;
+ background:linear-gradient(170deg,#0C3A5E,#072C49);color:#fff;box-shadow:0 14px 38px rgba(7,44,73,.22)}
+.eh-pat{opacity:.07;background-size:72px;-webkit-mask-image:linear-gradient(90deg,#000,transparent 72%);mask-image:linear-gradient(90deg,#000,transparent 72%)}
+.eh-glow{position:absolute;inset-inline-start:-80px;top:-120px;width:420px;height:420px;border-radius:50%;pointer-events:none;
+ background:radial-gradient(circle,rgba(222,164,112,.26),rgba(222,164,112,0) 68%)}
+.eh-orn{position:absolute;inset-inline-end:-54px;bottom:-66px;width:290px;pointer-events:none;opacity:.14;
+ filter:brightness(0) invert(1)}
+.eh-in{position:relative;display:flex;align-items:center;justify-content:space-between;gap:28px;flex-wrap:wrap;max-width:940px;margin-inline:auto}
+.eh-txt{flex:1 1 300px;min-width:240px;max-width:620px}
+.eh-day{display:block;font-size:12.5px;color:var(--sky);opacity:.85;margin-bottom:8px}
+.eh-hero h1{font-family:var(--display);font-size:38px;line-height:1.25;color:#fff;margin:0}
+.eh-hero p{font-size:15.5px;line-height:1.95;color:#C9DEEA;margin-top:6px;max-width:46ch}
+.eh-stats{display:flex;flex-wrap:wrap;margin-top:16px}
+.eh-stats span{display:flex;align-items:baseline;gap:6px;font-size:13px;color:#A8C6D8;padding:0 16px;
+ border-inline-start:1px solid rgba(157,218,229,.22)}
+.eh-stats span:first-child{padding-inline-start:0;border:0}
+.eh-stats b{font-size:19px;font-weight:700;color:var(--gold)}
+.eh-num{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:9px;text-align:center}
+.eh-ring{position:relative;width:148px;height:148px;display:grid;place-items:center}
+.eh-num svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.eh-trk{fill:none;stroke:rgba(157,218,229,.16);stroke-width:6}
+.eh-arc{fill:none;stroke:var(--gold);stroke-width:6;stroke-linecap:round;
+ transition:stroke-dashoffset 1.1s cubic-bezier(.22,1,.36,1)}
+.eh-num b{font-size:46px;font-weight:700;color:var(--gold);line-height:1;font-family:var(--display)}
+.eh-num>span{font-size:12.5px;color:#A8C6D8;white-space:nowrap}
+.eh-ring b{position:relative}
+.eh-steps{position:relative;list-style:none;display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:16px;padding:0}
+.eh-steps li{display:flex;align-items:flex-start;gap:9px;max-width:200px}
+.eh-steps b{flex:0 0 auto;width:23px;height:23px;display:grid;place-items:center;border-radius:50%;
+ background:rgba(222,164,112,.18);color:var(--gold);font-size:12.5px;font-weight:700}
+.eh-steps span{font-size:11.5px;line-height:1.7;color:#8FAFC4}
+.eh-steps em{display:block;font-style:normal;font-size:13.5px;font-weight:700;color:#fff}
+.eh-seal{flex:0 0 auto;width:150px;height:150px;display:grid;place-items:center;position:relative}
+.eh-seal:before{content:"";position:absolute;inset:-14px;border-radius:50%;
+ background:radial-gradient(circle,rgba(222,164,112,.22),rgba(222,164,112,0) 68%)}
+.eh-seal img{position:relative;width:128px;filter:brightness(0) saturate(100%) invert(74%) sepia(22%) saturate(788%) hue-rotate(336deg) brightness(94%) contrast(89%);
+ opacity:.92}
+
+.eh-start{margin-bottom:14px}
+.eh-start-i{display:flex;align-items:center;gap:12px;width:100%;text-align:start;padding:11px 12px;
+ border-radius:14px;border:1px solid var(--line);background:#fff;margin-bottom:8px;cursor:pointer;
+ transition:border-color .18s,background .18s}
+.eh-start-i:last-child{margin-bottom:0}
+.eh-start-i:hover{border-color:var(--gold);background:var(--paper-3,#F7F3ED)}
+.eh-start-ic{flex:0 0 auto;display:grid;place-items:center;width:38px;height:38px;border-radius:11px;
+ background:#EAF6F9;color:var(--teal)}
+.eh-start-ic svg{width:17px;height:17px}
+.eh-start-t{flex:1;min-width:0}
+.eh-start-t b{display:block;font-size:14.5px;font-weight:700;color:var(--navy);line-height:1.5}
+.eh-start-t em{display:block;font-style:normal;font-size:12px;color:var(--ink-2);margin-top:1px}
+@media(max-width:760px){
+ .eh-seal{width:118px;height:118px;order:-1;margin-inline:auto}
+ .eh-seal img{width:100px}
+ .eh-steps{gap:10px 16px}
+ .eh-steps li{max-width:none;flex:1 1 100%}
+}
+.eh-cta{position:relative;display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:18px}
+.eh-go1{background:var(--gold);color:#2A1A0C;font-weight:700}
+.eh-go1:hover{background:#E9B687}
+.eh-go1 svg{stroke:#2A1A0C}
+.eh-add{color:var(--sky);font-size:13.5px}
+.eh-add:hover{color:#fff}
+.eh-sec{margin:0 2px 10px!important}
+
+.eh-say{display:flex;align-items:center;gap:16px;margin:0 6px 20px}
+.eh-say span{flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--line),transparent)}
+.eh-say p{flex:0 1 auto;position:relative;text-align:center;font-size:15px;line-height:1.9;color:var(--navy);
+ font-weight:600;padding:0 6px}
+.eh-say p:before,.eh-say p:after{content:"";position:absolute;top:50%;width:6px;height:6px;margin-top:-3px;
+ background:var(--gold);transform:rotate(45deg);opacity:.75}
+.eh-say p:before{inset-inline-start:-14px}
+.eh-say p:after{inset-inline-end:-14px}
+@media(max-width:760px){.eh-say{gap:10px;margin-bottom:16px}.eh-say p{font-size:13.5px}
+ .eh-say p:before{inset-inline-start:-11px}.eh-say p:after{inset-inline-end:-11px}}
+.eh-next{display:flex;align-items:center;gap:16px;width:100%;text-align:start;margin-bottom:20px;
+ background:#fff;border:1px solid var(--line);border-radius:22px;padding:14px;cursor:pointer;
+ box-shadow:0 6px 20px rgba(7,44,73,.06);transition:box-shadow .2s,transform .2s}
+.eh-next:hover{box-shadow:0 12px 30px rgba(7,44,73,.12);transform:translateY(-2px)}
+.eh-thumb{flex:0 0 auto;position:relative;width:148px;height:92px;border-radius:14px;overflow:hidden;
+ background:linear-gradient(150deg,#0C3A5E,#072C49);display:grid;place-items:center}
+.eh-thumb img{position:absolute;width:132px;opacity:.3;filter:brightness(0) invert(1);
+ inset-inline-end:-26px;bottom:-26px}
+.eh-thumb i{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;
+ background:rgba(7,44,73,.72);backdrop-filter:blur(2px)}
+.eh-thumb i svg{width:16px;height:16px;stroke:#fff;fill:#fff;margin-inline-start:2px}
+.eh-nt{flex:1;min-width:0}
+.eh-nt em{display:block;font-style:normal;font-size:11.5px;font-weight:700;color:var(--gold-d)}
+.eh-nt b{display:block;font-size:16px;font-weight:700;color:var(--navy);margin-top:2px;
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eh-nm{display:block;font-size:12.5px;color:var(--ink-2);margin-top:2px}
+.eh-next .pbar{display:block;margin-top:8px}
+.eh-go{flex:0 0 auto;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;
+ background:var(--teal)}
+.eh-go svg{width:16px;height:16px;stroke:#fff;fill:#fff;margin-inline-start:2px}
+
+@media(max-width:760px){
+ .eh-hero{border-radius:22px;padding:22px 20px 20px;margin-bottom:14px}
+ .eh-in{gap:18px}
+ .eh-hero h1{font-size:29px}
+ .eh-hero p{font-size:14.5px}
+ .eh-num{order:-1;margin-inline:auto}
+ .eh-ring{width:116px;height:116px}
+ .eh-num b{font-size:36px}
+ .eh-stats span{padding:0 12px;font-size:12.5px}
+ .eh-cta{gap:10px}
+ .eh-go1{width:100%;justify-content:center}
+ .eh-orn{width:200px;inset-inline-end:-46px;bottom:-54px;opacity:.11}
+ .eh-thumb{width:108px;height:66px}
+ .eh-nt b{font-size:14.5px}
+}
+@media(prefers-reduced-motion:reduce){.eh-arc{transition:none}}
 .emp-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:18px}
 .emp-head h1{font-family:var(--display);font-size:30px;color:var(--navy);line-height:1.3}
 .emp-head p{color:var(--ink-2);font-size:16px;margin-top:2px}.emp-head p b{color:var(--navy)}
@@ -5442,14 +5553,14 @@ function empTasks(u){
     const pc=libPct(u.id,l);const att=attemptsOf(u.id,l.id,'post').length,max=(l.settings||{}).maxAttempts||3;
     const pendRetake=DB.retakes.some(r=>r.userId===u.id&&r.libId===l.id&&['pending','pending_tm'].includes(r.status));
     if(pc>=100&&att>=max){T.push({kind:'retake',title:`خلصت محاولات اختبار «${l.title}»`,sub:pendRetake?'طلب الإعادة عند إدارة التدريب، وبيوصلك إشعار بالقرار':'تقدر تطلب إعادة الدورة',btn:pendRetake?null:'اطلب إعادة',act:'openlib',id:l.id})}
-    else if(pc>=100){T.push({kind:'exam',title:`بقي اختبار «${l.title}»`,sub:`خلصت الدروس كلها — تبقّى الاختبار (${max-att} ${max-att===1?'محاولة متبقية':'محاولات متبقية'})`,btn:'ابدأ',act:'openlib',id:l.id,primary:true})}
-    else T.push({kind:'continue',title:`واصل «${l.title}»`,sub:pc>=70?`وصلت ${pc}% — باقي القليل`:`وصلت ${pc}%، والطريق واضح`,pct:pc,btn:'واصل',act:'openlib',id:l.id,primary:true});
+    else if(pc>=100){T.push({kind:'exam',title:`لم يبقَ إلا اختبار «${l.title}»`,sub:`أنهيت الدروس كلها، والشهادة خلف هذا الاختبار (${max-att} ${max-att===1?'محاولة متبقية':'محاولات متبقية'})`,btn:'اختبرني',act:'openlib',id:l.id,primary:true})}
+    else T.push({kind:'continue',title:`${pc>=70?'اقتربت من إتمام':'أنت في منتصف'} «${l.title}»`,sub:pc>=70?`قطعت ${pc}% — ما بقي إلا القليل، وأنت أقرب مما تظنّ`:`قطعت ${pc}%، وكل درسٍ تُنهيه يقرّبك من شهادتك`,pct:pc,btn:pc>=70?'أنهِها':'أكمِل',act:'openlib',id:l.id,primary:true});
   });
   // تقييم الدورات المكتملة
-  DB.completions.filter(c=>c.userId===u.id&&!surveyOf(u.id,c.kind,c.refId)).slice(0,2).forEach(c=>T.push({kind:'survey',title:`قيّم «${titleOf(c.kind,c.refId)}»`,sub:'دقيقتان، ورأيك يغيّر الدورة القادمة',btn:'قيّم',act:'rate',dkind:c.kind,id:c.refId}));
+  DB.completions.filter(c=>c.userId===u.id&&!surveyOf(u.id,c.kind,c.refId)).slice(0,2).forEach(c=>T.push({kind:'survey',title:`رأيك في «${titleOf(c.kind,c.refId)}»`,sub:'دقيقتان منك تصنعان دورةً أفضل لمن بعدك',btn:'شارك رأيك',act:'rate',dkind:c.kind,id:c.refId}));
   // تقييم المهارات
   const nGap=gapsOfEmp(u).filter(g=>g.state==='unrated'||(g.a&&g.a.self==null)).length;
-  if(nGap)T.push({kind:'skills',title:'قيّم مهاراتك',sub:`${nGap} ${nGap===1?'مهارة':nGap===2?'مهارتان':nGap<=10?'مهارات':'مهارة'} تنتظر تقييمك، وعليها نقترح لك الدورات`,btn:'قيّم',act:'go',v:'selfassess'});
+  if(nGap)T.push({kind:'skills',title:'اعرف أين أنت',sub:`${nGap} ${nGap===1?'مهارة':nGap===2?'مهارتان':nGap<=10?'مهارات':'مهارة'} لم تقِسها بعد — وحين تقيسها نقترح عليك ما يسدّ نقصك بالضبط`,btn:'قِس مهاراتك',act:'go',v:'selfassess'});
   // طلبات تنتظر غيرك (للعلم فقط)
   DB.enrolls.filter(e=>e.userId===u.id&&['pending_lm','pending_tm'].includes(e.status)).forEach(e=>{const c=courseById(e.courseId);if(!c)return;const who=e.status==='pending_lm'?(U(u.managerId)||{name:'رئيسك'}).name.split(' ')[0]:'إدارة التدريب';T.push({kind:'wait',title:`ننتظر موافقة ${who}`,sub:`على تسجيلك في «${c.title}»`,trk:enrollTrack(e)})});
   DB.extreq.filter(x=>x.userId===u.id&&['pending','submitted'].includes(x.status)&&inc(x)).forEach(x=>T.push({kind:'wait',title:'ننتظر اعتماد إدارة التدريب',sub:`لدورتك الخارجية «${x.title}»`,trk:extTrack(x)}));
@@ -5475,25 +5586,24 @@ function taskCard(t){
 VIEWS.home=function(){
   const u=ME();if(!u)return '';
   const h=hoursOf(u.id,TODAY().slice(0,4)+'-01-01'),p=Math.round(h/TARGET_H*100);
-  const T=empTasks(u),act=T.filter(t=>t.kind!=='wait'),wait=T.filter(t=>t.kind==='wait');
+  const nx=ehNextPick(u);
+  const T=empTasks(u),wait=T.filter(t=>t.kind==='wait');
+  const act=T.filter(t=>t.kind!=='wait'&&!(nx&&t.kind==='continue'&&t.id===nx.l.id));
   const rec=recommendedFor(u).slice(0,3);
   const certs=DB.completions.filter(c=>c.userId===u.id&&inc(c)).length;
   const n=act.length;
   return `<div class="emp-home">
-  <div class="emp-head"><div><h1>هلا ${esc(u.name.split(' ')[0])}</h1><p>${n?`عندك <b>${n===1?'شي واحد':n===2?'شيئين':n+' أشياء'}</b> ${n===1?'يحتاجك':'تحتاجك'} — ابدأ بالأول وبتمشي البقية`:'ما عندك شي مطلوب — ووقتك هذا أحسن فرصة تتقدّم خطوة في مسارك'}</p></div>
-   <button class="btn gold" data-act="emp-add">${ico('plus')}أضف إنجاز</button></div>
+  ${ehHero(u,h,p,certs,n)}
+  ${ehNextCard(nx)}
   <div class="emp-cols">
    <section class="emp-tasks" aria-label="المطلوب منك">
-    ${act.length?act.map(taskCard).join(''):`<div class="card empty" style="padding:32px">${ico('check')}<div><b style="color:var(--navy)">كل شي تمام</b><div class="small muted" style="margin-top:4px">ما عليك شي مطلوب اليوم. وأحسن وقتٍ تتقدّم فيه هو الوقت الذي ما أحد يطلبك فيه.</div></div><button class="btn" style="margin-top:12px" data-act="go" data-v="opportunities">تصفح الدورات</button></div>`}
+    ${ehFresh(u,h,certs)?ehStart(u):''}
+    ${act.length?`<h2 class="emp-h2 eh-sec">المطلوب منك</h2>${act.map(taskCard).join('')}`:`<div class="card empty" style="padding:32px">${ico('check')}<div><b style="color:var(--navy)">كل شي تمام</b><div class="small muted" style="margin-top:4px">ما عليك شي مطلوب اليوم. وأحسن وقتٍ تتقدّم فيه هو الوقت الذي ما أحد يطلبك فيه.</div></div><button class="btn" style="margin-top:12px" data-act="go" data-v="opportunities">تصفح الدورات</button></div>`}
     ${wait.length?`<h2 class="emp-h2">ننتظر غيرك</h2>${wait.map(taskCard).join('')}`:''}
    </section>
    <aside class="emp-side">
-    <section class="card emp-prog" aria-label="تقدّمك هذا العام">
-     <div class="ring" style="--p:${Math.min(100,p)}"><div><div><b class="num">${p}%</b></div></div></div>
-     <div><b class="emp-prog-t">${h>=TARGET_H?'حققت مستهدفك السنوي':`باقي ${num(Math.max(0,TARGET_H-h))} ساعة على مستهدفك`}</b><span><bdi class="num">${num(h)}</bdi> من ${TARGET_H} ساعة هذا العام · ${certs} ${certs===1?'شهادة':certs===2?'شهادتان':certs<=10?'شهادات':'شهادة'}</span><button class="linkbtn" data-act="go" data-v="record">عرض سجلي</button></div>
-    </section>
     ${empHonors()}
-    ${rec.length?`<section class="card pad emp-rec"><h2 class="emp-h2" style="margin:0 0 8px">مقترح لك</h2>${rec.map(({c})=>`<button class="emp-rec-i" data-act="go" data-v="opportunities"><b>${esc(c.title)}</b><span>${dow(c.date)} ${fmt(c.date)} · ${esc(c.fmt||'')} · <bdi class="num">${num(c.hours)}</bdi> ${c.hours>2&&c.hours<11?'ساعات':'ساعة'}</span></button>`).join('')}<button class="linkbtn" data-act="go" data-v="opportunities">كل الدورات</button></section>`:''}
+    ${rec.length&&!ehFresh(u,h,certs)?`<section class="card pad emp-rec"><h2 class="emp-h2" style="margin:0 0 8px">مقترح لك</h2>${rec.map(({c})=>`<button class="emp-rec-i" data-act="go" data-v="opportunities"><b>${esc(c.title)}</b><span>${dow(c.date)} ${fmt(c.date)} · ${esc(c.fmt||'')} · <bdi class="num">${num(c.hours)}</bdi> ${c.hours>2&&c.hours<11?'ساعات':'ساعة'}</span></button>`).join('')}<button class="linkbtn" data-act="go" data-v="opportunities">كل الدورات</button></section>`:''}
    </aside>
   </div></div>`;
 };
@@ -5509,10 +5619,8 @@ STATUS_AR.pending_lm='ننتظر موافقة رئيسك';STATUS_AR.pending_tm='
 
 ACT['emp-visit']=function(t){S.tab.devp='visits';go('devp');setTimeout(()=>visitModal(t.dataset.id),50)};
 
-/* نافذة الأفكار والرؤى: تعليقٌ نوعه «فكرة» على هدفٍ عام، لا شاشة جديدة
-   ولا جدول جديد. تصل إدارة التدريب وتُجاب كما تُجاب الاستفسارات */
-VIEWS.ideas = () => `${pg('منجم الأفكار', 'دوّن أفكارك وملاحظاتك ومقترحاتك المهنية والعلمية التي استفدتها في مسيرتك، حتى يتسنّى للزملاء توثيق هذه المعرفة. وإن أردت فامهرها باسمك، أو اكتبها باسم مستعار.')}
- ${commentWidget('general', 'box')}`;
+/* الأفكار: تعليقٌ نوعه «فكرة» على هدفٍ عام، لا جدول جديد. تصل إدارة
+   التدريب وتُجاب كما تُجاب الاستفسارات. والشاشة في scripts/mine.js */
 
 /* «أتمّوا مؤخرًا»: طلبت الجمعية أن تظهر أسماء المنجزين. ومصدرها نقطة
    الأرقام العامة نفسها، لأن الموظف لا يقرأ سجلّات غيره — فمصدرٌ واحد
@@ -5526,6 +5634,158 @@ function empHonors(){
    <h2 class="emp-h2" style="margin:0 0 8px">أتمّوا مؤخرًا</h2>
    ${H.slice(0,5).map(h=>`<div class="emp-hon-i"><span class="emp-hon-d" aria-hidden="true"></span><div><b>${esc(h.name)}</b><span>${esc(h.what)}</span></div></div>`).join('')}
   </section>`;
+}
+
+/* ================= صدر الرئيسية ================= */
+// «أبغى أول شي يشوفه يكون جميل». وكان أول ما يراه أربعة صناديق بيضاء
+// متطابقة تقول «قيّم… قيّم…» — قائمةَ مطالبات لا بابَ منصة. والهوية
+// تقول: عنصرٌ بطلٌ واحد، رقمٌ ضخم بمعنى، والباقي يخدمه.
+
+const ehFresh = (u, h, certs) => h <= 0 && certs === 0;
+const EH_STEPS = [['اختر دورة', 'من المكتبة أو ممّا يُقترح لك'],
+  ['أكملها', 'وتُحتسب دقائقك وأنت تشاهد'],
+  ['خذ شهادتك', 'برقمٍ يُتحقّق منه']];
+const EH_MON = ['محرّم','صفر','ربيع الأول','ربيع الآخر','جمادى الأولى','جمادى الآخرة',
+  'رجب','شعبان','رمضان','شوّال','ذو القعدة','ذو الحجة'];
+function ehDate() {
+  const d = new Date();
+  let hij = '';
+  try {
+    const f = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn',
+      { day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(d);
+    const g = k => (f.find(x => x.type === k) || {}).value;
+    hij = `${num(+g('day'))} ${EH_MON[+g('month') - 1] || ''} ${g('year')}هـ`;
+  } catch (e) { }
+  // تقويمٌ واحد لا اثنان. والهجريّ أليق بصدر منصةٍ لجمعية تحفيظ، وهذا
+  // سطر تحيّةٍ لا موعدَ عمل — ومواعيد الدورات تبقى ميلادية كما هي.
+  const mi = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  return `${dow(nowISO().slice(0, 10))} · ${hij || `${num(d.getDate())} ${mi[d.getMonth()]} ${d.getFullYear()}`}`;
+}
+
+/* سطرٌ يقول له أين هو، لا ماذا عليه */
+function ehLine(u, h, n) {
+  if (h <= 0) return 'أهلًا بك. هنا دوراتك وساعاتك وشهاداتك في مكانٍ واحد — ويبدأ كلُّ ذلك بخطوة.';
+  if (h >= TARGET_H) return 'تجاوزت مستهدف العام. وما بعد المستهدف يُحسب لك لا عليك.';
+  if (n) return `مشيت ${num(h)} ${h === 1 ? 'ساعة' : h === 2 ? 'ساعتين' : 'ساعات'} هذا العام. و${n === 1 ? 'شيءٌ واحد ينتظرك' : 'أشياءُ قليلة تنتظرك'} تحت.`;
+  return 'ما عليك شيءٌ مطلوب اليوم — وأحسن وقتٍ تتقدّم فيه هو الذي لا أحد يطلبك فيه.';
+}
+
+const EH_SAY = [
+  'ساعةٌ تتعلّمها اليوم، ينتفع بها طلابك عشر سنين.',
+  'أفضل المعلّمين من بقي متعلّمًا.',
+  'التقدّم خطوةٌ صغيرة تتكرّر، لا قفزةٌ تُنتظَر.',
+  'ليس المهمّ كم ساعةً حضرت، بل ما الذي تغيّر في حلقتك بعدها.',
+  'خمس عشرة دقيقة اليوم خيرٌ من ساعتين بعد شهر.',
+  'كلّ خبرةٍ لا تُكتب تضيع بصاحبها.',
+  'ما تتقنه أنت يصير عادةً عند من تعلّمه.',
+  'من علّم غيره ما تعلّم ثبت عنده.',
+  'ابدأ بالذي تستطيعه الآن، فالباقي يسهل بعده.',
+  'الإتقان صنعةٌ تُتعلَّم، كما يُتعلَّم كلّ شيء.',
+  'أثرك في طالبٍ واحد يمتدّ إلى من لا تعرفهم.',
+  'الدرس الذي تؤجّله اليوم تحتاجه غدًا.',
+  'من سأل تعلّم، ومن استحيا بقي حيث هو.',
+  'ما أُتقن عملٌ إلا بمراجعته.'
+];
+function ehSay() {
+  const d = new Date(), day = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5);
+  return `<div class="eh-say"><span aria-hidden="true"></span>
+   <p>${EH_SAY[day % EH_SAY.length]}</p><span aria-hidden="true"></span></div>`;
+}
+
+// الحساب الجديد لا يُستقبَل بلوحة أصفار: صفرٌ في الحلقة وثلاثةٌ تحته
+// لا تقول «أين أنت» بل «كم تأخّرت»، وهي أوّل ما يراه من لم يبدأ بعد.
+// فتحلّ محلّها زخرفةُ الهوية وثلاثُ خطواتٍ تقول له كيف يبدأ.
+function ehHero(u, h, p, certs, n) {
+  const fresh = ehFresh(u, h, certs);
+  const ideas = (typeof mineIdeas === 'function' ? mineIdeas().filter(c => c.by === u.id).length : 0);
+  const pc = Math.min(100, Math.max(0, p)), R = 52, C = 2 * Math.PI * R;
+  const stats = [
+    [certs, certs === 1 ? 'شهادة' : certs === 2 ? 'شهادتان' : certs <= 10 ? 'شهادات' : 'شهادة'],
+    [ideas, ideas === 1 ? 'فكرة في المنجم' : ideas === 2 ? 'فكرتان في المنجم' : 'أفكار في المنجم'],
+    [pc + '٪', 'من مستهدفك']
+  ];
+  return `<header class="eh-hero">
+   <span class="pattern eh-pat" aria-hidden="true"></span><span class="eh-glow" aria-hidden="true"></span>
+   <img class="eh-orn" src="/brand-mesh-l.svg" alt="" aria-hidden="true">
+   <div class="eh-in">
+    <div class="eh-txt">
+     <span class="eh-day">${esc(ehDate())}</span>
+     <h1>هلا ${esc(u.name.split(' ')[0])}</h1>
+     <p>${ehLine(u, h, n)}</p>
+     ${fresh ? `<ol class="eh-steps">${EH_STEPS.map(([t, d], i) =>
+      `<li><b>${num(i + 1)}</b><span><em>${t}</em>${d}</span></li>`).join('')}</ol>`
+      : `<div class="eh-stats">${stats.map(([v, l]) =>
+      `<span><b class="num">${typeof v === 'number' ? num(v) : v}</b>${esc(l)}</span>`).join('')}</div>`}
+     <div class="eh-cta">
+      <button class="btn eh-go1" data-act="go" data-v="library">${ico('book')}${h > 0 ? 'ادخل دورة جديدة' : 'ابدأ أول دورة'}</button>
+      <button class="linkbtn eh-add" data-act="emp-add">أو سجّل إنجازًا خارجيًّا</button>
+     </div>
+    </div>
+    ${fresh ? `<div class="eh-seal" aria-hidden="true"><img src="/brand-motif.svg" alt=""></div>`
+     : `<div class="eh-num" role="img" aria-label="${num(h)} ساعة تدريب هذا العام">
+     <div class="eh-ring">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+       <circle cx="60" cy="60" r="${R}" class="eh-trk"/>
+       <circle cx="60" cy="60" r="${R}" class="eh-arc" style="stroke-dasharray:${C};stroke-dashoffset:${C * (1 - pc / 100)}"/>
+      </svg><b class="num">${num(h)}</b></div>
+     <span>${h === 1 ? 'ساعة' : h === 2 ? 'ساعتان' : 'ساعة'} هذا العام</span>
+    </div>`}
+   </div>
+  </header>
+  ${ehSay()}`;
+}
+
+/* ---------- واصل من حيث وقفت ---------- */
+// الشيء غير المكتمل أقوى جاذبٍ نفسيّ، والمنصة تعرف أين وقف بالثانية.
+// والصورة من يوتيوب نفسه: لا رفعَ ولا تخزينَ ولا كلفة، وهي صورة محتواكم
+// لا صورةٌ مزاجية من الإنترنت.
+function ehNextPick(u) {
+  const libs = DB.libs.filter(l => l.status === 'published' && inc(l)
+    && !libPassed(u.id, l.id) && allLessons(l).some(x => getProg(u.id, x.id)));
+  if (!libs.length) return null;
+  let best = null;
+  libs.forEach(l => allLessons(l).forEach(les => {
+    const pr = getProg(u.id, les.id); if (!pr) return;
+    if (lessonDone(u.id, l, les)) return;
+    const t = String(pr.at || pr.updatedAt || '');
+    if (!best || t > best.t) best = { l, les, pr, t };
+  }));
+  if (!best) { // كل ما بدأه تمّ، فالتالي درسٌ لم يُفتح بعد
+    // eslint-disable-next-line
+    for (const l of libs) { const x = allLessons(l).find(z => !getProg(u.id, z.id)); if (x) { best = { l, les: x, pr: null, t: '' }; break } }
+  }
+  return best;
+}
+
+function ehNextCard(best) {
+  if (!best) return '';
+  const { l, les, pr } = best;
+  const pct = Math.round(lessonPct(pr, les.dur));
+  const left = Math.max(1, Math.ceil((les.dur - (pr ? coveredSec(pr) : 0)) / 60));
+  return `<button class="eh-next" data-act="openlib" data-id="${l.id}">
+   <span class="eh-thumb"><img src="/brand-motif.svg" alt="" aria-hidden="true">
+    <i aria-hidden="true">${ico('play')}</i></span>
+   <span class="eh-nt">
+    <em>${pr ? 'واصل من حيث وقفت' : 'الدرس التالي لك'}</em>
+    <b>${esc(les.title || 'الدرس')}</b>
+    <span class="eh-nm">${esc(l.title)} · باقٍ <bdi class="num">${num(left)}</bdi> ${left === 1 ? 'دقيقة' : left === 2 ? 'دقيقتان' : left <= 10 ? 'دقائق' : 'دقيقة'}</span>
+    <span class="pbar"><i style="width:${pct}%"></i></span>
+   </span>
+   <span class="eh-go" aria-hidden="true">${ico('play')}</span></button>`;
+}
+
+
+/* «ابدأ من هنا»: الحساب الجديد يرى دوراتٍ يفتحها، لا عمودًا فارغًا */
+function ehStart(u) {
+  const r = (typeof recommendedFor === 'function' ? recommendedFor(u) : []).slice(0, 3);
+  if (!r.length) return '';
+  return `<section class="card pad eh-start">
+   <h2 class="emp-h2" style="margin:0 0 3px">ابدأ بواحدةٍ من هذي</h2>
+   <p class="small muted" style="margin-bottom:12px">مقترحةٌ على مسمّاك الوظيفي وما ينقصك.</p>
+   ${r.map(({ c }) => `<button class="eh-start-i" data-act="go" data-v="opportunities">
+    <span class="eh-start-ic">${ico('book')}</span>
+    <span class="eh-start-t"><b>${esc(c.title)}</b><em>${dow(c.date)} ${fmt(c.date)} · ${esc(c.fmt || '')} · <bdi class="num">${num(c.hours)}</bdi> ${c.hours > 2 && c.hours < 11 ? 'ساعات' : 'ساعة'}</em></span>
+   </button>`).join('')}</section>`;
 }
 
 /* مولَّد — لا يُحرَّر. المصدر tracks/*.json، ويُعاد بـ scripts/extract-tracks.py.
@@ -5873,8 +6133,10 @@ function vTrackAdm() {
   <tbody>${sums.map(({ u, s }) => `<tr><td><b>${esc(u.name)}</b><div class="small muted">${esc(u.title || '')}</div></td>${s.st.map(dot).join('')}<td class="num">${s.cards}</td><td class="num">${num(s.hours)}</td><td>${s.cards ? `<button class="btn ghost sm" data-act="tr-who" data-u="${u.id}">البطاقات</button>` : ''}</td></tr>`).join('') || `<tr><td colspan="14" class="muted">لا يوجد قادة. القادة هم من لهم صفة «رئيس مباشر»، وتقدر تضيف غيرهم من تحت.</td></tr>`}</tbody></table></div>
   <div class="small muted" style="margin:6px 2px 16px"><span class="tr-dot d"></span> مكتمل (دورة معتمدة + حلقة + بطاقة) · <span class="tr-dot p"></span> بدأ · <span class="tr-dot"></span> لم يبدأ</div>
   <div class="card pad"><h3>المشاركون في «${esc(TRACK.title)}»</h3><div class="h-sub">${(TRACK.roles || []).length ? `كل من له صفة «${(TRACK.roles || []).map(r => ROLES[r] || r).join('» أو «')}» داخل المسار تلقائيًا. وأضف هنا من يخصّه المسار بدون هذه الصفة.` : 'المسار بالإضافة اليدوية: أضف هنا من يخصّه.'}</div>
-   <div class="row wrap" style="gap:8px;margin:10px 0"><select class="inp" id="tr_add" style="max-width:320px">${options(others.map(u => [u.id, u.name]), '', 'اختر موظفًا…')}</select><button class="btn sec" data-act="tr-add">أضف للمسار</button></div>
-   ${(conf.extra || []).length ? `<div class="row wrap" style="gap:6px">${conf.extra.map(id => `<span class="tag">${esc((U(id) || {}).name || id)} <button class="linkbtn" data-act="tr-rm" data-u="${id}" aria-label="إزالة">✕</button></span>`).join('')}</div>` : ''}</div>`;
+   <div class="note" style="margin:10px 0">${ico('alert')} تُضاف إلى المسار المختار أعلاه: <b>${esc(TRACK.title)}</b>. تأكّد أنه مساره قبل الإضافة.</div>
+   <div class="row wrap" style="gap:8px;margin:10px 0"><select class="inp" id="tr_add" style="max-width:420px">${options(others.map(u => { const m = myTracks(u.id); return [u.id, `${u.name} — ${m.length ? 'في: ' + m.map(t => t.title).join('، ') : 'بلا مسار'}`] }), '', 'اختر موظفًا…')}</select><button class="btn sec" data-act="tr-add">أضف للمسار</button></div>
+   ${(conf.extra || []).length ? `<div class="row wrap" style="gap:6px">${conf.extra.map(id => `<span class="tag">${esc((U(id) || {}).name || id)} <button class="linkbtn" data-act="tr-rm" data-u="${id}" aria-label="إزالة">✕</button></span>`).join('')}</div>` : ''}</div>
+  ${trNoTrackCard(others)}`;
 }
 VIEWS.trackadm = vTrackAdm;
 
@@ -5966,11 +6228,26 @@ Object.assign(ACT, {
     const list = Object.entries(p.axes || {}).filter(([, a]) => a.card && a.card.at).map(([n, a]) => ({ u, n: +n, a, card: a.card, ack: (p.acks || {})[n] }));
     mask(`${mHead('بطاقات التطبيق', esc(u.name))}<div class="m-b">${Object.values(p.start || {}).some(Boolean) ? `<div class="card pad" style="margin-bottom:10px"><b>وقفة البداية</b><dl class="tr-dl">${TRACK.start.f.map((l, i) => `<dt>${l}</dt><dd>${esc((p.start || {})[i] || '—')}</dd>`).join('')}</dl></div>` : ''}${list.map(x => trCardView(x, false)).join('')}</div><div class="m-f"><button class="btn sec" data-act="close">إغلاق</button></div>`, 'wide');
   },
+  /* الشاشة تفتح على «مسار القيادات» سلفًا، فكان يُضاف الموظف إلى مسارٍ
+     ليس مساره ثم يرى محاور قيادةٍ لا تخصّه ويظنّ مساره «اختفى». تأكيدٌ
+     يسمّي الاثنين، وتنبيهٌ إن كان له مسارٌ غيره. والتدقيق كان يسجّل
+     المضاف ولا يسجّل إلى أين، فلا يُعرف بعدها ما جرى. */
   'tr-add'() {
     const id = fieldVal('tr_add'); if (!id) return;
+    const u = U(id) || {}, has = myTracks(id);
+    if (has.some(t => t.id === TRACK.id)) return toast('موجودٌ أصلًا', `${u.name} في «${TRACK.title}»`);
+    S._trAdd = id;
+    confirmBox('إضافة إلى مسار',
+      `إضافة <b>${esc(u.name)}</b> إلى <b>«${esc(TRACK.title)}»</b>.` +
+      (has.length ? `<br><span style="color:var(--gold-d,#8A5C12)">تنبيه: هو الآن في «${esc(has.map(t => t.title).join('، '))}». الإضافة لا تنقله، بل تجعله في مسارين.</span>` : ''),
+      'tr-add-ok');
+  },
+  'tr-add-ok'() {
+    const id = S._trAdd; S._trAdd = null; if (!id) return; closeLayer();
     let c = DB.tracks.find(t => t.id === TRACK.id); if (!c) { c = { id: TRACK.id, extra: [], off: [] }; DB.tracks.push(c) }
     c.extra = [...new Set([...(c.extra || []), id])]; c.off = (c.off || []).filter(x => x !== id);
-    commit('tracks'); audit('track.add', 'tracks', id, (U(id) || {}).name || ''); toast('أُضيف للمسار'); draw();
+    commit('tracks'); audit('track.add', 'tracks', TRACK.id, `${(U(id) || {}).name || id} ← ${TRACK.title}`);
+    toast('أُضيف للمسار', `${(U(id) || {}).name || ''} — ${TRACK.title}`); draw();
   },
   'tr-exp'() {
     const t = TRACK, out = { id: t.id, title: t.title, cat: t.cat, audience: t.audience, intro: t.intro, roles: t.roles || [], start: t.start, axes: t.axes };
@@ -5988,7 +6265,7 @@ Object.assign(ACT, {
     commit('tracks'); S.track = r.rec.id; closeLayer();
     toast(r.isNew ? `أُنشئ «${r.rec.title}»` : `حُدّث «${r.rec.title}»`, `${r.rec.axes.length} محورًا`); draw();
   },
-  'tr-rm'(t) { const c = DB.tracks.find(x => x.id === TRACK.id); if (!c) return; c.extra = (c.extra || []).filter(x => x !== t.dataset.u); commit('tracks'); draw() },
+  'tr-rm'(t) { const c = DB.tracks.find(x => x.id === TRACK.id); if (!c) return; c.extra = (c.extra || []).filter(x => x !== t.dataset.u); commit('tracks'); audit('track.rm', 'tracks', TRACK.id, `${(U(t.dataset.u) || {}).name || t.dataset.u} ← ${TRACK.title}`); draw() },
 });
 /* ---------- الربط مع القوائم والرئيسية ---------- */
 NAV.linemgr.splice(1, 0, ['track', 'بطاقات فريقي', 'flag']);
@@ -6067,6 +6344,57 @@ empTasks = function (u) {
 .tr-dot{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--sand);vertical-align:middle}.tr-dot.p{background:#F2C77B}.tr-dot.d{background:var(--teal)}
 @media(max-width:700px){.tr-pod{grid-template-columns:1fr}.tr-dl{grid-template-columns:1fr}.tr-axhead h1{font-size:22px}}
 `; document.head.appendChild(st) })();
+
+/* ================= من بلا مسار ================= */
+// سؤال «مين ما عنده مسار؟» كان يُجاب بالمرور على سبع شاشات. ويُجاب هنا.
+// والمسارات كلها بالإضافة اليدوية، فالغفلة عن موظفٍ واردة.
+const trNoTrack = () => DB.users.filter(u => inc(u) && u.active !== false
+  && (u.roles || []).includes('employee') && !myTracks(u.id).length);
+
+function trNoTrackCard() {
+  const L = trNoTrack(); if (!L.length) return '';
+  return `<div class="card pad" style="margin-top:16px">
+   <h3>بلا مسار تدريبي <span class="badge num">${num(L.length)}</span></h3>
+   <div class="h-sub">المسارات بالإسناد اليدوي، فمن لم يُسنَد لا يرى «مساري التدريبي» أصلًا. اختر المسار من فوق ثم أضفهم.</div>
+   <div class="row wrap" style="gap:6px;margin-top:10px">${L.map(u => `<span class="tag">${esc(u.name)}${u.title ? ` <span class="small muted">${esc(u.title)}</span>` : ''}</span>`).join('')}</div></div>`;
+}
+
+/* ---------- الموظف بلا مسار: يطلبه بزرّ ---------- */
+// «إذا دخل وما لقى عنده مسار، يضغط زرًّا يصل إشعارٌ لإدارة التدريب».
+// والطلب لا يُكرّر في اليوم: الإلحاح على إدارة التدريب لا يُنشئ مسارًا.
+const TRQ_KEY = 'dal.trreq.';
+function trAskedToday() { try { return localStorage.getItem(TRQ_KEY + S.me) === TODAY() } catch (e) { return false } }
+Object.assign(ACT, {
+  'tr-ask'() {
+    if (trAskedToday()) return toast('وصل طلبك', 'أرسلتَه اليوم. إدارة التدريب تراه.');
+    const u = ME(); if (!u) return;
+    const T = tmUsers();
+    if (!T.length) return toast('تعذّر الإرسال', 'لا يوجد من يستقبل الطلب في إدارة التدريب.');
+    T.forEach(m => notify(m.id, `طلب مسار تدريبي: ${u.name}`, 'موظف بلا مسار تدريبي',
+      `<p><b>${esc(u.name)}</b>${u.title ? ` — ${esc(u.title)}` : ''} يفيد أنه لا يرى مسارًا تدريبيًا في حسابه.</p><p>الإسناد من «المسارات التدريبية»: اختر المسار ثم أضِفه.</p>`,
+      'افتح المسارات', 'trackadm'));
+    try { localStorage.setItem(TRQ_KEY + S.me, TODAY()) } catch (e) { }
+    audit('track.request', 'tracks', '', u.name);
+    toast('وصل طلبك', 'إدارة التدريب تسند لك مسارك.'); draw();
+  }
+});
+
+/* البطاقة في الرئيسية: الشاشة الفاضية تُعلّم، ثم تُعطي فعلًا واحدًا */
+const _homeTrack = VIEWS.home;
+VIEWS.home = function () {
+  const u = ME(), html = _homeTrack.apply(this, arguments);
+  if (!u || !(u.roles || []).includes('employee') || myTracks(u.id).length) return html;
+  const asked = trAskedToday();
+  const card = `<section class="card pad tr-none" aria-label="مسارك التدريبي">
+   <h2 class="emp-h2" style="margin:0 0 6px">${ico('flag')} ما عندك مسار تدريبي بعد</h2>
+   <p class="small muted" style="line-height:1.9;margin-bottom:10px">المسار سلسلةُ محاور على مسمّاك الوظيفي، كل محور فيه دورة وحلقة وبطاقة تطبيق. تُسنده إدارة التدريب، وإلى أن يصلك تقدر تتعلّم من المكتبة.</p>
+   <div class="row wrap" style="gap:8px">
+    <button class="btn" data-act="go" data-v="library">${ico('book')} افتح المكتبة</button>
+    <button class="btn sec" data-act="tr-ask"${asked ? ' disabled' : ''}>${asked ? 'أُرسل الطلب اليوم' : 'أبلغ إدارة التدريب'}</button>
+   </div></section>`;
+  // تُوضع في عمود الجانب مع بقية البطاقات، لا فوق المهامّ
+  return html.replace('<aside class="emp-side">', `<aside class="emp-side">${card}`);
+};
 
 /* ================= قائمة موحّدة حسب الصلاحيات (بدون تبديل يدوي بين الأدوار) ================= */
 // كل مستخدم يشوف قائمة وحدة: أقسام الموظف، وتنضاف لها أقسام القيادة أو إدارة التدريب أو إدارة النظام حسب صفاته.
@@ -6717,13 +7045,19 @@ const coachPut = i => { try { localStorage.setItem(COACH_KEY + S.me, String(i)) 
 function coachMissions() {
   const u = ME(); if (!u || !u.roles.includes('employee')) return [];
   const grp = () => EMP_GROUP_OF[S.view];
+  // لا مسار لكل موظف: الشؤون المالية والموارد البشرية بلا مسارٍ مبنيّ.
+  // وكانت خطوات المسار تُعرض عليهم فيقف المرشد عند بابٍ لا يُفتح.
+  const hasTrack = typeof myTracks === 'function' && (myTracks(S.me) || []).length > 0;
   const m = [
     { sel: '[data-v="learn"]', say: 'اضغط «تعلّم»', why: 'فيه مسارك ودوراتك والمكتبة.', done: () => grp() === 'learn' },
+    ...(hasTrack ? [
     { sel: '[data-v="track"]', say: 'افتح «مساري التدريبي»', why: 'مسارٌ واحد يخصّك، مرتّب على مسمّاك الوظيفي.', done: () => S.view === 'track' },
     { sel: '.tr-ax', say: 'افتح أول محور', why: 'المحور هو وحدة التدريب هنا، لا الدورة.', done: () => S.view === 'track' && S.trackAxis != null },
-    { sel: '.tr-step-hero', say: 'هذي خطوات المحور الثلاث', why: '<b>دورة</b> تعرف بها · <b>حلقة</b> تقتنع بها · <b>بطاقة تطبيق</b> تكتب فيها ماذا طبّقت في عملك — وهي التي يطّلع عليها رئيسك.', hold: true },
+    { sel: '.tr-step-hero', say: 'هذي خطوات المحور الثلاث', why: '<b>دورة</b> تعرف بها · <b>حلقة</b> تقتنع بها · <b>بطاقة تطبيق</b> تكتب فيها ماذا طبّقت في عملك — وهي التي يطّلع عليها رئيسك.', hold: true }] : [
+    { sel: '[data-v="library"]', say: 'افتح «الدورات المسجّلة والمواد»', why: 'دوراتٌ تشاهدها متى شئت، ولك فيها شهادة.', done: () => S.view === 'library' || S.view === 'player' }]),
     { sel: '[data-v="myrec"]', say: 'اضغط «سجلي»', why: 'ساعاتك وشهاداتك وزياراتك، مجموعة في مكان واحد.', done: () => grp() === 'myrec' },
-    { sel: '[data-v="account"]', say: 'اضغط «حسابي»', why: 'ملفك ومهاراتك، وبابٌ تكتب فيه أفكارك لإدارة التدريب.', done: () => grp() === 'account' }
+    { sel: '[data-v="ideas"]', say: 'افتح «منجم الأفكار»', why: 'دوّن فكرةً أو ملاحظةً تعلّمتها في عملك — باسمك أو بدونه — فتبقى لمن بعدك.', done: () => S.view === 'ideas' },
+    { sel: '[data-v="account"]', say: 'اضغط «حسابي»', why: 'ملفك ومهاراتك وإشعاراتك.', done: () => grp() === 'account' }
   ];
   if (u.roles.includes('linemgr'))
     m.push({ sel: '[data-v="team"]', say: 'اضغط «فريقي»', why: 'أين وصل كل واحد من فريقك، وما الذي ينتظر اعتمادك.', done: () => S.role === 'linemgr' && S.view === 'team' });
@@ -6745,16 +7079,39 @@ function coachRender(m, i, just) {
   const tgt = coachPick(st.sel);
   const r = tgt ? tgt.getBoundingClientRect() : null;
   const ring = r ? `<span class="coach-ring" style="top:${r.top - 5}px;left:${r.left - 5}px;width:${r.width + 10}px;height:${r.height + 10}px"></span>` : '';
+  // المطلوب ليس على الشاشة أصلًا: لا يُطلب من أحدٍ ضغط ما لا يراه،
+  // فيُعرض مخرجٌ لهذه الخطوة وحدها بدل أن تحبس الجولة
   host.innerHTML = `${ring}
   <div class="coach-bar${just ? ' coach-just' : ''}">
    <span class="coach-n">${num(i + 1)}<i>/</i>${num(m.length)}</span>
    <div class="coach-t"><b>${st.say}</b><span>${st.why}</span></div>
-   ${st.hold ? '<button class="btn sm" data-act="coach-ok">فهمت</button>' : '<span class="coach-wait" aria-hidden="true"></span>'}
+   ${st.hold ? '<button class="btn sm" data-act="coach-ok">فهمت</button>'
+    : tgt ? '<span class="coach-wait" aria-hidden="true"></span>'
+    : '<button class="coach-skip" data-act="coach-ok">تخطّ</button>'}
    <button class="coach-x" data-act="coach-off" aria-label="إخفاء المرشد">${ico('x')}</button>
   </div>`;
 }
 
-let _coachLast = -1;
+let _coachLast = -1, _coachBring = -1, _coachBringTill = 0;
+/* جلبُ المطلوب إلى الشاشة: الطلب بلا رؤية المطلوب لا ينفع. ولا يكفي
+   تمريرٌ واحد — go() يُرجع التمرير إلى الأعلى، ورسمةٌ لاحقة من المزامنة
+   تُفرغ الصفحة فيُقصّ التمرير. فيُعاد حتى يستقرّ المطلوب في الشاشة.
+   ويسقط فورًا إذا مرّر المستخدم بنفسه: الجولة تعين ولا تنازع. */
+function coachBring(m, i) {
+  if (_coachBring !== i) return;
+  // الوصول لا يُقاس بلحظة: أثناء التمرير الناعم يبدو المطلوب داخل الشاشة
+  // ثم تُعيده رسمةٌ لاحقة إلى أسفلها. فنُلحّ مدّةً قصيرة ثم نكفّ.
+  if (Date.now() > _coachBringTill) { _coachBring = -1; return }
+  const t = coachPick(m[i].sel);
+  if (t) {
+    const r = t.getBoundingClientRect();
+    if (r.top < 8 || r.bottom > innerHeight - 110)
+      try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }) } catch (e) { t.scrollIntoView() }
+  }
+  setTimeout(() => { if (_coachBring === i) try { coachTick() } catch (e) { } }, 420);
+}
+['wheel', 'touchmove', 'keydown'].forEach(e => addEventListener(e, () => { _coachBring = -1 }, { passive: true }));
+
 function coachTick() {
   // نافذةٌ منبثقة مفتوحة: المرشد يعلو عليها ويضيء زرًّا خلفها، فيُخفى
   // حتى تُغلق — ولا يتقدّم في أثنائها لأن المستخدم في شغلٍ آخر
@@ -6767,14 +7124,19 @@ function coachTick() {
   if (i !== coachAt()) coachPut(i);
   if (i >= m.length) { coachHide(); _coachLast = -1; toast('خلصت الجولة', 'تقدر تعيدها من «حسابي ← ملفي»'); return }
   const just = _coachLast !== -1 && _coachLast !== i;
+  const fresh = _coachLast !== i;
   _coachLast = i;
   coachRender(m, i, just);
+  // الحلقة قد تُرسم تحت الطيّة فيقرأ الطلب ولا يرى المطلوب. تُجلب مرّةً
+  // عند دخول الخطوة لا في كل نبضة، حتى لا تنازع المستخدم في تمريره.
+  if (fresh) { _coachBring = i; _coachBringTill = Date.now() + 2600 }
+  coachBring(m, i);
 }
 
 Object.assign(ACT, {
   'coach-ok'() { coachPut(coachAt() + 1); coachTick() },
   'coach-off'() { coachPut(99); coachHide() },
-  'coach-again'() { coachPut(0); _coachLast = -1; S.role = 'employee'; S.view = 'home'; draw() }
+  'coach-again'() { coachPut(0); _coachLast = -1; _coachBring = -1; S.role = 'employee'; S.view = 'home'; draw() }
 });
 
 const _drawCoach = draw;
@@ -6816,6 +7178,7 @@ VIEWS.profile = function () {
 .coach-t span b{display:inline;font-size:inherit;color:var(--sky)}
 .coach-wait{flex:0 0 auto;width:9px;height:9px;border-radius:50%;background:var(--sky);animation:coachBlink 1.2s infinite}
 @keyframes coachBlink{0%,100%{opacity:1}50%{opacity:.25}}
+.coach-skip{flex:0 0 auto;color:var(--sky);font-size:13px;font-weight:700;padding:6px 10px;border-radius:9px;background:rgba(157,218,229,.14)}
 .coach-x{flex:0 0 auto;color:#8FB0C4;padding:4px}
 .coach-x svg{width:16px;height:16px}
 .coach-just{animation:coachPop .45s}
@@ -6823,6 +7186,256 @@ VIEWS.profile = function () {
 @media(prefers-reduced-motion:reduce){.coach-ring,.coach-wait,.coach-just{animation:none}}
 `; document.head.appendChild(st)
 })();
+
+/* ================= منجم الأفكار ================= */
+// فكرة مسؤول الجمعية: مكانٌ يدخله الموظف فيجد نفسه في منجمٍ حقيقي —
+// صخرٌ وطبقات، وعوارض خشب، ومصباحٌ معلّق، وأفكار الزملاء عروقُ ذهبٍ
+// محفورة في الجدار. وكلّما كثرت الأفكار امتدّ المنجم أعمق.
+// والبوّابة فحصُ عبثٍ لا حكمَ فكرة: لا يُردّ نصٌّ كتبه صاحبه بصدق.
+
+const MINE_MIN = 15;
+function mineJunk(t) {
+  const s = String(t || '').trim();
+  if (s.length < MINE_MIN) return `اكتب فكرتك بجملة — ${MINE_MIN} حرفًا على الأقل.`;
+  if (!/\s/.test(s)) return 'اكتبها بجملة لا بكلمة واحدة.';
+  if (/(.)\1{4,}/.test(s)) return 'يبدو أن فيها حرفًا مكرّرًا. أعد كتابتها.';
+  if (new Set(s.replace(/\s/g, '')).size < 5) return 'النص غير مفهوم. اكتب فكرتك بكلماتك.';
+  if (s.split(/\s+/).filter(w => w.length > 1).length < 3) return 'اكتبها بثلاث كلمات فأكثر.';
+  return null;
+}
+
+const mineIdeas = () => (typeof threadFor === 'function' ? threadFor('general', 'box') : [])
+  .filter(c => !c.kind || c.kind === 'idea' || c.kind === 'comment')
+  .sort((a, b) => String(b.at).localeCompare(String(a.at)));
+
+/* ثلاث عناقيد خام مرسومة، يُختار واحدها بمعرّف الفكرة فيثبت شكلها */
+const MINE_ORE = [
+  '<polygon points="22,2 34,9 31,24 17,29 6,19 9,6"/><polygon points="34,18 44,24 40,36 29,33" opacity=".85"/><polygon points="10,28 20,31 17,41 7,38" opacity=".7"/>',
+  '<polygon points="26,3 40,12 36,27 22,32 10,22 14,8"/><polygon points="6,12 15,8 17,19 7,22" opacity=".8"/><polygon points="30,30 41,33 37,43 27,40" opacity=".65"/>',
+  '<polygon points="18,4 32,6 38,18 30,30 16,28 8,16"/><polygon points="36,8 45,14 41,23 34,20" opacity=".75"/><polygon points="12,30 23,33 20,42 11,39" opacity=".7"/>'
+];
+
+function mineSeed(id) { return [...String(id)].reduce((a, c) => a + c.charCodeAt(0), 0) }
+
+function mineVein(c, i) {
+  const seed = mineSeed(c.id), side = i % 2 ? 'r' : 'l';
+  const lit = (c.replies || []).length > 0;
+  const who = typeof authorLabel === 'function' ? authorLabel(c, S.role) : '';
+  return `<article class="mn-v mn-${side}${lit ? ' mn-lit' : ''}" style="--tilt:${((seed % 7) - 3) * .5}deg;--d:${Math.min(i, 10) * 80}ms">
+   <span class="mn-ore" aria-hidden="true"><svg viewBox="0 0 50 46">${MINE_ORE[seed % 3]}</svg></span>
+   <span class="mn-seam" aria-hidden="true"></span>
+   <div class="mn-card"><p>${esc(String(c.text || ''))}</p>
+    <div class="mn-by"><b>${esc(who)}</b><span>${esc(fmt(String(c.at).slice(0, 10)))}</span>
+     ${lit ? '<span class="mn-tag">أبرزتها إدارة التدريب</span>' : ''}</div></div></article>`;
+}
+
+VIEWS.ideas = function () {
+  const L = mineIdeas(), n = L.length, lit = L.filter(c => (c.replies || []).length).length;
+  return `<section class="mn">
+  <div class="mn-rock" aria-hidden="true"></div>
+  <div class="mn-walls" aria-hidden="true"><span class="mn-w mn-wl"></span><span class="mn-w mn-wr"></span></div>
+  <div class="mn-beams" aria-hidden="true"></div>
+  <span class="mn-post mn-pl" aria-hidden="true"></span><span class="mn-post mn-pr" aria-hidden="true"></span>
+  <div class="mn-dust" aria-hidden="true">${Array.from({ length: 14 }, (_, k) =>
+    `<i style="--x:${(k * 37) % 96}%;--t:${9 + (k % 6) * 2.5}s;--dl:${k * 1.3}s;--s:${1 + (k % 3)}px"></i>`).join('')}</div>
+
+  <header class="mn-head">
+   <span class="mn-lamp" aria-hidden="true"><i></i></span>
+   <h1>منجم الأفكار</h1>
+   <p>دوّن أفكارك وملاحظاتك ومقترحاتك المهنية والعلمية التي استفدتها في مسيرتك، حتى يتسنّى للزملاء توثيق هذه المعرفة.</p>
+   <div class="mn-stats"><span><b class="num">${num(n)}</b> ${n === 1 ? 'عِرق' : n === 2 ? 'عِرقان' : 'عروق'}</span>${lit ? `<span class="mn-s-lit"><b class="num">${num(lit)}</b> مضيئة</span>` : ''}<span>عمق <b class="num">${num(Math.max(1, n * 3))}</b> م</span></div>
+  </header>
+
+  <div class="mn-dig">
+   <div class="mn-dig-h"><span class="mn-pick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21 12 12"/><path d="M4 9c4-5 12-5 16 0-5-2-11-2-16 0z"/><path d="M11 11l2 2"/></svg></span>احفر فكرتك</div>
+   <textarea class="inp" id="mn_t" rows="3" maxlength="1500" placeholder="ما الذي تعلّمته في عملك ويستحقّ أن يعرفه زملاؤك؟"></textarea>
+   <div class="row between wrap" style="gap:10px;margin-top:12px">
+    <div class="mn-sign" role="radiogroup" aria-label="التوقيع">
+     <button type="button" class="on" data-act="mn-sign" data-v="1">باسمي</button>
+     <button type="button" data-act="mn-sign" data-v="0">بدون اسم</button></div>
+    <button class="btn mn-go" data-act="mine-send">أودِعها المنجم</button></div>
+  </div>
+
+  <div class="mn-shaft">
+   ${n ? L.map(mineVein).join('') : `<div class="mn-empty">
+     <b>المنجم ما زال صخرًا</b>
+     <span>أول فكرة تُكتب هنا تصير أول عِرقٍ فيه، ويراها من يأتي بعدك.</span></div>`}
+  </div>
+  <div class="mn-bottom" aria-hidden="true"></div>
+  <div class="mn-floor">${n ? 'القاع — إلى الآن' : ''}</div>
+ </section>`;
+};
+
+Object.assign(ACT, {
+  'mn-sign'(t) {
+    S._mnAnon = t.dataset.v === '0';
+    document.querySelectorAll('.mn-sign button').forEach(b => b.classList.toggle('on', b.dataset.v === t.dataset.v));
+  },
+  'mine-send'() {
+    const t = fieldVal('mn_t'), bad = mineJunk(t);
+    if (bad) { toast('ما انحفرت بعد', bad); const el = $('#mn_t'); if (el) el.focus(); return }
+    const r = addComment(S.me, 'general', 'box', t, !!S._mnAnon, 'idea');
+    if (!r.ok) { toast('تعذّر الإيداع', r.msg); return }
+    toast('انحفرت فكرتك', S._mnAnon ? 'بدون اسم' : 'باسمك');
+    S._mnAnon = false; draw();
+    setTimeout(() => { const el = document.querySelector('.mn-v'); if (!el) return;
+      el.classList.add('mn-born'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }) }, 60);
+  }
+});
+
+(() => {
+  const st = document.createElement('style'); st.textContent = `
+.mn{position:relative;margin:-18px -16px 0;padding:0 16px 0;color:#E9EFF3;overflow:hidden;isolation:isolate;
+ background:#06121C}
+/* الصخر: طبقاتٌ داكنة وحبيبات، ثم عتمةٌ تزداد بالعمق */
+.mn-rock{position:absolute;inset:0;z-index:-3;
+ background:
+  radial-gradient(90% 38% at 50% 0%, rgba(222,164,112,.20), transparent 62%),
+  repeating-linear-gradient(176deg, rgba(255,255,255,.028) 0 2px, transparent 2px 9px),
+  repeating-linear-gradient(2deg, rgba(0,0,0,.26) 0 58px, rgba(255,255,255,.012) 58px 119px, transparent 119px 214px),
+  radial-gradient(44% 12% at 66% 8%, rgba(0,0,0,.4), transparent 70%),
+  radial-gradient(38% 10% at 24% 44%, rgba(0,0,0,.38), transparent 70%),
+  radial-gradient(42% 11% at 72% 78%, rgba(0,0,0,.36), transparent 70%),
+  radial-gradient(70% 22% at 18% 16%, rgba(146,110,78,.34), transparent 70%),
+  radial-gradient(60% 18% at 82% 38%, rgba(128,96,68,.30), transparent 72%),
+  radial-gradient(80% 26% at 30% 66%, rgba(112,84,60,.26), transparent 74%),
+  radial-gradient(50% 14% at 60% 54%, rgba(150,112,76,.18), transparent 72%),
+  linear-gradient(#0B1E2C 0%, #0A1824 34%, #07121C 64%, #040C14 100%)}
+.mn-rock:after{content:"";position:absolute;inset:0;opacity:.5;mix-blend-mode:overlay;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E")}
+/* جدارا النفق: حافّتان مسنّنتان يتوسّطهما الممرّ المضاء */
+.mn-walls{position:absolute;inset:0;z-index:-2;pointer-events:none}
+.mn-w{position:absolute;inset-block:0;width:26%;
+ background:linear-gradient(90deg, rgba(0,0,0,.52), rgba(0,0,0,.05));
+ box-shadow:0 0 50px 18px rgba(0,0,0,.4) inset}
+.mn-wl{left:0;clip-path:polygon(0 0,86% 0,78% 5%,92% 11%,74% 17%,88% 24%,72% 31%,90% 38%,76% 45%,88% 52%,70% 59%,86% 66%,74% 73%,90% 80%,76% 87%,88% 94%,72% 100%,0 100%)}
+.mn-wr{right:0;clip-path:polygon(100% 0,14% 0,22% 5%,8% 11%,26% 17%,12% 24%,28% 31%,10% 38%,24% 45%,12% 52%,30% 59%,14% 66%,26% 73%,10% 80%,24% 87%,12% 94%,28% 100%,100% 100%)}
+/* تدعيم النفق: قائمان مستمرّان ينزلان مع العمق، وعوارض تصل بينهما */
+.mn-beams{position:absolute;inset-block:0;left:7%;right:7%;z-index:-1;pointer-events:none;
+ background:
+  repeating-linear-gradient(180deg,
+   transparent 0 282px,
+   #B5824F 282px 286px,
+   #8A5C36 286px 293px,
+   #5B3A20 293px 300px,
+   #33200F 300px 305px,
+   transparent 305px 330px);
+ filter:drop-shadow(0 4px 7px rgba(0,0,0,.55))}
+.mn-post{position:absolute;inset-block:0;width:19px;z-index:-1;pointer-events:none;
+ background:linear-gradient(90deg,#9B6C42,#64432770 10%,#5C3C23 45%,#35200F);
+ box-shadow:0 0 26px 6px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,214,170,.1)}
+.mn-post:after{content:"";position:absolute;inset:0;opacity:.5;
+ background:repeating-linear-gradient(180deg, transparent 0 46px, rgba(0,0,0,.4) 46px 49px, transparent 49px 96px)}
+.mn-pl{left:calc(7% - 19px)}
+.mn-pr{right:calc(7% - 19px)}
+/* غبار معلّق */
+.mn-dust{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.mn-dust i{position:absolute;top:-10px;inset-inline-start:var(--x);width:var(--s);height:var(--s);border-radius:50%;
+ background:rgba(255,222,180,.5);animation:mnFall var(--t) linear var(--dl) infinite}
+@keyframes mnFall{to{transform:translateY(110vh) translateX(18px);opacity:0}}
+
+.mn-head:before{content:"";position:absolute;top:30px;inset-inline-start:50%;width:460px;height:420px;margin-inline-start:-230px;
+ z-index:-1;pointer-events:none;background:radial-gradient(60% 52% at 50% 0%, rgba(255,198,126,.17), transparent 72%);
+ clip-path:polygon(44% 0,56% 0,100% 100%,0 100%)}
+.mn-head{position:relative;z-index:1;padding:66px 4px 0;text-align:center;max-width:620px;margin-inline:auto}
+.mn-lamp{position:absolute;top:0;inset-inline-start:50%;margin-inline-start:-11px;width:22px;height:46px}
+.mn-lamp:before{content:"";position:absolute;top:0;inset-inline-start:10px;width:2px;height:16px;background:#6E5742}
+.mn-lamp i{position:absolute;top:14px;width:22px;height:26px;border-radius:5px 5px 8px 8px;
+ background:linear-gradient(#C9A06E,#7A5433);box-shadow:0 0 30px 14px rgba(255,196,120,.3)}
+.mn-lamp i:after{content:"";position:absolute;inset:4px 4px 6px;border-radius:3px;background:#FFD9A8;
+ box-shadow:0 0 16px 6px rgba(255,205,140,.8);animation:mnFlick 4.5s ease-in-out infinite}
+@keyframes mnFlick{0%,100%{opacity:.82}40%{opacity:1}72%{opacity:.75}}
+.mn-head h1{font-family:var(--display);font-size:31px;color:#fff;margin-bottom:8px;text-shadow:0 2px 18px rgba(255,190,120,.25)}
+.mn-head p{font-size:13.5px;line-height:1.95;color:#A6BECF}
+.mn-stats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.mn-stats span{background:rgba(10,24,36,.7);border:1px solid rgba(222,164,112,.26);border-radius:999px;padding:5px 14px;font-size:12.5px;color:#CFE0EA}
+.mn-stats b{color:#DEA470}
+.mn-s-lit{border-color:rgba(255,205,140,.5)!important;box-shadow:0 0 14px rgba(255,190,120,.18)}
+
+.mn-dig{position:relative;z-index:1;max-width:620px;margin:24px auto 10px;
+ background:linear-gradient(170deg,rgba(18,38,54,.92),rgba(8,20,30,.92));
+ border:1px solid rgba(222,164,112,.28);border-radius:16px;padding:16px;
+ box-shadow:0 14px 40px rgba(0,0,0,.45)}
+.mn-dig-h{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:#F0C79B;margin-bottom:10px}
+.mn-pick svg{width:19px;height:19px;fill:none;stroke:#DEA470;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}
+.mn-dig .inp{background:rgba(3,12,20,.75);border-color:rgba(157,218,229,.2);color:#EAF3F7}
+.mn-dig .inp::placeholder{color:#6B8396}
+.mn-sign{display:flex;background:rgba(3,12,20,.7);border:1px solid rgba(157,218,229,.18);border-radius:11px;padding:3px}
+.mn-sign button{padding:7px 15px;border-radius:9px;font-size:13px;color:#9FB8C8;font-weight:700}
+.mn-sign button.on{background:rgba(222,164,112,.9);color:#2A1A0C}
+.mn-go{background:#DEA470;color:#241607;font-weight:700}
+.mn-go:hover{background:#E9B687}
+
+.mn-shaft{position:relative;z-index:1;max-width:820px;margin:30px auto 0;padding-bottom:20px}
+.mn-v{position:relative;width:calc(50% - 44px);margin-bottom:26px;opacity:0;transform:translateY(14px);
+ animation:mnRise .6s var(--d,0ms) both}
+.mn-l{margin-inline-end:auto}
+.mn-r{margin-inline-start:auto}
+@keyframes mnRise{to{opacity:1;transform:none}}
+.mn-card{background:linear-gradient(165deg,rgba(14,32,46,.93),rgba(7,18,28,.93));
+ border:1px solid rgba(157,218,229,.14);border-radius:14px;padding:13px 15px;transform:rotate(var(--tilt,0deg));
+ box-shadow:0 10px 26px rgba(0,0,0,.42)}
+.mn-card p{font-size:13.5px;line-height:1.95;color:#E9EFF3;margin:0}
+.mn-by{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:9px;font-size:11.5px;color:#88A3B5}
+.mn-by b{color:#CFE0EA;font-weight:700}
+.mn-tag{background:rgba(222,164,112,.18);color:#F0C79B;border-radius:999px;padding:2px 9px}
+.mn-ore{position:absolute;top:8px;width:54px;height:49px;filter:drop-shadow(0 0 9px rgba(222,164,112,.45))}
+.mn-ore svg{width:100%;height:100%;fill:#C88A55}
+.mn-ore svg polygon:first-child{fill:#DEA470}
+.mn-l .mn-ore{inset-inline-end:-64px}
+.mn-r .mn-ore{inset-inline-start:-64px}
+.mn-seam{position:absolute;top:28px;width:34px;height:2px;background:linear-gradient(90deg,rgba(222,164,112,.75),transparent)}
+.mn-l .mn-seam{inset-inline-end:-22px}
+.mn-r .mn-seam{inset-inline-start:-22px;background:linear-gradient(270deg,rgba(222,164,112,.75),transparent)}
+.mn-lit .mn-ore{filter:drop-shadow(0 0 16px rgba(255,205,140,.8))}
+.mn-lit .mn-ore svg{fill:#E9B687}
+.mn-lit .mn-ore svg polygon:first-child{fill:#FFD9A8}
+.mn-lit .mn-card{border-color:rgba(222,164,112,.5);background:linear-gradient(165deg,rgba(48,32,18,.92),rgba(16,26,34,.92))}
+.mn-born .mn-card{animation:mnStrike 1.1s ease-out}
+@keyframes mnStrike{0%{box-shadow:0 0 0 0 rgba(255,214,160,.7)}100%{box-shadow:0 0 0 30px rgba(255,214,160,0)}}
+.mn-empty{position:relative;z-index:1;text-align:center;padding:40px 16px;max-width:420px;margin-inline:auto}
+.mn-empty b{display:block;color:#CFE0EA;font-size:16px;margin-bottom:6px}
+.mn-empty span{font-size:13px;color:#88A3B5;line-height:1.9}
+/* قاعٌ لم يُحفر بعد */
+.mn-bottom{position:relative;z-index:1;height:120px;margin:0 -16px -1px;
+ background:linear-gradient(#040C14,#0A1A26);
+ clip-path:polygon(0 38%,7% 22%,15% 40%,24% 18%,33% 36%,42% 20%,51% 38%,60% 22%,69% 40%,78% 20%,87% 36%,95% 22%,100% 38%,100% 100%,0 100%)}
+.mn-floor{position:relative;z-index:1;text-align:center;font-size:11.5px;color:#5E7788;background:#0A1A26;margin:0 -16px;padding:0 0 22px}
+@media(max-width:760px){
+ .mn-shaft{max-width:none;margin-top:26px}
+ .mn-v{width:auto;margin-inline-start:62px!important;margin-inline-end:0!important}
+ .mn-l .mn-ore,.mn-r .mn-ore{inset-inline-start:-62px;inset-inline-end:auto}
+ .mn-l .mn-seam,.mn-r .mn-seam{inset-inline-start:-24px;inset-inline-end:auto;background:linear-gradient(270deg,rgba(222,164,112,.75),transparent)}
+ .mn-head h1{font-size:26px}
+ .mn-w{width:17%}
+ .mn-beams{left:3%;right:3%}
+ .mn-pl{left:calc(3% - 14px)}.mn-pr{right:calc(3% - 14px)}.mn-post{width:14px}
+}
+@media(prefers-reduced-motion:reduce){.mn-v,.mn-lamp i:after,.mn-dust i,.mn-born .mn-card{animation:none;opacity:1;transform:none}}
+`; document.head.appendChild(st)
+})();
+
+/* بندٌ ظاهر في القائمة الجانبية، بلونٍ ذهبيّ يميّزه */
+NAV.employee.splice(3, 0, ['ideas', 'منجم الأفكار', 'spark']);
+EMP_GROUP_OF.ideas = 'ideas';
+EMP_GROUPS.account.subs = EMP_GROUPS.account.subs.filter(s => s[0] !== 'ideas');
+(() => {
+  const st = document.createElement('style'); st.textContent = `
+.nav button[data-v="ideas"],.emp-tabs button[data-v="ideas"]{color:#F0C79B}
+.nav button[data-v="ideas"] svg{stroke:#DEA470}
+.nav button[data-v="ideas"]:not(.on){background:linear-gradient(90deg,rgba(222,164,112,.14),transparent)}
+.nav button[data-v="ideas"].on{background:rgba(222,164,112,.2);color:#FFE3C4}
+.nav button[data-v="ideas"].on:before{background:#DEA470!important}
+`; document.head.appendChild(st)
+})();
+
+/* شريط الجوال ضيّق، وخمسة بنود فيه بأسماء طويلة تتكسّر — فالاسم هناك «المنجم» */
+const _empTabsMine = empTabsHtml;
+empTabsHtml = function () {
+  const save = NAV.employee;
+  NAV.employee = save.map(x => x[0] === 'ideas' ? ['ideas', 'المنجم', x[2]] : x);
+  try { return _empTabsMine.apply(this, arguments) } finally { NAV.employee = save }
+};
 
 
 (async function boot(){

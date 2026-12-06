@@ -11,13 +11,19 @@ const coachPut = i => { try { localStorage.setItem(COACH_KEY + S.me, String(i)) 
 function coachMissions() {
   const u = ME(); if (!u || !u.roles.includes('employee')) return [];
   const grp = () => EMP_GROUP_OF[S.view];
+  // لا مسار لكل موظف: الشؤون المالية والموارد البشرية بلا مسارٍ مبنيّ.
+  // وكانت خطوات المسار تُعرض عليهم فيقف المرشد عند بابٍ لا يُفتح.
+  const hasTrack = typeof myTracks === 'function' && (myTracks(S.me) || []).length > 0;
   const m = [
     { sel: '[data-v="learn"]', say: 'اضغط «تعلّم»', why: 'فيه مسارك ودوراتك والمكتبة.', done: () => grp() === 'learn' },
+    ...(hasTrack ? [
     { sel: '[data-v="track"]', say: 'افتح «مساري التدريبي»', why: 'مسارٌ واحد يخصّك، مرتّب على مسمّاك الوظيفي.', done: () => S.view === 'track' },
     { sel: '.tr-ax', say: 'افتح أول محور', why: 'المحور هو وحدة التدريب هنا، لا الدورة.', done: () => S.view === 'track' && S.trackAxis != null },
-    { sel: '.tr-step-hero', say: 'هذي خطوات المحور الثلاث', why: '<b>دورة</b> تعرف بها · <b>حلقة</b> تقتنع بها · <b>بطاقة تطبيق</b> تكتب فيها ماذا طبّقت في عملك — وهي التي يطّلع عليها رئيسك.', hold: true },
+    { sel: '.tr-step-hero', say: 'هذي خطوات المحور الثلاث', why: '<b>دورة</b> تعرف بها · <b>حلقة</b> تقتنع بها · <b>بطاقة تطبيق</b> تكتب فيها ماذا طبّقت في عملك — وهي التي يطّلع عليها رئيسك.', hold: true }] : [
+    { sel: '[data-v="library"]', say: 'افتح «الدورات المسجّلة والمواد»', why: 'دوراتٌ تشاهدها متى شئت، ولك فيها شهادة.', done: () => S.view === 'library' || S.view === 'player' }]),
     { sel: '[data-v="myrec"]', say: 'اضغط «سجلي»', why: 'ساعاتك وشهاداتك وزياراتك، مجموعة في مكان واحد.', done: () => grp() === 'myrec' },
-    { sel: '[data-v="account"]', say: 'اضغط «حسابي»', why: 'ملفك ومهاراتك، وبابٌ تكتب فيه أفكارك لإدارة التدريب.', done: () => grp() === 'account' }
+    { sel: '[data-v="ideas"]', say: 'افتح «منجم الأفكار»', why: 'دوّن فكرةً أو ملاحظةً تعلّمتها في عملك — باسمك أو بدونه — فتبقى لمن بعدك.', done: () => S.view === 'ideas' },
+    { sel: '[data-v="account"]', say: 'اضغط «حسابي»', why: 'ملفك ومهاراتك وإشعاراتك.', done: () => grp() === 'account' }
   ];
   if (u.roles.includes('linemgr'))
     m.push({ sel: '[data-v="team"]', say: 'اضغط «فريقي»', why: 'أين وصل كل واحد من فريقك، وما الذي ينتظر اعتمادك.', done: () => S.role === 'linemgr' && S.view === 'team' });
@@ -39,16 +45,39 @@ function coachRender(m, i, just) {
   const tgt = coachPick(st.sel);
   const r = tgt ? tgt.getBoundingClientRect() : null;
   const ring = r ? `<span class="coach-ring" style="top:${r.top - 5}px;left:${r.left - 5}px;width:${r.width + 10}px;height:${r.height + 10}px"></span>` : '';
+  // المطلوب ليس على الشاشة أصلًا: لا يُطلب من أحدٍ ضغط ما لا يراه،
+  // فيُعرض مخرجٌ لهذه الخطوة وحدها بدل أن تحبس الجولة
   host.innerHTML = `${ring}
   <div class="coach-bar${just ? ' coach-just' : ''}">
    <span class="coach-n">${num(i + 1)}<i>/</i>${num(m.length)}</span>
    <div class="coach-t"><b>${st.say}</b><span>${st.why}</span></div>
-   ${st.hold ? '<button class="btn sm" data-act="coach-ok">فهمت</button>' : '<span class="coach-wait" aria-hidden="true"></span>'}
+   ${st.hold ? '<button class="btn sm" data-act="coach-ok">فهمت</button>'
+    : tgt ? '<span class="coach-wait" aria-hidden="true"></span>'
+    : '<button class="coach-skip" data-act="coach-ok">تخطّ</button>'}
    <button class="coach-x" data-act="coach-off" aria-label="إخفاء المرشد">${ico('x')}</button>
   </div>`;
 }
 
-let _coachLast = -1;
+let _coachLast = -1, _coachBring = -1, _coachBringTill = 0;
+/* جلبُ المطلوب إلى الشاشة: الطلب بلا رؤية المطلوب لا ينفع. ولا يكفي
+   تمريرٌ واحد — go() يُرجع التمرير إلى الأعلى، ورسمةٌ لاحقة من المزامنة
+   تُفرغ الصفحة فيُقصّ التمرير. فيُعاد حتى يستقرّ المطلوب في الشاشة.
+   ويسقط فورًا إذا مرّر المستخدم بنفسه: الجولة تعين ولا تنازع. */
+function coachBring(m, i) {
+  if (_coachBring !== i) return;
+  // الوصول لا يُقاس بلحظة: أثناء التمرير الناعم يبدو المطلوب داخل الشاشة
+  // ثم تُعيده رسمةٌ لاحقة إلى أسفلها. فنُلحّ مدّةً قصيرة ثم نكفّ.
+  if (Date.now() > _coachBringTill) { _coachBring = -1; return }
+  const t = coachPick(m[i].sel);
+  if (t) {
+    const r = t.getBoundingClientRect();
+    if (r.top < 8 || r.bottom > innerHeight - 110)
+      try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }) } catch (e) { t.scrollIntoView() }
+  }
+  setTimeout(() => { if (_coachBring === i) try { coachTick() } catch (e) { } }, 420);
+}
+['wheel', 'touchmove', 'keydown'].forEach(e => addEventListener(e, () => { _coachBring = -1 }, { passive: true }));
+
 function coachTick() {
   // نافذةٌ منبثقة مفتوحة: المرشد يعلو عليها ويضيء زرًّا خلفها، فيُخفى
   // حتى تُغلق — ولا يتقدّم في أثنائها لأن المستخدم في شغلٍ آخر
@@ -61,14 +90,19 @@ function coachTick() {
   if (i !== coachAt()) coachPut(i);
   if (i >= m.length) { coachHide(); _coachLast = -1; toast('خلصت الجولة', 'تقدر تعيدها من «حسابي ← ملفي»'); return }
   const just = _coachLast !== -1 && _coachLast !== i;
+  const fresh = _coachLast !== i;
   _coachLast = i;
   coachRender(m, i, just);
+  // الحلقة قد تُرسم تحت الطيّة فيقرأ الطلب ولا يرى المطلوب. تُجلب مرّةً
+  // عند دخول الخطوة لا في كل نبضة، حتى لا تنازع المستخدم في تمريره.
+  if (fresh) { _coachBring = i; _coachBringTill = Date.now() + 2600 }
+  coachBring(m, i);
 }
 
 Object.assign(ACT, {
   'coach-ok'() { coachPut(coachAt() + 1); coachTick() },
   'coach-off'() { coachPut(99); coachHide() },
-  'coach-again'() { coachPut(0); _coachLast = -1; S.role = 'employee'; S.view = 'home'; draw() }
+  'coach-again'() { coachPut(0); _coachLast = -1; _coachBring = -1; S.role = 'employee'; S.view = 'home'; draw() }
 });
 
 const _drawCoach = draw;
@@ -110,6 +144,7 @@ VIEWS.profile = function () {
 .coach-t span b{display:inline;font-size:inherit;color:var(--sky)}
 .coach-wait{flex:0 0 auto;width:9px;height:9px;border-radius:50%;background:var(--sky);animation:coachBlink 1.2s infinite}
 @keyframes coachBlink{0%,100%{opacity:1}50%{opacity:.25}}
+.coach-skip{flex:0 0 auto;color:var(--sky);font-size:13px;font-weight:700;padding:6px 10px;border-radius:9px;background:rgba(157,218,229,.14)}
 .coach-x{flex:0 0 auto;color:#8FB0C4;padding:4px}
 .coach-x svg{width:16px;height:16px}
 .coach-just{animation:coachPop .45s}
