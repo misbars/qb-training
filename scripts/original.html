@@ -354,6 +354,8 @@ tbody tr.click:hover td{background:var(--sky-3)}
 .mod-h{font-size:13px;color:var(--ink-3);padding:12px 12px 4px;font-weight:600}
 .q-i{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px}
 .q-i b{color:var(--navy);display:block;margin-bottom:8px}
+/* نافذة تقييم الكفايات تستعمل .q-i نفسه، فرقمٌ داخل سطرٍ لا يُجعل كتلة */
+.q-i b.num{display:inline;color:inherit;margin:0}
 .q-i label{display:flex;gap:10px;padding:6px 0;cursor:pointer;align-items:center}
 /* القاعدة كانت على كل input داخل q-i، وكُتبت لدوائر الاختبار. وحين
    صار المحرّر يستعمل الصندوق نفسه انكمشت مربّعات الكتابة إلى ١٨

@@ -40,7 +40,14 @@ function setRole(r) { if (S.role === r) return; try { detachPlayer() } catch (e)
 function navBadge(role, k) {
   const me = S.me;
   if (role === 'employee' && k === 'account') return unreadN();
-  if (role === 'linemgr' && k === 'team') return DB.enrolls.filter(e => e.status === 'pending_lm' && (U(e.userId) || {}).managerId === me).length;
+  // «فريقي» كانت تعدّ طلبات التسجيل وحدها، فمن قيّم نفسه ينتظر رئيسًا لا
+  // يرى أنه ينتظره: الإشعار يصل مرّة، وإن فات فلا شيء يذكّره بعدها.
+  if (role === 'linemgr' && k === 'team') {
+    const req = DB.enrolls.filter(e => e.status === 'pending_lm' && (U(e.userId) || {}).managerId === me).length;
+    const wait = (typeof directs === 'function' ? directs(me) : []).filter(u => inc(u)
+      && (typeof gapsOfEmp === 'function' ? gapsOfEmp(u) : []).some(g => g.a && g.a.self != null && g.a.mgr == null)).length;
+    return req + wait;
+  }
   if (role === 'linemgr' && k === 'lmvisits') return DB.visits.filter(v => v.status === 'submitted' && (U(v.userId) || {}).managerId === me).length;
   if (role === 'linemgr' && k === 'track') return trTeamCards().filter(x => !x.ack).length;
   if (role === 'trainmgr' && k === 'requests') return DB.extreq.filter(x => inc(x) && x.status === 'pending').length + DB.retakes.filter(x => inc(x) && x.status === 'pending').length;
