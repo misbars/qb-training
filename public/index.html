@@ -4099,9 +4099,14 @@ function libTrainees(l){
   return DB.libenr.filter(e=>e.libId===l.id&&inc(e)).map(e=>{const u=U(e.userId);if(!u)return null;const at=attemptsOf(u.id,l.id,'post');const best=at.length?Math.max(...at.map(a=>a.score)):null;return {u,pct:libPct(u.id,l),done:libPassed(u.id,l.id),attempts:at.length,best,last:(allLessons(l).map(x=>(getProg(u.id,x.id)||{}).updated||'').sort().slice(-1)[0]||e.at)}}).filter(Boolean);
 }
 function vTrainerDash(){
-  const sc=trainerScope();const tr=trainerById(sc.tid);const tabs=[['prog','برامجي'],['trainees','المتدربون'],['cm','التعليقات والاستفسارات'],['rep','تقارير الأداء']];const t=curTab('tdash',tabs);
+  const sc=trainerScope();const tr=trainerById(sc.tid);
   if(!sc.tid||!tr)return `${pg('لوحة المدرب','')}${emptyBox('alert','حسابك غير مرتبط بملف مدرب. تواصل مع مدير التدريب.')}`;
   const cms=visibleComments();const openC=cms.filter(c=>c.status!=='answered').length;
+  /* بطاقة «تعليقات تحتاج متابعة» تقول «2» ولا تقول أين. العدد يُوضع
+     على تبويبه، وتُفتح الشاشة عليه حين يكون فيه عمل — كما في «فريقي». */
+  const tabs=[['prog','برامجي'],['trainees','المتدربون'],['cm','التعليقات والاستفسارات'+(openC?` (${openC})`:'')],['rep','تقارير الأداء']];
+  if(!S.tab.tdash&&openC)S.tab.tdash='cm';
+  const t=curTab('tdash',tabs);
   let body='';
   if(t==='prog'){
     body=`<div class="grid g4" style="margin-bottom:16px">${kpiTile('video','var(--sky-2)','var(--teal)',sc.libs.length,'دورات مسجلة')}${kpiTile('file','var(--sky-2)','var(--teal)',sc.reads.length,'مواد مقروءة')}${kpiTile('clip','var(--sky-2)','var(--teal)',sc.courses.length,'دورات حضورية/مباشرة')}${kpiTile('msg','var(--sky-2)','var(--teal)',openC,'تعليقات تحتاج متابعة')}</div>
