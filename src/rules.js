@@ -286,9 +286,17 @@ export function readFilter(ses, col, row, ctx) {
    تُنقص رصيد الموظف، وتواريخ سنة 2030، ونصوص بعشرين ألف حرف. */
 
 // حدود الحقول المعروفة: القيمة بين صفر والحد
+// مستويات الكفاية كانت بلا سقف في قائمةٍ فيها سقفٌ لكل شيء سواها:
+// فقبل الخادم «99» فعُرض اسم المستوى «undefined»، وقبل «3.7» و«-5».
+// والفجوة = المطلوب − الحالي، فمستوًى خارج المدى يلغي الفجوة بلا أن
+// يشعر أحد، ويُخرج صاحبها من تحليل الاحتياج.
 const CAP = { hours: 500, score: 100, passScore: 100, requiredPct: 100, pct: 100, maxAttempts: 20,
               seats: 5000, creditHours: 200, estMin: 20000, exp: 70, dur: 86400, n: 1000,
-              round: 100, days: 400, pages: 5000, maxRate: 4, best: 100 };
+              round: 100, days: 400, pages: 5000, maxRate: 4, best: 100,
+              self: 5, mgr: 5, req: 5, imp: 5 };
+// حقولٌ لا تقبل إلا عددًا صحيحًا: نصٌّ أو كسرٌ فيها يُخرج الفجوة NaN،
+// وNaN في ترتيب تحليل الاحتياج ترتيبٌ لا يُعرف ما يخرج منه.
+const INT_ONLY = { assess: ['self', 'mgr'], jobs: ['req', 'imp'] };
 // حقول اسمها عددي في مجموعات أخرى، لكنها في هذه المجموعة نصّ بشري:
 // «dur» في تعريف المسار هو «ساعة و52 دقيقة» لا عدد ثوانٍ. والاستثناء
 // بالمجموعة لا بالاسم، حتى تبقى القاعدة قائمة في كل ما عداها.
@@ -327,15 +335,21 @@ export function validate(col, obj) {
   const ahead = AHEAD_DAYS[col] ?? 2;        // يومان هامشًا لفروق المناطق الزمنية
   let bad = null;
   const txtOk = TXT_OK[col] || [];
+  const intOnly = INT_ONLY[col] || [];
   const walk = (v, key, depth) => {
     if (bad || depth > 8) return;
     if (typeof v === 'number') {
       if (!Number.isFinite(v)) return void (bad = `قيمة غير رقمية في «${key}»`);
       if (Math.abs(v) > 1e7) return void (bad = `قيمة خارج المدى في «${key}»`);
       const cap = txtOk.includes(key) ? undefined : CAP[key];
-      if (cap !== undefined && (v < 0 || v > cap)) bad = `قيمة «${key}» يجب أن تكون بين 0 و${cap}`;
+      if (cap !== undefined && (v < 0 || v > cap)) return void (bad = `قيمة «${key}» يجب أن تكون بين 0 و${cap}`);
+      if (intOnly.includes(key) && !Number.isInteger(v)) bad = `قيمة «${key}» يجب أن تكون عددًا صحيحًا`;
       return;
     }
+    if (typeof v === 'string' && intOnly.includes(key) && v !== '')
+      return void (bad = `قيمة «${key}» يجب أن تكون رقمًا`);
+    if (Array.isArray(v) && intOnly.includes(key))
+      return void (bad = `قيمة «${key}» يجب أن تكون رقمًا`);
     if (typeof v === 'string') {
       // محتوى الملف نصٌّ طويل بطبعه، وحدُّه قاعدةُ files أعلاه لا حدُّ
       // الحقول. وبدون هذا الاستثناء كان MAX_STR يرفض كل مرفقٍ حقيقي

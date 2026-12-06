@@ -19,7 +19,11 @@ function view(){
   const ok=navOf().map(x=>x[0]);
   if(S.role==='employee'){ok.push('player','reader');Object.keys(EMP_GROUP_OF).forEach(v=>ok.push(v))}
   if(!ok.includes(S.view))S.view=HOME_OF[S.role];
-  try{return VIEWS[S.view]()}catch(e){console.error(e);return `<div class="card empty">${ico('alert')}<div>حدث خطأ أثناء عرض الصفحة: ${esc(e.message)}</div></div>`}
+  // رسالة المحرّك إنجليزية ومن لغة البرمجة: لا يفهمها المستخدم ولا
+  // ينبغي أن يراها. تبقى في الـ console لمن يصلح، ويرى هو عربيةً تقول
+  // ما يفعل، ومعها بابٌ يخرج منه بدل أن يقف أمام شاشةٍ ميتة.
+  try{return VIEWS[S.view]()}catch(e){console.error('[dal]',S.view,e);
+   return `<div class="card empty">${ico('alert')}<div>تعذّر عرض هذه الصفحة.<div class="small muted" style="margin-top:6px">جرّب تحديث الصفحة. فإن تكرّر، أبلغ مسؤول النظام وأخبره أنك كنت في «${esc(NAV_LABEL(S.view))}».</div></div><button class="btn sec" style="margin-top:12px" data-act="go" data-v="${esc(HOME_OF[S.role]||'home')}">العودة للرئيسية</button></div>`}
 }
 S.empLast=S.empLast||{};
 function empGroupBar(g,cur){

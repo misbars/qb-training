@@ -1248,7 +1248,9 @@ function doEnroll(id){
 /* ================= تدريبي ================= */
 function vMine(){
   const u=ME();
-  const L=DB.enrolls.filter(e=>e.userId===u.id&&inc(e)&&['registered','waitlist','pending_lm','pending_tm','attended'].includes(e.status)).sort((a,b)=>courseById(a.courseId).date.localeCompare(courseById(b.courseId).date));
+  // دورةٌ تُحذف وفيها مسجَّلون: المرجع يبقى معلّقًا، وكان الترتيب
+  // يقرأ تاريخ دورةٍ غير موجودة فتموت الشاشة كلها بخطأٍ إنجليزي.
+  const L=DB.enrolls.filter(e=>e.userId===u.id&&inc(e)&&['registered','waitlist','pending_lm','pending_tm','attended'].includes(e.status)&&courseById(e.courseId)).sort((a,b)=>courseById(a.courseId).date.localeCompare(courseById(b.courseId).date));
   const libs=DB.libs.filter(l=>l.status==='published'&&inc(l)&&allLessons(l).some(x=>getProg(u.id,x.id)));
   return `${pg('تدريبي','دوراتي الحضورية والمباشرة وما بدأته من المكتبة الإلكترونية.',`<button class="btn" data-act="go" data-v="opportunities">${ico('plus')}تصفح المزيد</button>`)}
   <h3 style="margin-bottom:10px">الدورات المسجّل بها</h3>
@@ -3510,7 +3512,7 @@ function seedActivities(){
   const prog=(u,les,full)=>DB.progress.push(mk({id:progKey(u,les.id),userId:u,lessonId:les.id,watched:[[0,full?les.dur:6]],pos:full?les.dur:6,max:full?les.dur:6,dur:les.dur,plays:1,updated:nowISO()}));
   const att=(u,lib,n,score,passed,days)=>DB.attempts.push(mk({id:'at_'+u+lib+n,userId:u,libId:lib,kind:'post',n,round:0,score,passed,at:dd(days),answers:[]}));
   /* التسجيل في الدورات المسجلة: لكل من لديه تقدم أو محاولات في L1/L2 */
-  const libOf=l=>{const L=[];(libById(l).modules||[]).forEach(m=>m.lessons.forEach(x=>L.push(x.id)));return L};
+  const libOf=l=>{const L=[];((libById(l)||{}).modules||[]).forEach(m=>(m.lessons||[]).forEach(x=>L.push(x.id)));return L};
   ['L1','L2'].forEach(l=>{const ids=libOf(l),us=new Set();DB.progress.forEach(p=>{if(ids.includes(p.lessonId))us.add(p.userId)});DB.attempts.forEach(a=>{if(a.libId===l)us.add(a.userId)});
     us.forEach(u=>DB.libenr.push(mk({id:'le_'+u+l,userId:u,libId:l,at:at(-40),status:'registered'})))});
   /* سلمان: أكمل المشاهدة واستنفد محاولتين ويطلب إعادة */
@@ -4011,10 +4013,21 @@ function doRestore(){
 const VIEWS={home:vHome,opportunities:vOpp,library:vLibrary,player:vPlayer,'my-learning':vMine,record:vRecord,selfassess:vSelfAssess,trainers:vTrainers,inbox:vInbox,profile:vProfile,
  team:vTeam,dash:vDash,needs:vNeeds,plans:vPlans,courses:vCourses,libadmin:vLibAdmin,trainees:vTrainees,impact:vImpact,reports:vReports,
  'adm-users':vAdmUsers,'adm-org':vAdmOrg,'adm-set':vAdmSet,'adm-audit':vAdmAudit,'adm-data':vAdmData};
+// اسمُ الشاشة كما يقرؤه المستخدم، ليصف ما كان فيه حين يُبلغ
+const NAV_LABEL=v=>{
+  for(const list of Object.values(NAV)){const h=list.find(x=>x[0]===v);if(h)return h[1]}
+  if(typeof EMP_GROUPS!=='undefined')for(const g of Object.values(EMP_GROUPS)){
+    const h=(g.subs||[]).find(x=>x[0]===v);if(h)return h[1]}
+  return v;
+};
 function view(){
   const ok=navOf().map(x=>x[0]);if(S.role==='employee'){ok.push('player');ok.push('reader')}
   if(!ok.includes(S.view))S.view=HOME_OF[S.role];
-  try{return VIEWS[S.view]()}catch(e){console.error(e);return `<div class="card empty">${ico('alert')}<div>حدث خطأ أثناء عرض الصفحة: ${esc(e.message)}</div></div>`}
+  // رسالة المحرّك إنجليزية ومن لغة البرمجة، لا يفهمها المستخدم ولا
+  // ينبغي أن يراها. تبقى في الـ console لمن يصلح، ويرى هو عربيةً تقول
+  // ما يفعل.
+  try{return VIEWS[S.view]()}catch(e){console.error('[dal]',S.view,e);
+    return `<div class="card empty">${ico('alert')}<div>تعذّر عرض هذه الصفحة.<div class="small muted" style="margin-top:6px">جرّب تحديث الصفحة. فإن تكرّر، أبلغ مسؤول النظام وأخبره أنك كنت في «${esc(NAV_LABEL(S.view))}».</div></div><button class="btn sec" style="margin-top:12px" data-act="go" data-v="${esc(HOME_OF[S.role]||'home')}">العودة للرئيسية</button></div>`}
 }
 function draw(){
   const ae=document.activeElement,keep=ae&&ae.id,pos=ae&&ae.selectionStart;
