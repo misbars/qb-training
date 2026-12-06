@@ -226,8 +226,11 @@ function vTrackAxis(n) {
    <div class="pad">
    <p class="small">${ico('spark')} أثناء التعلم: ${esc(c.tip)}</p>${c.note ? `<p class="small muted">${esc(c.note)}</p>` : ''}
    <ol class="tr-howto"><li>افتح الدورة في ${esc(c.pf)} وسجّل مجانًا.</li><li>أكمل الدورة ونزّل شهادة الإتمام.</li><li>ارفع الشهادة هنا، وتنحسب ساعاتها بعد اعتماد إدارة التدريب.</li></ol>
-   <div class="row wrap" style="gap:8px"><a class="btn tr-cta" href="${c.url}" target="_blank" rel="noopener">${ico('ext')} افتح الدورة وابدأ</a>${certBlock}</div>
-   ${c.extra ? `<p class="small" style="margin-top:10px">دورة داعمة (اختيارية): <a href="${c.extra.url}" target="_blank" rel="noopener">${esc(c.extra.name)} — ${esc(c.extra.pf)}</a></p>` : ''}</div></section>
+   ${c.dead ? `<div class="note warn">${ico('alert')} <b>رابط هذه الدورة لم يعد يعمل</b> على ${esc(c.pf)}. أبلغ إدارة التدريب لتضع بديلًا، ولا تُحتسب عليك هذه الخطوة حتى يُستبدل.</div>` : ''}
+   <div class="row wrap" style="gap:8px">${c.dead ? '' : `<a class="btn tr-cta" href="${c.url}" target="_blank" rel="noopener">${ico('ext')} افتح الدورة وابدأ</a>`}${certBlock}</div>
+   ${!c.extra ? '' : c.extra.dead
+     ? `<p class="small muted" style="margin-top:10px">دورة داعمة (اختيارية): ${esc(c.extra.name)} — ${esc(c.extra.pf)} <span style="color:var(--clay,#C36F61)">· رابطها لم يعد يعمل</span></p>`
+     : `<p class="small" style="margin-top:10px">دورة داعمة (اختيارية): <a href="${c.extra.url}" target="_blank" rel="noopener">${esc(c.extra.name)} — ${esc(c.extra.pf)}</a></p>`}</div></section>
   ${!(a.p && (a.p.yt || a.p.t)) ? '' : `<section class="card pad tr-step"><div class="tr-step-h"><span class="tr-sn">2</span><div><span class="tr-role">الخطوة الثانية · القناعة</span><h3>${esc((a.p && a.p.t) || 'الحلقة')}</h3><span class="small muted">${esc((a.p && a.p.src) || '')}${a.p && a.p.dur ? ' · ' + esc(a.p.dur) : ''} · شاهدها هنا أو استمع لها في الطريق</span></div></div>
    ${trPodcast(a.p, 'ax' + a.n)}
    <div class="row" style="justify-content:flex-end;margin-top:10px">${st.pod === 'done' && st.a.pod ? `<span class="tr-pill tr-ok">${ico('check')} أنهيتها ${fmt(String(st.a.pod).slice(0, 10))}</span>` : `<button class="btn" data-act="tr-pod" data-n="${a.n}">${ico('check')} أنهيت الحلقة</button>`}</div></section>`}

@@ -1300,5 +1300,20 @@ for a_, b_ in REPL:
     assert a_ in h, 'missing: ' + a_[:60]
     h = h.replace(a_, b_)
 
+# فحصٌ نحويّ قبل الكتابة: قالبٌ مكسورٌ في ملفٍ واحد يُسقط الحزمة كلها،
+# فلا تظهر حتى شاشة الدخول. وكان البناء يكتبه ويرفعه بلا شكوى — وقع
+# ذلك مرّةً، فظننتُ العطب في بيئة الفحص حتى فحصت الحزمة بـ node --check.
+import re as _re, subprocess as _sp, tempfile as _tmp, os as _os, shutil as _sh, sys as _sys
+_parts = _re.findall(r'<script(?![^>]*src=)[^>]*>([\s\S]*?)</script>', h)
+if _parts and _sh.which('node'):
+    _js = max(_parts, key=len)
+    with _tmp.NamedTemporaryFile('w', suffix='.js', delete=False, encoding='utf-8') as _f:
+        _f.write(_js); _tmpn = _f.name
+    _r = _sp.run(['node', '--check', _tmpn], capture_output=True, text=True)
+    _os.unlink(_tmpn)
+    if _r.returncode:
+        _sys.stderr.write('\n✗ خطأ نحويّ في الحزمة — لم يُكتب شيء:\n' + (_r.stderr or '')[:1400] + '\n')
+        _sys.exit(1)
+
 open(dst, 'w', encoding='utf-8').write(h)
 print('ok', len(h))

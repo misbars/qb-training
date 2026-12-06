@@ -351,7 +351,8 @@
     "extra": {
      "url": "https://niepd.futurex.sa/p/general",
      "pf": "FutureX — المعهد الوطني",
-     "name": "المسار التربوي العام (التقويم)"
+     "name": "المسار التربوي العام (التقويم)",
+     "dead": true
     }
    },
    "p": {},
@@ -429,7 +430,8 @@
     "extra": {
      "url": "https://niepd.futurex.sa/p/general",
      "pf": "FutureX — المعهد الوطني",
-     "name": "المسار التربوي العام (تصميم المناهج)"
+     "name": "المسار التربوي العام (تصميم المناهج)",
+     "dead": true
     }
    },
    "p": {
