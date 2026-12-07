@@ -179,12 +179,117 @@ function trRing(done, total) {
   const pct = Math.round(done / total * 100);
   return `<div class="tr-ring" style="background:conic-gradient(var(--sky) ${pct}%,rgba(255,255,255,.16) 0)"><div><b class="num">${done}</b><span>من ${total}</span></div></div>`;
 }
-function trPodcast(p, key, bare) {
+/* ---------- عدّاد المشاهدة ----------
+   كان زرّ «أنهيت» إقرارًا من الموظف لا أكثر، والمكتبة في المنصة نفسها
+   تعدّ الثواني المُشاهَدة فعلًا وتمنع القفز وتكشف التسريع — حتى إن
+   تقرير إدارة التدريب يسم الإقرار الذاتي «غير مُتحقَّق». فالمسار يأخذ
+   المحرّك نفسه وبياناته نفسها (DB.progress)، لا محرّكًا موازيًا. */
+const TRW = { key: null, yt: null, p: null, prev: null, timer: null, lastCt: null, saved: 0 };
+const trLesson = (tid, n) => `trk_${tid}_${n}`;
+const trReq = () => +(TRACK.reqPct || DB.settings.requiredPct || 100);
+function trWatch(uid, tid, n) {
+  const p = getProg(uid, trLesson(tid, n));
+  if (!p || !p.dur) return { pct: 0, secs: 0, dur: 0, p };
+  return { pct: Math.min(100, coveredSec(p) / Math.ceil(p.dur) * 100), secs: coveredSec(p), dur: p.dur, p };
+}
+const trMMSS = s => {
+  s = Math.max(0, Math.round(s));
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+  const H = h === 1 ? 'ساعة' : h === 2 ? 'ساعتان' : h <= 10 ? `${h} ساعات` : `${h} ساعة`;
+  const M = m === 1 ? 'دقيقة' : m === 2 ? 'دقيقتان' : m <= 10 ? `${m} دقائق` : `${m} دقيقة`;
+  return h && m ? `${H} و${M}` : h ? H : M;
+};
+
+function trWatchUI(n) {
+  const w = trWatch(S.me, TRACK.id, n), req = trReq();
+  const bar = document.getElementById('trw_bar'), lab = document.getElementById('trw_lab'), btn = document.getElementById('trw_btn');
+  if (bar) bar.style.width = Math.round(w.pct) + '%';
+  if (lab) lab.textContent = w.dur
+    ? `سمعتَ ${Math.floor(w.pct)}% من ${trMMSS(w.dur)}${w.pct < req ? ` · تُحتسب عند ${req}%` : ' · اكتملت'}`
+    : 'جارٍ قياس المدة…';
+  if (btn) { const ok = w.pct >= req; btn.disabled = !ok; btn.textContent = ok ? 'سجّل إتمام المحاضرة' : `تُفتح عند ${req}%`; }
+  /* بلغ الحدّ: يُسجَّل من نفسه، فلا يبقى للإقرار موضع. ولا يُعاد الرسم
+     هنا — الرسم يقتل المشغّل والموظف ما زال يسمع؛ تُحدَّث العناصر وحدها. */
+  /* trProg تُرجع لا شيء لمن لم يسجّل بعدُ حرفًا في المسار، فكان من يسمع
+     المحاضرة أولَ ما يدخل لا يُسجَّل له شيء. trMine تُنشئ السجل. */
+  const st = w.pct >= req ? trMine() : trProg(S.me);
+  const a = st && (st.axes[n] = st.axes[n] || {});
+  if (w.pct >= req && a && !a.pod) {
+    a.pod = nowISO(); trSave(st, 'podcast');
+    toast('اكتملت المحاضرة', 'احتُسبت لك، وانفتحت بطاقة التطبيق');
+    if (btn) btn.outerHTML = `<span class="tr-pill tr-ok">${ico('check')} اكتملت ${fmt(a.pod.slice(0, 10))}</span>`;
+    document.querySelectorAll('.tr-step [id^="trk_"]').forEach(el => { el.removeAttribute('disabled') });
+    const sub = document.querySelector('[data-act="tr-card"]'); if (sub) { sub.disabled = false; sub.removeAttribute('aria-disabled') }
+    const nt = [...document.querySelectorAll('.tr-step .note')].find(x => /تُفتح البطاقة/.test(x.textContent)); if (nt) nt.remove();
+  }
+}
+function trWatchStop() { clearInterval(TRW.timer); TRW.timer = null; TRW.yt = null; TRW.key = null; TRW.prev = null; TRW.lastCt = null }
+function trWatchSave(force) {
+  if (!TRW.p) return;
+  if (!force && Date.now() - TRW.saved < 9000) return;
+  TRW.p.updated = nowISO(); TRW.saved = Date.now(); commit('progress');
+}
+async function trWatchBoot(key, vid, n) {
+  const host = document.getElementById('trp_' + key); if (!host) return;
+  if (TRW.key === key && TRW.yt && host.querySelector('iframe')) return;
+  trWatchStop(); TRW.key = key;
+  const prev = getProg(S.me, trLesson(TRACK.id, n));
+  const p = ensureProg(S.me, trLesson(TRACK.id, n), (prev && prev.dur) || 0); TRW.p = p;
+  try { await ytLoadApi() } catch (e) {
+    host.innerHTML = `<div class="note warn" style="margin:0">${ico('alert')} تعذّر تشغيل المشغّل داخل المنصة (${esc(e.message)}). افتح المحاضرة في يوتيوب، ثم سجّل إتمامها — ويظهر لإدارة التدريب أنه <b>إقرارٌ ذاتي</b> لا مشاهدةٌ محسوبة.</div>`;
+    const b = document.getElementById('trw_btn'); if (b) { b.disabled = false; b.textContent = 'أقرّ بإتمام المحاضرة'; b.dataset.attest = '1' }
+    const l = document.getElementById('trw_lab'); if (l) l.textContent = 'العدّاد غير متاح الآن';
+    return;
+  }
+  if (!document.getElementById('trp_' + key)) return;
+  const maxRate = +(DB.settings.maxRate || 1);
+  TRW.yt = new YT.Player('trp_' + key, { host: 'https://www.youtube-nocookie.com', videoId: vid, width: '100%', height: '100%',
+    playerVars: { playsinline: 1, rel: 0, modestbranding: 1, iv_load_policy: 3, enablejsapi: 1, origin: location.origin },
+    events: {
+      onReady: () => {
+        const d = Math.ceil((TRW.yt.getDuration && TRW.yt.getDuration()) || 0);
+        if (d > 0 && p.dur !== d) { p.dur = d; trWatchSave(true); audit('lesson.dur.sync', 'lesson', trLesson(TRACK.id, n), `مدة المحاضرة ${d} ث وفق مشغّل يوتيوب`) }
+        const pos = p.pos || 0; if (pos > 0.5 && pos < (p.dur || 0) - 1.5) { try { TRW.yt.seekTo(pos, true) } catch (_) {} }
+        trWatchUI(n);
+        TRW.timer = setInterval(() => {
+          const yt = TRW.yt; if (!yt || typeof yt.getCurrentTime !== 'function') return;
+          let ct, st; try { ct = yt.getCurrentTime(); st = yt.getPlayerState() } catch (_) { return }
+          if (st !== 1) { TRW.prev = null; return }
+          try { if (yt.getPlaybackRate() > maxRate + 1e-9) yt.setPlaybackRate(maxRate) } catch (_) {}
+          const now = performance.now();
+          if (TRW.prev) {
+            const dv = ct - TRW.prev.ct, dw = (now - TRW.prev.t) / 1000;
+            /* تقدّمُ الفيديو يطابق الزمن الفعلي، وإلا فقفزٌ لا يُحتسب */
+            if (dv < -0.25 || dv > dw * maxRate + 1.2) { TRW.prev = { ct, t: now }; TRW.lastCt = null; return }
+          }
+          TRW.prev = { ct, t: now };
+          if (TRW.lastCt != null) for (let s = Math.floor(TRW.lastCt); s < Math.floor(ct); s++) addSecond(p, s);
+          TRW.lastCt = ct; p.pos = ct; if (ct > (p.max || 0)) p.max = ct;
+          trWatchSave(); trWatchUI(n);
+        }, 500);
+      },
+      onStateChange: e => { if (e.data === 1) { if (!p.startedAt) { p.startedAt = nowISO(); p.plays = (p.plays || 0) + 1 } }
+        else { TRW.prev = null; TRW.lastCt = null; trWatchSave(true); trWatchUI(n) } },
+      onError: e => { const m = YT_ERR[e.data] || ('خطأ من مشغّل يوتيوب (' + e.data + ')');
+        host.innerHTML = `<div class="note warn" style="margin:0">${ico('alert')} ${esc(m)} — أبلغ إدارة التدريب.</div>`;
+        audit('yt.embed.fail', 'lesson', trLesson(TRACK.id, n), m); },
+    } });
+}
+
+function trPodcast(p, key, bare, n) {
   const loaded = S._trPlay === key;
+  const w = n != null ? trWatch(S.me, TRACK.id, n) : null, req = trReq();
+  if (loaded && p.yt && n != null) setTimeout(() => trWatchBoot(key, p.yt, n), 0);
+  const meter = n == null ? '' : `<div class="trw">
+    <div class="trw-bar"><i id="trw_bar" style="width:${Math.round(w.pct)}%"></i></div>
+    <span class="small muted" id="trw_lab">${w.dur ? `سمعتَ ${Math.floor(w.pct)}% من ${trMMSS(w.dur)}${w.pct < req ? ` · تُحتسب عند ${req}%` : ' · اكتملت'}` : 'شغّل المحاضرة ليبدأ العدّاد'}</span>
+   </div>`;
   return `<div class="tr-pod">${loaded
-    ? `<div class="tr-yt"><iframe src="https://www.youtube-nocookie.com/embed/${p.yt}?autoplay=1&rel=0" title="${esc(p.t)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`
-    : `<button class="tr-yt tr-yt-off" data-act="tr-play" data-k="${key}" aria-label="تشغيل الحلقة: ${esc(p.t)}" style="background-image:url(https://i.ytimg.com/vi/${p.yt}/hqdefault.jpg)"><span>${ico('play')}</span></button>`}
-   <div class="tr-pod-meta"><span class="small muted">${esc(p.kind || 'حلقة بودكاست')} · ${esc(p.src)}${p.dur ? ' · ' + esc(p.dur) : ''}</span>${bare ? '' : `<b>${esc(p.t)}</b>`}<span class="small">${esc(p.why)}</span>
+    ? (p.yt && n != null ? `<div class="tr-yt" id="trp_${key}"></div>`
+      : `<div class="tr-yt"><iframe src="https://www.youtube-nocookie.com/embed/${p.yt}?autoplay=1&rel=0" title="${esc(p.t)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`)
+    : `<button class="tr-yt tr-yt-off" data-act="tr-play" data-k="${key}" aria-label="تشغيل: ${esc(p.t)}" style="background-image:url(https://i.ytimg.com/vi/${p.yt}/hqdefault.jpg)"><span>${ico('play')}</span></button>`}
+   <div class="tr-pod-meta"><span class="small muted">${esc(p.kind || 'حلقة بودكاست')} · ${esc(p.src)}${w && w.dur ? ' · ' + trMMSS(w.dur) : (p.dur ? ' · ' + esc(p.dur) : '')}</span>${bare ? '' : `<b>${esc(p.t)}</b>`}<span class="small">${esc(p.why)}</span>
+   ${meter}
    <a class="linkbtn" href="https://www.youtube.com/watch?v=${p.yt}" target="_blank" rel="noopener">افتحها في تطبيق يوتيوب ${ico('ext')}</a></div></div>`;
 }
 
@@ -250,8 +355,10 @@ function vTrackAxis(n) {
      ? `<p class="small muted" style="margin-top:10px">دورة داعمة (اختيارية): ${esc(c.extra.name)} — ${esc(c.extra.pf)} <span style="color:var(--clay,#C36F61)">· رابطها لم يعد يعمل</span></p>`
      : `<p class="small" style="margin-top:10px">دورة داعمة (اختيارية): <a href="${c.extra.url}" target="_blank" rel="noopener">${esc(c.extra.name)} — ${esc(c.extra.pf)}</a></p>`}</div></section>`}
   ${!(a.p && (a.p.yt || a.p.t)) ? '' : `<section class="card pad tr-step"><div class="tr-step-h"><span class="tr-sn">${nPod}</span><div><span class="tr-role">الخطوة ${ORD[nPod]} · ${hasC ? 'القناعة' : 'الاستماع'}</span><h3>${esc((a.p && a.p.t) || pKind)}</h3><span class="small muted">${esc((a.p && a.p.src) || '')}${a.p && a.p.dur ? ' · ' + esc(a.p.dur) : ''} · شاهدها هنا أو استمع لها في الطريق</span></div></div>
-   ${trPodcast(a.p, 'ax' + a.n, true)}
-   <div class="row" style="justify-content:flex-end;margin-top:10px">${st.pod === 'done' && st.a.pod ? `<span class="tr-pill tr-ok">${ico('check')} أنهيتها ${fmt(String(st.a.pod).slice(0, 10))}</span>` : `<button class="btn" data-act="tr-pod" data-n="${a.n}">${ico('check')} أنهيت ${esc(pKind === 'محاضرة' ? 'المحاضرة' : 'الحلقة')}</button>`}</div></section>`}
+   ${trPodcast(a.p, 'ax' + a.n, true, a.n)}
+   <div class="row" style="justify-content:flex-end;margin-top:10px">${st.pod === 'done' && st.a.pod
+     ? `<span class="tr-pill tr-ok">${ico('check')} ${st.a.attested ? 'أقررتَ بإتمامها' : 'اكتملت'} ${fmt(String(st.a.pod).slice(0, 10))}</span>`
+     : `<button class="btn" id="trw_btn" data-act="tr-pod" data-n="${a.n}" ${trWatch(S.me, TRACK.id, a.n).pct >= trReq() ? '' : 'disabled aria-disabled="true"'}>${ico('check')} ${trWatch(S.me, TRACK.id, a.n).pct >= trReq() ? 'سجّل إتمام ' + esc(pKind === 'محاضرة' ? 'المحاضرة' : 'الحلقة') : 'تُفتح عند ' + trReq() + '%'}</button>`}</div></section>`}
   <section class="card pad tr-step"><div class="tr-step-h"><span class="tr-sn">${nCard}</span><div><span class="tr-role">الخطوة ${ORD[nCard]} · المهارة</span><h3>${esc(a.k.t)}</h3><span class="small muted">20 دقيقة في جلسة واحدة</span></div></div><p>${esc(a.k.intro)} إن لم يتوفر عمل قائم، اعتبروا البطاقة تمرينًا على المثال.</p>
    <ol class="tr-howto">${a.k.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
    <details class="tr-ex"><summary>مثال تدريبي للتوضيح</summary><p>${esc(a.k.ex)}</p></details>
@@ -402,9 +509,15 @@ Object.assign(ACT, {
   'tr-start'() { const p = trMine(); TRACK.start.f.forEach((_, i) => p.start[i] = fieldVal('trs_' + i)); if (!Object.values(p.start).some(v => v)) { toast('اكتب سطر واحد على الأقل'); return } trSave(p, 'start'); toast('حُفظت وقفتك. بالتوفيق في المسار'); draw() },
   'tr-ref'(t) { const p = trMine(), n = t.dataset.n; p.axes[n] = p.axes[n] || {}; p.axes[n].reflect = fieldVal('tr_ref'); trSave(p); toast('حُفظت') },
   'tr-pod'(t) {
-    const p = trMine(), n = t.dataset.n;
-    if (n === 'ai') { p.bonus.pod = nowISO() } else { p.axes[n] = p.axes[n] || {}; p.axes[n].pod = nowISO() }
-    trSave(p, 'podcast'); toast('سُجّل استماعك للحلقة'); draw();
+    const p = trMine(), n = t.dataset.n, att = t.dataset.attest === '1';
+    if (n === 'ai') { p.bonus.pod = nowISO() }
+    else {
+      const w = trWatch(S.me, TRACK.id, n);
+      if (!att && w.pct < trReq()) return toast('ما اكتملت بعد', `سمعتَ ${Math.floor(w.pct)}% وتُحتسب عند ${trReq()}%`);
+      p.axes[n] = p.axes[n] || {}; p.axes[n].pod = nowISO();
+      if (att) p.axes[n].attested = true;   /* إقرارٌ ذاتي: يُسم كما تسمه المكتبة */
+    }
+    trSave(p, 'podcast'); toast(att ? 'سُجّل إقرارك' : 'اكتملت المحاضرة'); draw();
   },
   'tr-bonus'() { const p = trMine(); p.bonus.f = TRACK.bonus.f.map((_, i) => fieldVal('trb_' + i)); p.bonus.at = nowISO(); trSave(p, 'bonus'); toast('حُفظت بطاقة التجربة') },
   'tr-card'(t) {
@@ -567,6 +680,9 @@ ACT['tr-open'] = t => { S.track = t.dataset.t; S.trackAxis = null; go('track') }
 
 /* ---------- التنسيق ---------- */
 (() => { const st = document.createElement('style'); st.textContent = `
+.trw{margin:8px 0 6px}
+.trw-bar{height:5px;border-radius:99px;background:#E3DCD1;overflow:hidden;max-width:360px}
+.trw-bar i{display:block;height:100%;border-radius:99px;background:var(--teal,#007497);transition:width .4s}
 .tr-feat{display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between;position:relative;overflow:hidden;padding:20px 22px;margin-bottom:16px;border:0;background:linear-gradient(135deg,#0C3A5E,var(--navy))}
 .tr-feat-pat{position:absolute;inset:0;opacity:.14;pointer-events:none}
 .tr-feat-b{position:relative;z-index:1;flex:1;min-width:240px}
