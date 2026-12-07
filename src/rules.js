@@ -1,5 +1,5 @@
 // قواعد الصلاحيات في الخادم — مشتركة
-const OWNER = { users: 'id', assess: 'empId', enrolls: 'userId', completions: 'userId', surveys: 'userId', attempts: 'userId', progress: 'userId', tests: 'userId', libenr: 'userId', readprog: 'userId', comments: 'userId', extreq: 'userId', visits: 'userId', retakes: 'userId', files: 'by', mgrEvals: 'by', mails: 'to', trackprog: 'userId' };
+const OWNER = { users: 'id', assess: 'empId', enrolls: 'userId', completions: 'userId', surveys: 'userId', attempts: 'userId', progress: 'userId', tests: 'userId', libenr: 'userId', readprog: 'userId', comments: 'userId', extreq: 'userId', visits: 'userId', retakes: 'userId', files: 'by', mgrEvals: 'by', mails: 'to', trackprog: 'userId', nominations: 'empId' };
 const TM_COLS = ['jobs','comps','courses','libs','programs','plans','trainers','kpis','kpiMeas','kpiLinks','readings','enrolls','completions','surveys','attempts','progress','tests','mgrEvals','nominations','libenr','readprog','comments','extreq','visits','retakes','files','assess','tracks','trackprog'];
 const ADM_COLS = ['users','depts','jobs','comps'];
 export const changed = (a, b) => { const ks = new Set([...Object.keys(a || {}), ...Object.keys(b || {})]); return [...ks].filter(k => JSON.stringify((a || {})[k]) !== JSON.stringify((b || {})[k])) };
@@ -125,7 +125,15 @@ export function authorize(ses, col, oldO, newO, del, ctx) {
     const T = team(me), target = row && (row.userId || row.empId);
     if (col === 'assess' && T.includes(target) && only('mgr','mgrAt','causes','note','history')) return true;
     if (col === 'mgrEvals' && row.by === me && T.includes(row.userId)) return true;
-    if (col === 'nominations' && (!row.userId || T.includes(row.userId) || row.by === me)) return true;
+    /* الترشيح يحمل صاحبه في empId لا userId، وكان الشرط يبدأ بـ«!row.userId»
+       فيصدق دائمًا: فمرّ ترشيحُ موظفٍ من قسمٍ آخر، ومرّ محوُ ترشيحٍ كتبته
+       إدارة التدريب. العضويةُ تُسأل عن المالك الفعلي، قديمًا وجديدًا. */
+    if (col === 'nominations') {
+      const oldT = oldO && (oldO.userId || oldO.empId);
+      if (!target || !T.includes(target)) return 'الترشيح لمن في فريقك وحدهم';
+      if (oldT && !T.includes(oldT)) return 'الترشيح لمن في فريقك وحدهم';
+      return true;
+    }
     if (col === 'enrolls' && T.includes(target) && (!oldO ? true : only('status','note','lmBy','lmAt','decidedAt','decisions','statusLog'))) return true;
     if (['visits','extreq'].includes(col) && T.includes(target) && only('status','decisions','decidedAt','mgrNote','statusLog')) return true;
     if (col === 'trackprog' && oldO && T.includes(oldO.userId) && only('acks')) return true;
@@ -275,8 +283,11 @@ export function readFilter(ses, col, row, ctx) {
   }
 
   const ownerF = OWNER[col];
-  if (!ownerF) return row;                          // الفهارس والإعدادات: مشتركة
-  const subject = row[ownerF] || row.userId || row.empId;
+  /* القائمتان منفصلتان: مجموعةٌ في PRIVATE بلا مفتاحٍ في OWNER كانت
+     تخرج من هنا قبل أن يُسأل عنها فحصُ الخصوصية — فمرّت «الترشيحات»
+     بكاملها إلى كل من يسجّل الدخول. الفهارس تُشارَك بإعلان، لا بسهو. */
+  if (!ownerF && !PRIVATE.includes(col) && !PROJECT[col]) return row;
+  const subject = (ownerF && row[ownerF]) || row.userId || row.empId;
   const mine = subject === me || row.by === me;
   if (mine) return row;
   if (role === 'trainmgr' && TM_COLS.includes(col)) return row;

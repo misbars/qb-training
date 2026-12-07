@@ -230,13 +230,32 @@ const AUD_ONE = {
   'load.demo': 'تحميل بيانات تجريبية', 'purge.demo': 'حذف البيانات التجريبية', 'demo.guest': 'إنشاء حساب تجربة',
   'password.reset': 'إصدار كلمة مرور مؤقتة', 'password.change': 'تغيير كلمة المرور', nudge: 'إرسال تذكير',
   'role.switch': 'تبديل الدور', 'seek.blocked': 'منع التقديم في الفيديو', 'user.import': 'استيراد مستخدمين',
-  'settings.update': 'تعديل الإعدادات', 'enroll.promote': 'ترقية من قائمة الانتظار'
+  'settings.update': 'تعديل الإعدادات', 'enroll.promote': 'ترقية من قائمة الانتظار',
+  /* سجل التدقيق هو ما تقرؤه الإدارة حين تسأل «من فعل هذا؟». وكان ما لا
+     يجد له اسمًا عربيًّا يُعرض بمفتاحه الإنجليزي كما هو: عشرون إجراءً
+     وسبعةَ عشر نوعًا من أصل ما يُسجَّل. والمِنخل لم يرَ إلا «session»
+     لأن البذرة لا توقظ البقية. */
+  'comm.delegate': 'تفويض اعتماد الزيارات', 'comm.delegate.clear': 'إلغاء تفويض اعتماد الزيارات',
+  'lesson.dur.sync': 'تحديث مدة درس', 'lesson.yt.open': 'فتح درس في يوتيوب',
+  'lib.split': 'تقسيم مادة إلى دروس', 'survey.submit': 'إرسال استبانة رضا',
+  'test.score': 'تسجيل نتيجة اختبار', 'track.add': 'إضافة مسار لموظف',
+  'track.request': 'طلب انضمام إلى مسار', 'track.rm': 'إلغاء مسار موظف',
+  'trainer.create': 'إضافة مدرب', 'trainer.doc': 'إرفاق وثيقة مدرب',
+  'trainer.rate': 'تقييم مدرب', 'trainer.status': 'تغيير حالة مدرب',
+  'trainer.update': 'تعديل بيانات مدرب', 'visit.report': 'رفع تقرير زيارة',
+  'visit.save': 'حفظ طلب زيارة', 'visit.submit': 'إرسال طلب زيارة',
+  'yt.embed.fail': 'تعذّر تضمين فيديو', 'yt.embed.ok': 'نجح تضمين فيديو'
 };
 const AUD_SUBJ = {
   user: 'حساب', dept: 'إدارة أو قسم', job: 'وصف وظيفي', comp: 'كفاية', course: 'دورة', lib: 'مادة في المكتبة',
   enroll: 'تسجيل', plan: 'خطة تدريبية', kpi: 'مؤشر', program: 'برنامج', reading: 'مادة قراءة', comment: 'تعليق',
   assess: 'تقييم مهارات', exam: 'اختبار', ext: 'طلب خارجي', retake: 'إعادة اختبار', lesson: 'درس',
-  attend: 'حضور', pretest: 'اختبار قبلي', course_close: 'إغلاق دورة'
+  attend: 'حضور', pretest: 'اختبار قبلي', course_close: 'إغلاق دورة',
+  attempt: 'محاولة اختبار', completion: 'شهادة', data: 'بيانات المنصة', eval: 'تقييم رئيس',
+  extreq: 'طلب تدريب خارجي', libenr: 'تسجيل في مادة', permission: 'صلاحية',
+  readprog: 'تقدّم قراءة', report: 'تقرير', session: 'جلسة', settings: 'الإعدادات',
+  survey: 'استبانة', test: 'اختبار', tracks: 'المسارات', trainer: 'مدرب',
+  users: 'المستخدمون', visit: 'زيارة ميدانية'
 };
 const AUD_VERB = {
   create: 'إنشاء', update: 'تعديل', delete: 'حذف', status: 'تغيير حالة', submit: 'إرسال', approve: 'اعتماد',
