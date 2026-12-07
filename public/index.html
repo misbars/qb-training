@@ -1164,6 +1164,7 @@ const IC={
  play:'<polygon points="6 4 20 12 6 20 6 4"/>',
  lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
  down:'<path d="M6 9l6 6 6-6"/>',
+ filter:'<path d="M3 4h18l-7 8v6l-4 2v-8z"/>',
  download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
  edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
  eye:'<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>',
@@ -1195,7 +1196,7 @@ const stars=(v)=>`<span class="stars" role="img" aria-label="${v} من 5">${[1,2
 const SETTINGS_DEFAULT={requiredPct:100,passScore:70,maxAttempts:3,allowRetake:true,seekForward:false,maxRate:1,lmApproval:false,showDemo:true,schemaV:3,minDwell:6,planYear:null,emailDomain:'qb.org.sa',demoLoaded:false};
 const COLS=['users','depts','jobs','comps','assess','courses','libs','enrolls','completions','surveys','attempts','progress','tests','mgrEvals','kpis','kpiMeas','kpiLinks','programs','plans','trainers','mails','audit','nominations','libenr','readings','readprog','comments','extreq','visits','retakes','files','tracks','trackprog'];
 const DB={settings:clone(SETTINGS_DEFAULT)};COLS.forEach(c=>DB[c]=[]);
-const S={me:null,role:null,view:'home',nav:false,dd:false,um:false,showDemo:true,f:{q:'',cat:'all',fmt:'all',sort:'date',rec:false},tab:{},sel:{},mailSel:null,cache:{}};
+const S={me:null,role:null,view:'home',nav:false,dd:false,um:false,afOpen:false,showDemo:true,f:{q:'',cat:'all',fmt:'all',sort:'date',rec:false},tab:{},sel:{},mailSel:null,cache:{}};
 
 /* ================= الاستمرارية: الخادم (حفظ على مستوى السجل + كشف التعارض + مزامنة حية) ================= */
 const P={mode:'server',msg:'متصل بالخادم',dirty:new Set(),t:null,busy:false,failed:false,base:{},vers:{},seq:0,online:true};
@@ -2563,7 +2564,7 @@ function libDash(){
     ${rows.length?`<div class="kv"><dt>متوسط نسبة الإتمام</dt><dd><b class="num">${num(avg(rows.map(r=>r.pct)),1)}%</b></dd><dt>متوسط درجة الاختبار</dt><dd>${scores.length?`<b class="num">${num(avg(scores),1)}%</b> <span class="small muted">(أفضل محاولة لكل متعلّم، ن=${scores.length})</span>`:'<span class="muted">لا اختبارات بعد</span>'}</dd><dt>الأكثر تشغيلًا</dt><dd>${most?esc(most.l.title)+' <span class="small muted">('+most.plays+' تشغيلًا)</span>':'—'}</dd><dt>الأقل إتمامًا</dt><dd>${least&&least.rate!=null?esc(least.l.title)+' <span class="small muted">('+num(least.rate,0)+'%)</span>':'—'}</dd></div>`:'<div class="empty">لا بيانات مطابقة للمرشّحات</div>'}</section>
    <section class="card pad"><h3>التوزيع حسب الإدارة</h3><div class="h-sub" style="margin-bottom:10px">عدد المستفيدين</div>${Object.keys(byDept).length?Object.entries(byDept).map(([d,s])=>`<div class="hb" style="grid-template-columns:150px 1fr 36px"><span class="t">${esc(d)}</span><div class="bar navy"><i style="width:${s.size/dmax*100}%"></i></div><b class="num">${s.size}</b></div>`).join(''):'<div class="muted">لا بيانات</div>'}</section>
   </div>
-  <section class="card"><div class="row between center pad" style="padding-bottom:0"><h3>سجل المتعلّمين</h3><div class="row" style="gap:8px"><button class="btn ghost sm" data-act="exp-lib" data-fmt="xlsx">Excel</button></div></div><div class="tbl-wrap"><table class="sm-t"><thead><tr><th>الموظف</th><th>الدورة</th><th>الإتمام</th><th>تشغيل</th><th>ساعات فعلية</th><th>الاختبار</th><th>الحالة</th><th>آخر مشاهدة</th><th></th></tr></thead><tbody>${rows.length?rows.map(r=>`<tr><td>${esc(r.u.name)} ${demoTag(r.u)}</td><td>${esc(r.l.title)}</td><td style="min-width:110px"><div class="pbar"><i style="width:${r.pct}%"></i></div><span class="small num">${r.pct}%</span></td><td class="num">${r.plays}</td><td class="num">${num(r.secs/3600,2)}</td><td>${r.best!=null?`<span style="white-space:nowrap"><b class="num">${r.best}%</b> <span class="small muted">(${r.att} ${r.att===1?'محاولة':r.att===2?'محاولتان':'محاولات'})</span></span>`:'—'}</td><td>${r.passed?'<span class="tag ok">ناجح</span>':'<span class="tag warn">غير مكتمل</span>'}${r.attested?' <span class="tag mini" title="إقرار ذاتي غير مُتحقَّق">إقرار</span>':''}</td><td class="small">${r.last?esc(fmt(r.last)):'—'}</td><td style="text-align:end"><button class="btn ghost sm" data-act="watch-detail" data-u="${r.u.id}" data-l="${r.l.id}">التفاصيل</button></td></tr>`).join(''):'<tr><td colspan="9" class="muted" style="text-align:center;padding:24px">لا بيانات</td></tr>'}</tbody></table></div></section>
+  <section class="card"><div class="row between center pad" style="padding-bottom:0"><h3>سجل المتعلّمين</h3><div class="row" style="gap:8px"><button class="btn ghost sm" data-act="exp-lib" data-fmt="xlsx">تصدير Excel</button></div></div><div class="tbl-wrap"><table class="sm-t"><thead><tr><th>الموظف</th><th>الدورة</th><th>الإتمام</th><th>تشغيل</th><th>ساعات فعلية</th><th>الاختبار</th><th>الحالة</th><th>آخر مشاهدة</th><th></th></tr></thead><tbody>${rows.length?rows.map(r=>`<tr><td>${esc(r.u.name)} ${demoTag(r.u)}</td><td>${esc(r.l.title)}</td><td style="min-width:110px"><div class="pbar"><i style="width:${r.pct}%"></i></div><span class="small num">${r.pct}%</span></td><td class="num">${r.plays}</td><td class="num">${num(r.secs/3600,2)}</td><td>${r.best!=null?`<span style="white-space:nowrap"><b class="num">${r.best}%</b> <span class="small muted">(${r.att} ${r.att===1?'محاولة':r.att===2?'محاولتان':'محاولات'})</span></span>`:'—'}</td><td>${r.passed?'<span class="tag ok">ناجح</span>':'<span class="tag warn">غير مكتمل</span>'}${r.attested?' <span class="tag mini" title="إقرار ذاتي غير مُتحقَّق">إقرار</span>':''}</td><td class="small">${r.last?esc(fmt(r.last)):'—'}</td><td style="text-align:end"><button class="btn ghost sm" data-act="watch-detail" data-u="${r.u.id}" data-l="${r.l.id}">التفاصيل</button></td></tr>`).join(''):'<tr><td colspan="9" class="muted" style="text-align:center;padding:24px">لا بيانات</td></tr>'}</tbody></table></div></section>
   <p class="ins" style="margin-top:10px">«ساعات التعلّم الإلكتروني» تُحسب من الثواني المُشغَّلة تشغيلًا متصلًا، وليست الساعات المعتمدة في الشهادة.</p>`;
 }
 function libCourses(){
@@ -4168,8 +4169,10 @@ function vActivities(){
   const val={emp:r=>(U(r.userId)||{}).name||'',dept:r=>deptName(r.deptId),type:r=>ACT_TYPES[r.type],title:r=>r.title,status:r=>ST_AR[r.status]||'',date:r=>r.date||'',hours:r=>r.hours||0,dur:r=>r.durMin||0}[f.sort]||(r=>r.date||'');
   rows.sort((a,b)=>{const x=val(a),y=val(b);const c=typeof x==='number'?x-y:String(x).localeCompare(String(y),'ar');return f.desc?-c:c});
   const th=(k2,l)=>`<th><button class="btn ghost sm" style="padding:2px 6px" data-act="af-sort" data-k="${k2}">${l}${f.sort===k2?(f.desc?' ▼':' ▲'):''}</button></th>`;
-  return `${pg('الأنشطة والتطوير المهني','صورة شاملة لكل أنشطة التدريب والتطوير. تُحتسب الأنشطة المكتملة أو المعتمدة فقط، والساعات التدريبية منفصلة عن مدد التطوير المهني.',`<button class="btn sec" data-act="act-export" data-fmt="xlsx">${ico('download')}Excel</button><button class="btn sec" data-act="act-export" data-fmt="pdf">PDF</button>`)}
-  <div class="card pad" style="margin-bottom:16px"><div class="grid g4" style="gap:10px">
+  return `${pg('الأنشطة والتطوير المهني','صورة شاملة لكل أنشطة التدريب والتطوير. تُحتسب الأنشطة المكتملة أو المعتمدة فقط، والساعات التدريبية منفصلة عن مدد التطوير المهني.',`<button class="btn sec" data-act="act-export" data-fmt="xlsx">${ico('download')}Excel</button><button class="btn sec" data-act="act-export" data-fmt="pdf">تصدير PDF</button>`)}
+  ${(()=>{const on=Object.entries(f).some(([k,v])=>['emp','dir','sec','type','status','from','to'].includes(k)&&v);
+    return `<button class="btn sec" data-act="af-toggle" aria-expanded="${S.afOpen||on}" style="margin-bottom:10px">${ico('filter')}${S.afOpen||on?'إخفاء التصفية':'تصفية'}${on?` <span class="badge num">${Object.entries(f).filter(([k,v])=>['emp','dir','sec','type','status','from','to'].includes(k)&&v).length}</span>`:''}</button>`})()}
+  <div class="card pad" style="margin-bottom:16px${(S.afOpen||Object.entries(f).some(([k,v])=>['emp','dir','sec','type','status','from','to'].includes(k)&&v))?'':';display:none'}"><div class="grid g4" style="gap:10px">
    ${sel('emp','الموظف',allEmployees().map(u=>[u.id,u.name]))}${sel('dir','الإدارة',dirList().map(d=>[d.id,d.name]))}${sel('sec','القسم / الوحدة',secList(f.dir).map(d=>[d.id,d.name]))}${sel('type','نوع النشاط',Object.entries(ACT_TYPES))}
    ${dt('from','من تاريخ')}${dt('to','إلى تاريخ')}${sel('status','الحالة',[['counted','معتمد / مكتمل'],['completed','مكتمل'],['approved','معتمد'],['inprogress','قيد التنفيذ'],['registered','مسجّل'],['pending','بانتظار الاعتماد'],['submitted','بانتظار اعتماد الرئيس'],['returned','أُعيد للتعديل'],['rejected','مرفوض']])}
    <div class="field"><label class="small muted">&nbsp;</label><button class="btn sec" data-act="af-reset">إعادة ضبط</button></div></div></div>
@@ -4807,7 +4810,7 @@ function vReports(){
 const scopeSel=(f)=>`<select class="inp" data-rp="dept" aria-label="النطاق">${options(DB.depts.filter(d=>inc(d)).map(d=>[d.id,(d.parent?'— ':'')+d.name]),S.rp.dept,'الجمعية كاملة')}</select>`;
 function repKpi(){
   const ks=computeKPIs(S.rp.dept,S.rp.year);const years=[...new Set([...DB.plans.map(p=>p.year),...DB.completions.map(c=>+c.date.slice(0,4)),+TODAY().slice(0,4)])].sort((a,b)=>b-a);
-  return `<div class="card pad" style="margin-bottom:16px"><div class="sel-bar">${scopeSel()}<select class="inp" data-rp="year" aria-label="السنة">${options(years.map(y=>[String(y),String(y)]),S.rp.year)}</select><span style="flex:1"></span><button class="btn ghost sm" data-act="exp-kpi" data-fmt="xlsx">Excel</button><button class="btn ghost sm" data-act="exp-pdf" data-sel="#kpigrid" data-name="مؤشرات التدريب.pdf">PDF</button></div></div>
+  return `<div class="card pad" style="margin-bottom:16px"><div class="sel-bar">${scopeSel()}<select class="inp" data-rp="year" aria-label="السنة">${options(years.map(y=>[String(y),String(y)]),S.rp.year)}</select><span style="flex:1"></span><button class="btn ghost sm" data-act="exp-kpi" data-fmt="xlsx">تصدير Excel</button><button class="btn ghost sm" data-act="exp-pdf" data-sel="#kpigrid" data-name="مؤشرات التدريب.pdf">تصدير PDF</button></div></div>
   <div id="kpigrid"><div class="small muted" style="margin-bottom:8px">${esc(S.rp.dept?deptName(S.rp.dept):'الجمعية كاملة')} · عام ${S.rp.year}${hasDemo()&&S.showDemo?' · <span class="tag demo mini">يتضمن بيانات تجريبية</span>':''}</div>
   <div class="grid g4">${ks.map(k=>`<div class="card kpi-c"><span class="t">${esc(k.name)}</span>${k.ok?`<span class="v">${kpiFmt(k)}</span><span class="ins">${esc(k.extra)}</span>`:`<span class="na">بيانات غير كافية</span><span class="ins">${k.v==null?'لا بيانات للحساب':'ن='+k.n+' (الحد الأدنى '+k.min+')'}</span>`}</div>`).join('')}</div></div>`;
 }
@@ -4827,7 +4830,7 @@ function deptReport(){
 }
 function repDept(){
   const f=S.rp,rows=deptReport();const tot=sum(rows.map(r=>r.hours));
-  return `<div class="card pad" style="margin-bottom:16px"><div class="sel-bar">${scopeSel()}<label class="small muted">من <input class="inp" type="date" data-rp="from" value="${f.from}" style="width:auto"></label><label class="small muted">إلى <input class="inp" type="date" data-rp="to" value="${f.to}" style="width:auto"></label><span style="flex:1"></span><button class="btn ghost sm" data-act="exp-dept" data-fmt="xlsx">Excel</button><button class="btn ghost sm" data-act="exp-pdf" data-sel="#deptrep" data-name="تقرير إنجاز الإدارة.pdf">PDF</button></div></div>
+  return `<div class="card pad" style="margin-bottom:16px"><div class="sel-bar">${scopeSel()}<label class="small muted">من <input class="inp" type="date" data-rp="from" value="${f.from}" style="width:auto"></label><label class="small muted">إلى <input class="inp" type="date" data-rp="to" value="${f.to}" style="width:auto"></label><span style="flex:1"></span><button class="btn ghost sm" data-act="exp-dept" data-fmt="xlsx">تصدير Excel</button><button class="btn ghost sm" data-act="exp-pdf" data-sel="#deptrep" data-name="تقرير إنجاز الإدارة.pdf">تصدير PDF</button></div></div>
   <div id="deptrep" class="card"><div class="pad" style="padding-bottom:6px"><h3>تقرير الإنجاز التدريبي — ${esc(f.dept?deptName(f.dept):'الجمعية كاملة')}</h3><div class="h-sub">الفترة ${fmt(f.from)} إلى ${fmt(f.to)} · ${N(rows.length)} موظفًا · مجموع الساعات ${N(tot)}${hasDemo()&&S.showDemo?' · <span class="tag demo mini">يتضمن بيانات تجريبية</span>':''}</div></div>
   <div class="tbl-wrap"><table class="sm-t"><thead><tr><th>الموظف</th><th>القسم</th><th>دورات</th><th>مكتبة</th><th>الساعات</th><th>متوسط الاختبار البعدي</th><th>الرضا</th></tr></thead><tbody>${rows.length?rows.map(r=>`<tr><td>${esc(r.u.name)}</td><td class="small">${esc(deptName(r.u.deptId))}</td><td class="num">${r.courses}</td><td class="num">${r.libs}</td><td><b class="num">${num(r.hours)}</b></td><td class="num">${r.score==null?'—':num(r.score,0)+'%'}</td><td class="num">${r.sat==null?'—':num(r.sat,0)+'%'}</td></tr>`).join('')+`<tr style="background:var(--sky-3);font-weight:600"><td colspan="2">الإجمالي</td><td class="num">${sum(rows.map(r=>r.courses))}</td><td class="num">${sum(rows.map(r=>r.libs))}</td><td class="num">${num(tot)}</td><td></td><td></td></tr>`:'<tr><td colspan="7" class="muted" style="text-align:center;padding:24px">لا موظفين في النطاق</td></tr>'}</tbody></table></div></div>`;
 }
@@ -4983,7 +4986,7 @@ function saveSettings(){
 S.af={q:''};
 function vAdmAudit(){
   const q=S.af.q.trim();let L=DB.audit.slice().reverse();if(q)L=L.filter(a=>(a.action+a.byName+a.detail+a.type).includes(q));
-  return `${pg('سجل التدقيق',`يسجّل العمليات المؤثرة: من فعل ماذا ومتى. السجل محدود بآخر ${N(3000)} عملية.`,`<button class="btn ghost sm" data-act="exp-audit" data-fmt="xlsx">Excel</button>`)}
+  return `${pg('سجل التدقيق',`يسجّل العمليات المؤثرة: من فعل ماذا ومتى. السجل محدود بآخر ${N(3000)} عملية.`,`<button class="btn ghost sm" data-act="exp-audit" data-fmt="xlsx">تصدير Excel</button>`)}
   <div class="card pad" style="margin-bottom:12px"><input class="inp" id="aq" placeholder="بحث في الإجراء أو المستخدم أو التفاصيل" value="${esc(S.af.q)}" aria-label="بحث"></div>
   <div class="card tbl-wrap"><table class="sm-t"><thead><tr><th>الوقت</th><th>المستخدم</th><th>الإجراء</th><th>النوع</th><th>التفاصيل</th></tr></thead><tbody>${L.slice(0,300).map(a=>`<tr><td class="small num" style="white-space:nowrap">${esc(tLocal(a.at))}</td><td class="small">${esc(a.byName)}<div class="muted" style="font-size:11px">${esc(ROLES[a.role]||'')}</div></td><td><span class="tag ${a.action==='denied'?'bad':''} mini">${esc(a.action)}</span></td><td class="small">${esc(a.type)}</td><td class="small">${esc(a.detail)}</td></tr>`).join('')||'<tr><td colspan="5" class="muted" style="text-align:center;padding:24px">لا سجلات</td></tr>'}</tbody></table></div><div class="small muted" style="margin-top:8px">يُعرض آخر ${Math.min(300,L.length)} من ${N(L.length)}</div>`;
 }
@@ -5097,6 +5100,7 @@ const ACT={
  navopen(){S.nav=true;draw()},navclose(){S.nav=false;draw()},
  bell(){S.dd=!S.dd;S.um=false;draw()},
  umenu(){S.um=!S.um;S.dd=false;draw()},
+ 'af-toggle'(){S.afOpen=!S.afOpen;draw()},
  openmail(t){S.dd=false;S.view='inbox';S.mailSel=t.dataset.id;const m=DB.mails.find(x=>x.id===t.dataset.id);if(m&&m.unread){m.unread=false;commit('mails')}draw()},
  mailgo(t){
   const m=DB.mails.find(x=>x.id===t.dataset.id);if(!m)return;
@@ -5585,8 +5589,8 @@ function vReportBuilder(){
       <label class="field" style="margin:0"><span class="small muted">إلى</span><input class="inp" type="date" data-rb="to" id="rb_to" value="${f.to}" min="${f.from}" style="width:auto"></label>
       ${sel('scope',o.scopes,f.scope,'النطاق')}${scopeVal}
       <span style="flex:1"></span>
-      <button class="btn sm" data-act="rb-export" data-fmt="xlsx">${ico('file')} Excel</button>
-      <button class="btn ghost sm" data-act="rb-export" data-fmt="pdf">PDF</button>
+      <button class="btn sm" data-act="rb-export" data-fmt="xlsx">${ico('file')} تصدير Excel</button>
+      <button class="btn ghost sm" data-act="rb-export" data-fmt="pdf">تصدير PDF</button>
       
     </div>
   </div>
@@ -7076,7 +7080,7 @@ VIEWS['adm-audit'] = function () {
   const L = audFiltered(), f = S.af2;
   const who = [...new Map(DB.audit.map(a => [a.by, a.byName])).entries()].filter(([k, v]) => k && v);
   return `${pg('سجل التدقيق', `يسجّل العمليات المؤثرة: من فعل ماذا ومتى. السجل محدود بآخر ${N(3000)} عملية.`,
-    `<button class="btn ghost sm" data-act="exp-audit" data-fmt="xlsx">Excel</button>`)}
+    `<button class="btn ghost sm" data-act="exp-audit" data-fmt="xlsx">تصدير Excel</button>`)}
   <div class="adm-bar">
     <div class="adm-search"><input class="inp" id="aq" value="${esc(S.af.q)}" placeholder="بحث في الإجراء أو المستخدم أو التفاصيل" aria-label="بحث"></div>
     <select class="inp" data-act="af2-set" data-k="cat" aria-label="نوع العملية">${options(AUD_CATS.map(c => [c[0], c[1]]), f.cat, 'كل أنواع العمليات')}</select>

@@ -272,7 +272,7 @@ VIEWS['adm-audit'] = function () {
   const L = audFiltered(), f = S.af2;
   const who = [...new Map(DB.audit.map(a => [a.by, a.byName])).entries()].filter(([k, v]) => k && v);
   return `${pg('سجل التدقيق', `يسجّل العمليات المؤثرة: من فعل ماذا ومتى. السجل محدود بآخر ${N(3000)} عملية.`,
-    `<button class="btn ghost sm" data-act="exp-audit" data-fmt="xlsx">Excel</button>`)}
+    `<button class="btn ghost sm" data-act="exp-audit" data-fmt="xlsx">تصدير Excel</button>`)}
   <div class="adm-bar">
     <div class="adm-search"><input class="inp" id="aq" value="${esc(S.af.q)}" placeholder="بحث في الإجراء أو المستخدم أو التفاصيل" aria-label="بحث"></div>
     <select class="inp" data-act="af2-set" data-k="cat" aria-label="نوع العملية">${options(AUD_CATS.map(c => [c[0], c[1]]), f.cat, 'كل أنواع العمليات')}</select>

@@ -114,8 +114,8 @@ function vReportBuilder(){
       <label class="field" style="margin:0"><span class="small muted">إلى</span><input class="inp" type="date" data-rb="to" id="rb_to" value="${f.to}" min="${f.from}" style="width:auto"></label>
       ${sel('scope',o.scopes,f.scope,'النطاق')}${scopeVal}
       <span style="flex:1"></span>
-      <button class="btn sm" data-act="rb-export" data-fmt="xlsx">${ico('file')} Excel</button>
-      <button class="btn ghost sm" data-act="rb-export" data-fmt="pdf">PDF</button>
+      <button class="btn sm" data-act="rb-export" data-fmt="xlsx">${ico('file')} تصدير Excel</button>
+      <button class="btn ghost sm" data-act="rb-export" data-fmt="pdf">تصدير PDF</button>
       
     </div>
   </div>
