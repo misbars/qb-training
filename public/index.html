@@ -6269,6 +6269,15 @@ function trWatchSave(force) {
   if (!force && Date.now() - TRW.saved < 9000) return;
   TRW.p.updated = nowISO(); TRW.saved = Date.now(); commit('progress');
 }
+function trEmbedFail(n, msg) {
+  const k = `${TRACK.id}|${n}`;
+  S._trFail = S._trFail || {}; if (S._trFail[k]) return; S._trFail[k] = 1;
+  audit('yt.embed.fail', 'lesson', trLesson(TRACK.id, n), msg || '');
+  const a = TR_AX(n) || {};
+  tmUsers().forEach(m => notify(m.id, `تعذّر تشغيل محاضرة في «${TRACK.title}»`, `المحور ${n}: ${a.t || ''}`,
+    `<p>${esc(msg || '')}</p><p>لا يُحتسب للموظفين تقدّمٌ في هذا المحور حتى يُعالَج السبب: استبدال المقطع، أو السماح بتضمينه من مالك القناة، أو استضافته داخل المنصة.</p>`,
+    'فتح المسارات', 'trainmgr:trackadm'));
+}
 async function trWatchBoot(key, vid, n) {
   const host = document.getElementById('trp_' + key); if (!host) return;
   if (TRW.key === key && TRW.yt && host.querySelector('iframe')) return;
@@ -6276,9 +6285,11 @@ async function trWatchBoot(key, vid, n) {
   const prev = getProg(S.me, trLesson(TRACK.id, n));
   const p = ensureProg(S.me, trLesson(TRACK.id, n), (prev && prev.dur) || 0); TRW.p = p;
   try { await ytLoadApi() } catch (e) {
-    host.innerHTML = `<div class="note warn" style="margin:0">${ico('alert')} تعذّر تشغيل المشغّل داخل المنصة (${esc(e.message)}). افتح المحاضرة في يوتيوب، ثم سجّل إتمامها — ويظهر لإدارة التدريب أنه <b>إقرارٌ ذاتي</b> لا مشاهدةٌ محسوبة.</div>`;
-    const b = document.getElementById('trw_btn'); if (b) { b.disabled = false; b.textContent = 'أقرّ بإتمام المحاضرة'; b.dataset.attest = '1' }
-    const l = document.getElementById('trw_lab'); if (l) l.textContent = 'العدّاد غير متاح الآن';
+    /* لا إقرارَ ذاتيًّا: الاحتساب داخل المنصة وحدها. وتعذّرُ المشغّل عطلٌ
+       في الأداة لا في الموظف، فتُبلَّغ إدارة التدريب ولا يُحمَّل هو وزره. */
+    host.innerHTML = `<div class="note warn" style="margin:0">${ico('alert')} تعذّر تشغيل المحاضرة داخل المنصة (${esc(e.message)}). أُبلغت إدارة التدريب، ولا يُحتسب عليك تأخّر هذا المحور حتى يُعالَج.</div>`;
+    const l = document.getElementById('trw_lab'); if (l) l.textContent = 'العدّاد متوقف — العطل من المشغّل لا منك';
+    trEmbedFail(n, e.message);
     return;
   }
   if (!document.getElementById('trp_' + key)) return;
@@ -6330,7 +6341,7 @@ function trPodcast(p, key, bare, n) {
     : `<button class="tr-yt tr-yt-off" data-act="tr-play" data-k="${key}" aria-label="تشغيل: ${esc(p.t)}" style="background-image:url(https://i.ytimg.com/vi/${p.yt}/hqdefault.jpg)"><span>${ico('play')}</span></button>`}
    <div class="tr-pod-meta"><span class="small muted">${esc(p.kind || 'حلقة بودكاست')} · ${esc(p.src)}${w && w.dur ? ' · ' + trMMSS(w.dur) : (p.dur ? ' · ' + esc(p.dur) : '')}</span>${bare ? '' : `<b>${esc(p.t)}</b>`}<span class="small">${esc(p.why)}</span>
    ${meter}
-   <a class="linkbtn" href="https://www.youtube.com/watch?v=${p.yt}" target="_blank" rel="noopener">افتحها في تطبيق يوتيوب ${ico('ext')}</a></div></div>`;
+   ${n != null ? '' : `<a class="linkbtn" href="https://www.youtube.com/watch?v=${p.yt}" target="_blank" rel="noopener">افتحها في تطبيق يوتيوب ${ico('ext')}</a>`}</div></div>`;
 }
 
 /* ---------- صفحة القائد: خريطة المسار ---------- */
@@ -6394,10 +6405,10 @@ function vTrackAxis(n) {
    ${!c.extra ? '' : c.extra.dead
      ? `<p class="small muted" style="margin-top:10px">دورة داعمة (اختيارية): ${esc(c.extra.name)} — ${esc(c.extra.pf)} <span style="color:var(--clay,#C36F61)">· رابطها لم يعد يعمل</span></p>`
      : `<p class="small" style="margin-top:10px">دورة داعمة (اختيارية): <a href="${c.extra.url}" target="_blank" rel="noopener">${esc(c.extra.name)} — ${esc(c.extra.pf)}</a></p>`}</div></section>`}
-  ${!(a.p && (a.p.yt || a.p.t)) ? '' : `<section class="card pad tr-step"><div class="tr-step-h"><span class="tr-sn">${nPod}</span><div><span class="tr-role">الخطوة ${ORD[nPod]} · ${hasC ? 'القناعة' : 'الاستماع'}</span><h3>${esc((a.p && a.p.t) || pKind)}</h3><span class="small muted">${esc((a.p && a.p.src) || '')}${a.p && a.p.dur ? ' · ' + esc(a.p.dur) : ''} · شاهدها هنا أو استمع لها في الطريق</span></div></div>
+  ${!(a.p && (a.p.yt || a.p.t)) ? '' : `<section class="card pad tr-step"><div class="tr-step-h"><span class="tr-sn">${nPod}</span><div><span class="tr-role">الخطوة ${ORD[nPod]} · ${hasC ? 'القناعة' : 'الاستماع'}</span><h3>${esc((a.p && a.p.t) || pKind)}</h3><span class="small muted">${esc((a.p && a.p.src) || '')}${a.p && a.p.dur ? ' · ' + esc(a.p.dur) : ''} · تُسمع هنا، والاحتساب داخل المنصة</span></div></div>
    ${trPodcast(a.p, 'ax' + a.n, true, a.n)}
    <div class="row" style="justify-content:flex-end;margin-top:10px;gap:10px">${st.pod === 'done' && st.a.pod
-     ? `<button class="linkbtn" data-act="tr-pod-undo" data-n="${a.n}">تراجع</button><span class="tr-pill tr-ok">${ico('check')} ${st.a.attested ? 'أقررتَ بإتمامها' : 'اكتملت'} ${fmt(String(st.a.pod).slice(0, 10))}</span>`
+     ? `<button class="linkbtn" data-act="tr-pod-undo" data-n="${a.n}">تراجع</button><span class="tr-pill tr-ok">${ico('check')} اكتملت ${fmt(String(st.a.pod).slice(0, 10))}</span>`
      : `<button class="btn" id="trw_btn" data-act="tr-pod" data-n="${a.n}" ${trWatch(S.me, TRACK.id, a.n).pct >= trReq() ? '' : 'disabled aria-disabled="true"'}>${ico('check')} ${trWatch(S.me, TRACK.id, a.n).pct >= trReq() ? 'سجّل إتمام ' + esc(pKind === 'محاضرة' ? 'المحاضرة' : 'الحلقة') : 'تُفتح عند ' + trReq() + '%'}</button>`}</div></section>`}
   <section class="card pad tr-step"><div class="tr-step-h"><span class="tr-sn">${nCard}</span><div><span class="tr-role">الخطوة ${ORD[nCard]} · المهارة</span><h3>${esc(a.k.t)}</h3><span class="small muted">20 دقيقة في جلسة واحدة</span></div></div><p>${esc(a.k.intro)} إن لم يتوفر عمل قائم، اعتبروا البطاقة تمرينًا على المثال.</p>
    <ol class="tr-howto">${a.k.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
@@ -6549,15 +6560,14 @@ Object.assign(ACT, {
   'tr-start'() { const p = trMine(); TRACK.start.f.forEach((_, i) => p.start[i] = fieldVal('trs_' + i)); if (!Object.values(p.start).some(v => v)) { toast('اكتب سطر واحد على الأقل'); return } trSave(p, 'start'); toast('حُفظت وقفتك. بالتوفيق في المسار'); draw() },
   'tr-ref'(t) { const p = trMine(), n = t.dataset.n; p.axes[n] = p.axes[n] || {}; p.axes[n].reflect = fieldVal('tr_ref'); trSave(p); toast('حُفظت') },
   'tr-pod'(t) {
-    const p = trMine(), n = t.dataset.n, att = t.dataset.attest === '1';
+    const p = trMine(), n = t.dataset.n;
     if (n === 'ai') { p.bonus.pod = nowISO() }
     else {
       const w = trWatch(S.me, TRACK.id, n);
-      if (!att && w.pct < trReq()) return toast('ما اكتملت بعد', `سمعتَ ${Math.floor(w.pct)}% وتُحتسب عند ${trReq()}%`);
+      if (w.pct < trReq()) return toast('ما اكتملت بعد', `سمعتَ ${Math.floor(w.pct)}% وتُحتسب عند ${trReq()}%`);
       p.axes[n] = p.axes[n] || {}; p.axes[n].pod = nowISO();
-      if (att) p.axes[n].attested = true;   /* إقرارٌ ذاتي: يُسم كما تسمه المكتبة */
     }
-    trSave(p, 'podcast'); toast(att ? 'سُجّل إقرارك' : 'اكتملت المحاضرة'); draw();
+    trSave(p, 'podcast'); toast('اكتملت المحاضرة'); draw();
   },
   /* ما سُجّل بالخطأ يُمحى: كان زرُّ الإقرار القديم يُحتسب بنقرةٍ واحدة،
      ومن ضغطه قبل أن يسمع ما كان له من المنصة مخرج. */
