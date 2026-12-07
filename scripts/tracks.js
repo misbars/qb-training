@@ -179,12 +179,12 @@ function trRing(done, total) {
   const pct = Math.round(done / total * 100);
   return `<div class="tr-ring" style="background:conic-gradient(var(--sky) ${pct}%,rgba(255,255,255,.16) 0)"><div><b class="num">${done}</b><span>من ${total}</span></div></div>`;
 }
-function trPodcast(p, key) {
+function trPodcast(p, key, bare) {
   const loaded = S._trPlay === key;
   return `<div class="tr-pod">${loaded
     ? `<div class="tr-yt"><iframe src="https://www.youtube-nocookie.com/embed/${p.yt}?autoplay=1&rel=0" title="${esc(p.t)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`
     : `<button class="tr-yt tr-yt-off" data-act="tr-play" data-k="${key}" aria-label="تشغيل الحلقة: ${esc(p.t)}" style="background-image:url(https://i.ytimg.com/vi/${p.yt}/hqdefault.jpg)"><span>${ico('play')}</span></button>`}
-   <div class="tr-pod-meta"><span class="small muted">${esc(p.kind || 'حلقة بودكاست')} · ${esc(p.src)}${p.dur ? ' · ' + esc(p.dur) : ''}</span><b>${esc(p.t)}</b><span class="small">${esc(p.why)}</span>
+   <div class="tr-pod-meta"><span class="small muted">${esc(p.kind || 'حلقة بودكاست')} · ${esc(p.src)}${p.dur ? ' · ' + esc(p.dur) : ''}</span>${bare ? '' : `<b>${esc(p.t)}</b>`}<span class="small">${esc(p.why)}</span>
    <a class="linkbtn" href="https://www.youtube.com/watch?v=${p.yt}" target="_blank" rel="noopener">افتحها في تطبيق يوتيوب ${ico('ext')}</a></div></div>`;
 }
 
@@ -250,7 +250,7 @@ function vTrackAxis(n) {
      ? `<p class="small muted" style="margin-top:10px">دورة داعمة (اختيارية): ${esc(c.extra.name)} — ${esc(c.extra.pf)} <span style="color:var(--clay,#C36F61)">· رابطها لم يعد يعمل</span></p>`
      : `<p class="small" style="margin-top:10px">دورة داعمة (اختيارية): <a href="${c.extra.url}" target="_blank" rel="noopener">${esc(c.extra.name)} — ${esc(c.extra.pf)}</a></p>`}</div></section>`}
   ${!(a.p && (a.p.yt || a.p.t)) ? '' : `<section class="card pad tr-step"><div class="tr-step-h"><span class="tr-sn">${nPod}</span><div><span class="tr-role">الخطوة ${ORD[nPod]} · ${hasC ? 'القناعة' : 'الاستماع'}</span><h3>${esc((a.p && a.p.t) || pKind)}</h3><span class="small muted">${esc((a.p && a.p.src) || '')}${a.p && a.p.dur ? ' · ' + esc(a.p.dur) : ''} · شاهدها هنا أو استمع لها في الطريق</span></div></div>
-   ${trPodcast(a.p, 'ax' + a.n)}
+   ${trPodcast(a.p, 'ax' + a.n, true)}
    <div class="row" style="justify-content:flex-end;margin-top:10px">${st.pod === 'done' && st.a.pod ? `<span class="tr-pill tr-ok">${ico('check')} أنهيتها ${fmt(String(st.a.pod).slice(0, 10))}</span>` : `<button class="btn" data-act="tr-pod" data-n="${a.n}">${ico('check')} أنهيت ${esc(pKind === 'محاضرة' ? 'المحاضرة' : 'الحلقة')}</button>`}</div></section>`}
   <section class="card pad tr-step"><div class="tr-step-h"><span class="tr-sn">${nCard}</span><div><span class="tr-role">الخطوة ${ORD[nCard]} · المهارة</span><h3>${esc(a.k.t)}</h3><span class="small muted">20 دقيقة في جلسة واحدة</span></div></div><p>${esc(a.k.intro)} إن لم يتوفر عمل قائم، اعتبروا البطاقة تمرينًا على المثال.</p>
    <ol class="tr-howto">${a.k.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
