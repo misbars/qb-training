@@ -111,7 +111,7 @@ function trEligible(u, t) {
   if ((t.extra || []).includes(u.id)) return true;
   return (t.roles || []).some(r => (u.roles || []).includes(r));
 }
-const myTracks = uid => { const u = U(uid); return trAll().filter(t => trEligible(u, t)) };
+const myTracks = uid => { const u = U(uid); return trAll().filter(t => trEligible(u, t)).sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0)) };
 /* المسار المعروض: ما اختاره المستخدم، وإلا أول مسار يخصّه، وإلا البذرة */
 function trCurId() {
   if (S.track && trackById(S.track)) return S.track;
@@ -141,21 +141,29 @@ function trCert(uid, n) {
 function trAxisState(uid, n) {
   const p = trProg(uid) || { axes: {} }, a = Object.assign({}, (p.axes || {})[n] || {}, (p.acks || {})[n] ? { ack: p.acks[n] } : {});
   const cert = trCert(uid, n);
-  const course = cert ? (cert.status === 'approved' ? 'done' : cert.status === 'rejected' ? 'rejected' : 'pending') : 'todo';
   const ax = TR_AX(n) || {}, hasPod = !!(ax.p && (ax.p.yt || ax.p.t));
+  /* محورٌ بلا دورةٍ خارجية: محاضرةٌ تُسمع هنا، لا شهادةَ تُرفع. كانت
+     الدورة مفترضةً في كل محور، فمحورٌ بلا «c» يُسقط الشاشة، وبطاقةُ
+     التطبيق لا تُفتح أبدًا لأنها معلّقةٌ على شهادةٍ لا وجود لها. */
+  const hasCourse = !!ax.c;
+  const course = !hasCourse ? 'none'
+    : cert ? (cert.status === 'approved' ? 'done' : cert.status === 'rejected' ? 'rejected' : 'pending') : 'todo';
   const pod = (!hasPod || a.pod) ? 'done' : 'todo', card = a.card && a.card.at ? 'done' : 'todo';
-  const done = course === 'done' && pod === 'done' && card === 'done';
-  const started = course !== 'todo' || pod === 'done' || card === 'done' || !!(a.reflect || '').trim();
-  return { course, pod, card, done, started, cert, a, hasPod };
+  /* ما يفتح بطاقة التطبيق: الشهادة حيث توجد دورة، وإنهاءُ المحاضرة حيث لا توجد */
+  const lock = hasCourse ? course === 'todo' : (hasPod && pod !== 'done');
+  const done = (!hasCourse || course === 'done') && pod === 'done' && card === 'done';
+  const started = (hasCourse && course !== 'todo') || pod === 'done' || card === 'done' || !!(a.reflect || '').trim();
+  return { course, pod, card, done, started, cert, a, hasPod, hasCourse, lock };
 }
 function trSummary(uid) {
   const st = TRACK.axes.map(x => trAxisState(uid, x.n));
   const done = st.filter(s => s.done).length;
+  const anyCourse = st.some(s => s.hasCourse);
   const hours = st.reduce((s, x) => s + (x.course === 'done' ? (+x.cert.hours || 0) : 0), 0);
   const cards = st.filter(s => s.card === 'done').length, pending = st.filter(s => s.course === 'pending').length;
   const next = TRACK.axes.find((x, i) => !st[i].done);
   const p = trProg(uid);
-  return { st, done, hours, cards, pending, next, final: p && p.final, started: st.some(s => s.started) || !!(p && Object.values(p.start || {}).some(v => (v || '').trim())) };
+  return { st, done, hours, cards, pending, next, anyCourse, final: p && p.final, started: st.some(s => s.started) || !!(p && Object.values(p.start || {}).some(v => (v || '').trim())) };
 }
 function trSave(p, what) { commit('trackprog'); if (what) audit('track.' + what, 'trackprog', p.id, TRACK.title) }
 function trNotifyUp(subj, body) {
@@ -176,8 +184,8 @@ function trPodcast(p, key) {
   return `<div class="tr-pod">${loaded
     ? `<div class="tr-yt"><iframe src="https://www.youtube-nocookie.com/embed/${p.yt}?autoplay=1&rel=0" title="${esc(p.t)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`
     : `<button class="tr-yt tr-yt-off" data-act="tr-play" data-k="${key}" aria-label="تشغيل الحلقة: ${esc(p.t)}" style="background-image:url(https://i.ytimg.com/vi/${p.yt}/hqdefault.jpg)"><span>${ico('play')}</span></button>`}
-   <div class="tr-pod-meta"><span class="small muted">حلقة بودكاست · ${esc(p.src)} · ${esc(p.dur)}</span><b>${esc(p.t)}</b><span class="small">${esc(p.why)}</span>
-   <a class="linkbtn" href="https://www.youtube.com/watch?v=${p.yt}" target="_blank" rel="noopener">اسمعها في تطبيق يوتيوب ${ico('ext')}</a></div></div>`;
+   <div class="tr-pod-meta"><span class="small muted">${esc(p.kind || 'حلقة بودكاست')} · ${esc(p.src)}${p.dur ? ' · ' + esc(p.dur) : ''}</span><b>${esc(p.t)}</b><span class="small">${esc(p.why)}</span>
+   <a class="linkbtn" href="https://www.youtube.com/watch?v=${p.yt}" target="_blank" rel="noopener">افتحها في تطبيق يوتيوب ${ico('ext')}</a></div></div>`;
 }
 
 /* ---------- صفحة القائد: خريطة المسار ---------- */
@@ -185,17 +193,24 @@ function vTrackMap() {
   const u = ME(), sm = trSummary(S.me), p = trProg(S.me) || { start: {} };
   const startDone = Object.values(p.start || {}).some(v => (v || '').trim());
   const all = sm.done === TRACK.axes.length;
+  /* مسارٌ محاضراتُه هنا ولا شهادةَ خارجية فيه: خطوتان لا ثلاث، ولا ساعاتٍ تُعرض */
+  const steps = sm.anyCourse ? 'ثلاث خطوات' : 'خطوتان';
+  const legend = sm.anyCourse
+    ? `<span><b>الدورة</b> = المعرفة</span><span><b>الحلقة</b> = القناعة</span><span><b>بطاقة التطبيق</b> = المهارة</span>`
+    : `<span><b>المحاضرة</b> = المعرفة</span><span><b>بطاقة التطبيق</b> = الأثر</span>`;
   return `${pg(TRACK.title, TRACK.audience)}
-  <div class="card tr-hero"><div class="tr-hero-t"><h2>${axN(TRACK.axes.length)}، لكل محور ثلاث خطوات</h2><p>${esc(TRACK.intro)}</p>
-    <div class="tr-legend"><span><b>الدورة</b> = المعرفة</span><span><b>الحلقة</b> = القناعة</span><span><b>بطاقة التطبيق</b> = المهارة</span></div></div>
-    <div class="tr-hero-s">${trRing(sm.done, TRACK.axes.length)}<div><b>محاور مكتملة</b><span class="num">${num(sm.hours)} ساعة معتمدة</span>${sm.pending ? `<span>${sm.pending} شهادة بانتظار الاعتماد</span>` : ''}</div></div></div>
+  <div class="card tr-hero${TRACK.pin ? ' tr-hero-pin' : ''}"><div class="tr-hero-t"><h2>${axN(TRACK.axes.length)}، لكل محور ${steps}</h2><p>${esc(TRACK.intro)}</p>
+    <div class="tr-legend">${legend}</div></div>
+    <div class="tr-hero-s">${trRing(sm.done, TRACK.axes.length)}<div><b>محاور مكتملة</b>${sm.anyCourse
+      ? `<span class="num">${num(sm.hours)} ساعة معتمدة</span>${sm.pending ? `<span>${sm.pending} شهادة بانتظار الاعتماد</span>` : ''}`
+      : `<span class="num">${sm.cards} بطاقة تطبيق مرسلة</span>`}</div></div></div>
   ${startDone ? '' : `<div class="card pad tr-start"><h3>${ico('flag')} قبل ما تبدأ: وقفة مع واقع عملكم</h3><p>${esc(TRACK.start.q)}</p>
     <div class="fgrid">${TRACK.start.f.map((l, i) => `<div class="field"><label for="trs_${i}">${l}</label><textarea class="inp" id="trs_${i}" rows="2" maxlength="400">${esc((p.start || {})[i] || '')}</textarea></div>`).join('')}</div>
     <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-act="tr-start">احفظ وابدأ المسار</button></div></div>`}
   <div class="tr-grid">${TRACK.axes.map((a, i) => { const s = sm.st[i];
     return `<button class="card tr-ax ${s.done ? 'is-done' : ''} ${sm.next && sm.next.n === a.n && !s.done ? 'is-next' : ''}" data-act="tr-axis" data-n="${a.n}">
       <span class="tr-n num">${String(a.n).padStart(2, '0')}</span><span class="tr-ax-t"><b>${esc(a.t)}</b><span>${esc(a.s)}</span></span>
-      <span class="tr-ax-st">${trPill('الدورة', s.course)}${s.hasPod ? trPill('الحلقة', s.pod) : ''}${trPill('التطبيق', s.card)}</span></button>` }).join('')}</div>
+      <span class="tr-ax-st">${s.hasCourse ? trPill('الدورة', s.course) : ''}${s.hasPod ? trPill(s.hasCourse ? 'الحلقة' : 'المحاضرة', s.pod) : ''}${trPill('التطبيق', s.card)}</span></button>` }).join('')}</div>
   <div class="grid g2" style="margin-top:16px">
    ${!TRACK.bonus ? '' : `<button class="card pad tr-bonus" data-act="tr-axis" data-n="ai"><span class="small muted">حلقة إضافية</span><b>${esc(TRACK.bonus.t)}</b><span class="small">${esc(TRACK.bonus.s)}</span></button>`}
    <div class="card pad tr-final ${all ? 'ready' : ''}"><b>${ico('award')} بطاقة الإنجاز</b>
@@ -210,15 +225,18 @@ function vTrackAxis(n) {
   const a = TR_AX(n); if (!a) { S.trackAxis = null; return vTrackMap() }
   const st = trAxisState(S.me, a.n), card = (st.a.card || {}), c = a.c;
   const prev = TR_AX(a.n - 1), next = TR_AX(a.n + 1);
+  const hasC = st.hasCourse, hasP = st.hasPod, ORD = ['', 'الأولى', 'الثانية', 'الثالثة'];
+  const nPod = hasC ? 2 : 1, nCard = (hasC ? 1 : 0) + (hasP ? 1 : 0) + 1;
+  const pKind = (a.p && a.p.kind) || 'حلقة';
   const certBlock = st.course === 'done' ? `<div class="note ok">${ico('check')} اعتُمدت شهادتك وأُضيفت <b class="num">${num(st.cert.hours)}</b> ساعة لسجلك.</div>`
     : st.course === 'pending' ? `<div class="note">${ico('clock')} شهادتك عند إدارة التدريب للاعتماد.</div>`
     : `${st.course === 'rejected' ? `<div class="note warn">لم تُعتمد الشهادة: ${esc((st.cert.decisions || []).filter(d => d.action === 'reject').slice(-1).map(d => d.note)[0] || '')}</div>` : ''}<button class="btn" data-act="tr-cert" data-n="${a.n}">${ico('upload')} ارفع شهادة الإتمام</button>`;
   return `<div class="tr-back"><button class="linkbtn" data-act="tr-axis" data-n="">${ico('menu')} خريطة المسار</button></div>
   <div class="tr-axhead"><span class="tr-n num">${String(a.n).padStart(2, '0')}</span><div><h1>${esc(a.t)}</h1><p>${esc(a.s)}</p></div>
-   <span class="tr-ax-st">${trPill('الدورة', st.course)}${st.hasPod ? trPill('الحلقة', st.pod) : ''}${trPill('التطبيق', st.card)}</span></div>
+   <span class="tr-ax-st">${st.hasCourse ? trPill('الدورة', st.course) : ''}${st.hasPod ? trPill(st.hasCourse ? 'الحلقة' : 'المحاضرة', st.pod) : ''}${trPill('التطبيق', st.card)}</span></div>
   <div class="card pad tr-reflect"><h3>وقفة مع واقع عملكم</h3><p>${esc(a.q)}</p><textarea class="inp" id="tr_ref" rows="2" maxlength="600" placeholder="اكتبوا ملاحظتكم (اختياري)">${esc(st.a.reflect || '')}</textarea>
    <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sec" data-act="tr-ref" data-n="${a.n}">حفظ</button></div></div>
-  <section class="card tr-step tr-step-hero">
+  ${!hasC ? '' : `<section class="card tr-step tr-step-hero">
    <div class="tr-hero-b"><span class="pattern tr-hero-pat" aria-hidden="true"></span>
     <span class="tr-hero-r">${ico('book')} الخطوة الأولى · المعرفة</span>
     <h3>${esc(c.name)}</h3>
@@ -230,18 +248,18 @@ function vTrackAxis(n) {
    <div class="row wrap" style="gap:8px">${c.dead ? '' : `<a class="btn tr-cta" href="${c.url}" target="_blank" rel="noopener">${ico('ext')} افتح الدورة وابدأ</a>`}${certBlock}</div>
    ${!c.extra ? '' : c.extra.dead
      ? `<p class="small muted" style="margin-top:10px">دورة داعمة (اختيارية): ${esc(c.extra.name)} — ${esc(c.extra.pf)} <span style="color:var(--clay,#C36F61)">· رابطها لم يعد يعمل</span></p>`
-     : `<p class="small" style="margin-top:10px">دورة داعمة (اختيارية): <a href="${c.extra.url}" target="_blank" rel="noopener">${esc(c.extra.name)} — ${esc(c.extra.pf)}</a></p>`}</div></section>
-  ${!(a.p && (a.p.yt || a.p.t)) ? '' : `<section class="card pad tr-step"><div class="tr-step-h"><span class="tr-sn">2</span><div><span class="tr-role">الخطوة الثانية · القناعة</span><h3>${esc((a.p && a.p.t) || 'الحلقة')}</h3><span class="small muted">${esc((a.p && a.p.src) || '')}${a.p && a.p.dur ? ' · ' + esc(a.p.dur) : ''} · شاهدها هنا أو استمع لها في الطريق</span></div></div>
+     : `<p class="small" style="margin-top:10px">دورة داعمة (اختيارية): <a href="${c.extra.url}" target="_blank" rel="noopener">${esc(c.extra.name)} — ${esc(c.extra.pf)}</a></p>`}</div></section>`}
+  ${!(a.p && (a.p.yt || a.p.t)) ? '' : `<section class="card pad tr-step"><div class="tr-step-h"><span class="tr-sn">${nPod}</span><div><span class="tr-role">الخطوة ${ORD[nPod]} · ${hasC ? 'القناعة' : 'الاستماع'}</span><h3>${esc((a.p && a.p.t) || pKind)}</h3><span class="small muted">${esc((a.p && a.p.src) || '')}${a.p && a.p.dur ? ' · ' + esc(a.p.dur) : ''} · شاهدها هنا أو استمع لها في الطريق</span></div></div>
    ${trPodcast(a.p, 'ax' + a.n)}
-   <div class="row" style="justify-content:flex-end;margin-top:10px">${st.pod === 'done' && st.a.pod ? `<span class="tr-pill tr-ok">${ico('check')} أنهيتها ${fmt(String(st.a.pod).slice(0, 10))}</span>` : `<button class="btn" data-act="tr-pod" data-n="${a.n}">${ico('check')} أنهيت الحلقة</button>`}</div></section>`}
-  <section class="card pad tr-step"><div class="tr-step-h"><span class="tr-sn">${(a.p && (a.p.yt || a.p.t)) ? 3 : 2}</span><div><span class="tr-role">الخطوة ${(a.p && (a.p.yt || a.p.t)) ? 'الثالثة' : 'الثانية'} · المهارة</span><h3>${esc(a.k.t)}</h3><span class="small muted">20 دقيقة في جلسة واحدة</span></div></div><p>${esc(a.k.intro)} إن لم يتوفر عمل قائم، اعتبروا البطاقة تمرينًا على المثال.</p>
+   <div class="row" style="justify-content:flex-end;margin-top:10px">${st.pod === 'done' && st.a.pod ? `<span class="tr-pill tr-ok">${ico('check')} أنهيتها ${fmt(String(st.a.pod).slice(0, 10))}</span>` : `<button class="btn" data-act="tr-pod" data-n="${a.n}">${ico('check')} أنهيت ${esc(pKind === 'محاضرة' ? 'المحاضرة' : 'الحلقة')}</button>`}</div></section>`}
+  <section class="card pad tr-step"><div class="tr-step-h"><span class="tr-sn">${nCard}</span><div><span class="tr-role">الخطوة ${ORD[nCard]} · المهارة</span><h3>${esc(a.k.t)}</h3><span class="small muted">20 دقيقة في جلسة واحدة</span></div></div><p>${esc(a.k.intro)} إن لم يتوفر عمل قائم، اعتبروا البطاقة تمرينًا على المثال.</p>
    <ol class="tr-howto">${a.k.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
    <details class="tr-ex"><summary>مثال تدريبي للتوضيح</summary><p>${esc(a.k.ex)}</p></details>
-   ${st.course === 'todo' ? `<div class="note" style="margin-top:12px">${ico('alert')} تُفتح البطاقة بعد رفع شهادة الدورة أعلاه. واقرأها من الآن لتعرف ما سيُطلب منك.</div>` : ''}
-   <div class="fgrid" style="margin-top:12px">${a.k.f.map((l, i) => `<div class="field"><label for="trk_${i}">${esc(l)}</label><textarea class="inp" id="trk_${i}" rows="2" maxlength="600" ${st.course === 'todo' ? 'disabled' : ''}>${esc((card.f || [])[i] || '')}</textarea></div>`).join('')}</div>
+   ${st.lock ? `<div class="note" style="margin-top:12px">${ico('alert')} تُفتح البطاقة بعد ${hasC ? 'رفع شهادة الدورة' : 'إنهاء ' + esc(pKind === 'محاضرة' ? 'المحاضرة' : 'الحلقة')} أعلاه. واقرأها من الآن لتعرف ما سيُطلب منك.</div>` : ''}
+   <div class="fgrid" style="margin-top:12px">${a.k.f.map((l, i) => `<div class="field"><label for="trk_${i}">${esc(l)}</label><textarea class="inp" id="trk_${i}" rows="2" maxlength="600" ${st.lock ? 'disabled' : ''}>${esc((card.f || [])[i] || '')}</textarea></div>`).join('')}</div>
    ${card.at ? `<p class="small muted" style="margin-top:6px">أرسلتها ${fmt(card.at.slice(0, 10))}. تقدر تعدّلها وتعيد إرسالها.</p>` : ''}
    ${(st.a.ack) ? `<div class="note ok" style="margin-top:8px">${ico('msg')} ${esc((U(st.a.ack.by) || {}).name || 'رئيسك')}: ${esc(st.a.ack.note || 'اطّلع على البطاقة')}</div>` : ''}
-   <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-act="tr-card" data-n="${a.n}" ${st.course === 'todo' ? 'disabled aria-disabled="true"' : ''}>${card.at ? 'تحديث البطاقة' : 'أرسل البطاقة'}</button></div></section>
+   <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-act="tr-card" data-n="${a.n}" ${st.lock ? 'disabled aria-disabled="true"' : ''}>${card.at ? 'تحديث البطاقة' : 'أرسل البطاقة'}</button></div></section>
   <div class="row tr-pn">${prev ? `<button class="btn ghost" data-act="tr-axis" data-n="${prev.n}">→ ${esc(prev.t)}</button>` : '<span></span>'}${next ? `<button class="btn ghost" data-act="tr-axis" data-n="${next.n}">${esc(next.t)} ←</button>` : ''}</div>`;
 }
 function vTrackBonus() {
@@ -284,8 +302,13 @@ function trTeamCards() {
 function vTrackTeam() {
   const team = DB.users.filter(u => inc(u) && u.managerId === S.me && isLeader(u));
   const cards = trTeamCards();
+  /* كان المقام «10» ثابتًا من يوم كان المسار واحدًا بعشرة محاور،
+     والمسارات اليوم من سبعةٍ إلى ثمانيةَ عشر محورًا — فالنسبة تكذب
+     في كل مسارٍ سواه. والساعات لا تُعرض لمسارٍ لا شهاداتِ فيه. */
+  const N = (TRACK.axes || []).length || 1;
+  const anyC = (TRACK.axes || []).some(a => !!a.c);
   return `${pg('بطاقات التطبيق لفريقك', 'بطاقات التطبيق اللي أرسلها المرتبطون بك في مساراتهم. اطّلع عليها واكتب ملاحظة إذا حبيت.')}
-  ${team.length ? `<div class="card tbl-wrap" style="margin-bottom:16px"><table><thead><tr><th>القائد</th><th>محاور مكتملة</th><th>بطاقات مرسلة</th><th>ساعات معتمدة</th></tr></thead><tbody>${team.map(u => { const s = trSummary(u.id); return `<tr><td><b>${esc(u.name)}</b></td><td class="num">${s.done} / 10</td><td class="num">${s.cards}</td><td class="num">${num(s.hours)}</td></tr>` }).join('')}</tbody></table></div>` : ''}
+  ${team.length ? `<div class="card tbl-wrap" style="margin-bottom:16px"><table><thead><tr><th>${TRACK.axes.length === 1 ? 'المتدرّب' : 'المتدرّب'}</th><th>محاور مكتملة</th><th>بطاقات مرسلة</th>${anyC ? '<th>ساعات معتمدة</th>' : ''}</tr></thead><tbody>${team.map(u => { const s = trSummary(u.id); return `<tr><td><b>${esc(u.name)}</b></td><td class="num">${s.done} / ${N}</td><td class="num">${s.cards}</td>${anyC ? `<td class="num">${num(s.hours)}</td>` : ''}</tr>` }).join('')}</tbody></table></div>` : ''}
   ${cards.length ? cards.map(x => trCardView(x, true)).join('') : `<div class="card empty">${ico('inbox')}<div>${team.length ? 'ما وصلت بطاقات للحين.' : 'ما عندك قادة مرتبطين بك في المسار.'}</div></div>`}`;
 }
 function trCardView(x, canAck) {
@@ -497,7 +520,7 @@ TASK_ICON.track = ['flag', '#072C49', '#9DDAE5'];
 const _empTasks = empTasks;
 empTasks = function (u) {
   const T = _empTasks(u);
-  if (isLeader(u)) {
+  if (isLeader(u) && !TRACK.pin) {
     const s = trSummary(u.id), N = (TRACK.axes || []).length || 1;
     if (!s.final && s.next) T.splice(Math.min(1, T.length), 0, { kind: 'track', title: `${TRACK.title}: ${s.next.t}`,
       sub: `المحور ${s.next.n} من ${N} · أكملتَ ${s.done} منها`, pct: Math.round(s.done * 100 / N),
@@ -506,8 +529,56 @@ empTasks = function (u) {
   return T;
 };
 
+/* ملخّصُ مسارٍ بعينه: trSummary تقرأ المسار المعروض، والصدر يعرض
+   المثبّت وإن كان الموظف ينظر في مسارٍ آخر. */
+function trOf(uid, t) {
+  const p = (DB.trackprog || []).find(x => x.userId === uid && x.track === t.id) || {};
+  const ax = t.axes || [], A = p.axes || {};
+  const ok = a => {
+    const st = A[a.n] || {}, hasPod = !!(a.p && (a.p.yt || a.p.t));
+    const courseOk = !a.c || (DB.extreq || []).some(x => x.userId === uid && x.track === t.id && +x.axis === +a.n && x.status === 'approved');
+    return courseOk && (!hasPod || !!st.pod) && !!(st.card && st.card.at);
+  };
+  const done = ax.filter(ok).length;
+  return { done, total: ax.length, next: ax.find(a => !ok(a)), started: done > 0 || Object.keys(A).length > 0 || !!p.at, final: p.final };
+}
+
+/* ---------- صدر الصفحة الرئيسية: المسار المثبّت ---------- */
+const _homePin = VIEWS.home;
+VIEWS.home = function () {
+  const u = ME(), html = _homePin.apply(this, arguments);
+  if (!u || !(u.roles || []).includes('employee') || S.role !== 'employee') return html;
+  const t = myTracks(u.id).find(x => x.pin); if (!t) return html;
+  const s = trOf(u.id, t), pct = s.total ? Math.round(s.done * 100 / s.total) : 0;
+  const band = `<section class="card tr-feat" aria-label="${esc(t.title)}">
+   <span class="pattern tr-feat-pat" aria-hidden="true"></span>
+   <div class="tr-feat-b">
+    <span class="tr-feat-k">${ico('flag')} مسار الجمعية</span>
+    <h2>${esc(t.title)}</h2>
+    <p>${s.next ? 'التالي: ' + esc(s.next.t) : 'أتممتَ المسار كاملًا — جزاك الله خيرًا على ما بذلت.'}</p>
+    <div class="tr-feat-bar"><i style="width:${pct}%"></i></div>
+    <span class="tr-feat-m"><bdi class="num">${s.done}</bdi> من <bdi class="num">${s.total}</bdi> ${axN(s.total).replace(/^\S+\s/, '') || 'محاور'}</span>
+   </div>
+   <button class="btn tr-feat-cta" data-act="tr-open" data-t="${esc(t.id)}">${s.started ? (s.next ? 'واصل المسار' : 'افتح المسار') : 'ابدأ المسار'}</button>
+  </section>`;
+  return html.indexOf('<div class="emp-cols">') < 0 ? html : html.replace('<div class="emp-cols">', band + '<div class="emp-cols">');
+};
+ACT['tr-open'] = t => { S.track = t.dataset.t; S.trackAxis = null; go('track') };
+
 /* ---------- التنسيق ---------- */
 (() => { const st = document.createElement('style'); st.textContent = `
+.tr-feat{display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between;position:relative;overflow:hidden;padding:20px 22px;margin-bottom:16px;border:0;background:linear-gradient(135deg,#0C3A5E,var(--navy))}
+.tr-feat-pat{position:absolute;inset:0;opacity:.14;pointer-events:none}
+.tr-feat-b{position:relative;z-index:1;flex:1;min-width:240px}
+.tr-feat-k{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--gold,#DEA470)}
+.tr-feat h2{font-family:var(--display);font-size:21px;color:#fff;margin:4px 0 4px}
+.tr-feat p{color:#D5E5EE;font-size:14px;line-height:1.75;margin-bottom:10px}
+.tr-feat-bar{height:6px;border-radius:99px;background:rgba(157,218,229,.22);overflow:hidden;max-width:420px}
+.tr-feat-bar i{display:block;height:100%;border-radius:99px;background:var(--gold,#DEA470)}
+.tr-feat-m{display:block;margin-top:7px;font-size:12.5px;color:#BFD6DD}
+.tr-feat-cta{position:relative;z-index:1;flex:none}
+.tr-hero-pin{box-shadow:inset 0 0 0 2px rgba(222,164,112,.5)}
+@media(max-width:560px){.tr-feat{padding:18px}.tr-feat-cta{width:100%}}
 .tr-hero{display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between;padding:22px;background:var(--navy);color:#fff;border:0;margin-bottom:16px}
 .tr-hero h2{font-family:var(--display);font-size:22px;color:#fff;margin-bottom:6px}.tr-hero p{color:#D5E5EE;font-size:14.5px;line-height:1.8;max-width:640px}
 .tr-legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.tr-legend span{background:rgba(157,218,229,.14);color:#D5E5EE;border-radius:99px;padding:4px 12px;font-size:13px}.tr-legend b{color:#fff}
