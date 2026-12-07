@@ -356,8 +356,8 @@ function vTrackAxis(n) {
      : `<p class="small" style="margin-top:10px">دورة داعمة (اختيارية): <a href="${c.extra.url}" target="_blank" rel="noopener">${esc(c.extra.name)} — ${esc(c.extra.pf)}</a></p>`}</div></section>`}
   ${!(a.p && (a.p.yt || a.p.t)) ? '' : `<section class="card pad tr-step"><div class="tr-step-h"><span class="tr-sn">${nPod}</span><div><span class="tr-role">الخطوة ${ORD[nPod]} · ${hasC ? 'القناعة' : 'الاستماع'}</span><h3>${esc((a.p && a.p.t) || pKind)}</h3><span class="small muted">${esc((a.p && a.p.src) || '')}${a.p && a.p.dur ? ' · ' + esc(a.p.dur) : ''} · شاهدها هنا أو استمع لها في الطريق</span></div></div>
    ${trPodcast(a.p, 'ax' + a.n, true, a.n)}
-   <div class="row" style="justify-content:flex-end;margin-top:10px">${st.pod === 'done' && st.a.pod
-     ? `<span class="tr-pill tr-ok">${ico('check')} ${st.a.attested ? 'أقررتَ بإتمامها' : 'اكتملت'} ${fmt(String(st.a.pod).slice(0, 10))}</span>`
+   <div class="row" style="justify-content:flex-end;margin-top:10px;gap:10px">${st.pod === 'done' && st.a.pod
+     ? `<button class="linkbtn" data-act="tr-pod-undo" data-n="${a.n}">تراجع</button><span class="tr-pill tr-ok">${ico('check')} ${st.a.attested ? 'أقررتَ بإتمامها' : 'اكتملت'} ${fmt(String(st.a.pod).slice(0, 10))}</span>`
      : `<button class="btn" id="trw_btn" data-act="tr-pod" data-n="${a.n}" ${trWatch(S.me, TRACK.id, a.n).pct >= trReq() ? '' : 'disabled aria-disabled="true"'}>${ico('check')} ${trWatch(S.me, TRACK.id, a.n).pct >= trReq() ? 'سجّل إتمام ' + esc(pKind === 'محاضرة' ? 'المحاضرة' : 'الحلقة') : 'تُفتح عند ' + trReq() + '%'}</button>`}</div></section>`}
   <section class="card pad tr-step"><div class="tr-step-h"><span class="tr-sn">${nCard}</span><div><span class="tr-role">الخطوة ${ORD[nCard]} · المهارة</span><h3>${esc(a.k.t)}</h3><span class="small muted">20 دقيقة في جلسة واحدة</span></div></div><p>${esc(a.k.intro)} إن لم يتوفر عمل قائم، اعتبروا البطاقة تمرينًا على المثال.</p>
    <ol class="tr-howto">${a.k.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
@@ -518,6 +518,19 @@ Object.assign(ACT, {
       if (att) p.axes[n].attested = true;   /* إقرارٌ ذاتي: يُسم كما تسمه المكتبة */
     }
     trSave(p, 'podcast'); toast(att ? 'سُجّل إقرارك' : 'اكتملت المحاضرة'); draw();
+  },
+  /* ما سُجّل بالخطأ يُمحى: كان زرُّ الإقرار القديم يُحتسب بنقرةٍ واحدة،
+     ومن ضغطه قبل أن يسمع ما كان له من المنصة مخرج. */
+  'tr-pod-undo'(t) {
+    confirmBox('تراجع عن إتمام المحاضرة؟',
+      'تُعاد إلى «لم تبدأ»، وتُقفل بطاقة التطبيق حتى يبلغ عدّاد السماع حدَّه. وما كتبته في البطاقة يبقى محفوظًا.',
+      'tr-pod-undo-ok', t.dataset.n);
+  },
+  'tr-pod-undo-ok'(t) {
+    const n = t.dataset.id, p = trMine();
+    p.axes[n] = p.axes[n] || {};
+    delete p.axes[n].pod; delete p.axes[n].attested;
+    trSave(p, 'podcast'); closeLayer(); toast('رُجع عن الإتمام'); draw();
   },
   'tr-bonus'() { const p = trMine(); p.bonus.f = TRACK.bonus.f.map((_, i) => fieldVal('trb_' + i)); p.bonus.at = nowISO(); trSave(p, 'bonus'); toast('حُفظت بطاقة التجربة') },
   'tr-card'(t) {
