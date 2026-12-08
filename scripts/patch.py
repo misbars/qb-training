@@ -238,17 +238,17 @@ _d="function ytPrivacyNote(){return `"
 assert _d in h
 h=h.replace(_d,"function ytPrivacyNote(){return `<div class=\"note warn\" style=\"margin-top:10px\"><b>شاهد الفيديو هنا داخل المنصة.</b> لا تُحتسب إلا المشاهدة في هذه الصفحة. الضغط على شعار يوتيوب أو عنوان الفيديو يفتحه في موقع يوتيوب، وما تشاهده هناك لا يُضاف لتقدّمك.</div>",1)
 
-# 8) خط ثمانية: الواجهة بثمانية Sans، والعناوين الكبيرة والأرقام البارزة بثمانية Serif Display
-_t='<title>منصة دال — جمعية تحفيظ القرآن الكريم ببريدة</title>'
-assert _t in h
-h=h.replace(_t,_t+'\n<script src="/app-fonts.js" async></script>',1)
+# 8) خطُّ الهوية: itf Huwiya Display في كل الواجهة، ووزنٌ أثقل للعناوين
+#    الكبيرة والأرقام البارزة. حلّ محلّ خط ثمانية الذي كان يُشحن
+#    base64 في app-fonts.js (١.٣ م.ب) — وأوزانُ الهوية السبعة مجتمعةً
+#    ٢٢٥ ك.ب تُحمَّل عند الحاجة من /font.
 _css='td.num,th.num{display:table-cell;text-align:right}'
 assert _css in h
 h=h.replace(_css,_css+"""
-/* ===== خط ثمانية ===== */
-:root{--font:"Thmanyah Sans","IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;--display:"Thmanyah Serif Display","Thmanyah Sans","IBM Plex Sans Arabic",serif}
+/* ===== خط الهوية ===== */
+:root{--font:"Huwiya","IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;--display:"Huwiya","IBM Plex Sans Arabic",system-ui,sans-serif}
 body{font-feature-settings:"kern" 1}
-.page-h h1,.hero h1,.login-art h1,.login-box h2,.login-art .brand-l b,.m-h h3,.kpi .v,.kpi-c .v,.ring b,.stats-row b{font-family:var(--display);font-weight:700;letter-spacing:0}
+.page-h h1,.hero h1,.login-art h1,.login-box h2,.login-art .brand-l b,.m-h h3,.kpi .v,.kpi-c .v,.ring b,.stats-row b{font-family:var(--display);font-weight:800;letter-spacing:0}
 .page-h h1{font-size:30px}.hero h1{font-size:30px}
 """,1)
 
@@ -278,7 +278,7 @@ R9=[
 for a_,b_ in R9:
     assert a_ in h, 'R9 missing: '+a_[:70]
     h=h.replace(a_,b_)
-_css9='/* ===== خط ثمانية ===== */'
+_css9='/* ===== خط الهوية ===== */'
 h=h.replace(_css9,_css9+"""
 .kpi .v small,.kpi-c .v small,.kv-val small,.v .unit,.kv-val .unit{font-family:var(--font);font-weight:500;font-size:.48em;color:var(--ink-3);margin-inline-start:4px;letter-spacing:0}
 .kpi .v small{font-size:.5em}
@@ -371,7 +371,7 @@ _qa = "pdfjs:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'
 assert _qa in h, 'CDN list not found'
 h = h.replace(_qa, "qr:'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'," + _qa, 1)
 
-h=h.replace('/* ===== خط ثمانية ===== */','/* ===== خط ثمانية ===== */'+"""
+h=h.replace('/* ===== خط الهوية ===== */','/* ===== خط الهوية ===== */'+"""
 /* ===== شاشة الموظف ===== */
 /* زرّ «⋯» بابُ أفعال المستخدم كلها — ومنها إصدار كلمة المرور. وكان
    ارتفاعه دون 32px، وهو ما لا يصيبه الإبهام على الجوّال. */
