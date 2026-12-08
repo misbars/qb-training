@@ -332,6 +332,12 @@ const INT_ONLY = { assess: ['self', 'mgr'], jobs: ['req', 'imp'] };
 // «dur» في تعريف المسار هو «ساعة و52 دقيقة» لا عدد ثوانٍ. والاستثناء
 // بالمجموعة لا بالاسم، حتى تبقى القاعدة قائمة في كل ما عداها.
 const TXT_OK = { tracks: ['dur'] };
+/* و«pages» اسمٌ عدديٌّ في مواضعَ أخرى، لكنه هنا بنيةٌ لا رقم: في المادة
+   المقروءة قائمةُ صفحاتٍ بمصادرها، وفي تقدّم القراءة خريطةُ ثوانٍ لكل
+   صفحة. فكان كلُّ حفظٍ لتقدّم القراءة يُردّ بـ«يجب أن تكون رقمًا»،
+   في هذي المادة وفي التي سبقتها: ما قرأه أحدٌ كان يُعرض ولا يُحفظ.
+   والاستثناء بالمجموعة لا بالاسم، فيبقى الشرط قائمًا في كل ما عداها. */
+const LIST_OK = { readings: ['pages'], readprog: ['pages'] };
 const MAX_STR = 8000;        // أطول نص مقبول في حقل واحد
 const MAX_DOC = 200000;      // أكبر حجم لسجل واحد
 const FILE_DATA_MAX = 180000;// محتوى المرفق بعد base64 ≈ 130 ك.ب من الملف
@@ -370,13 +376,14 @@ export function validate(col, obj) {
   const ahead = AHEAD_DAYS[col] ?? 2;        // يومان هامشًا لفروق المناطق الزمنية
   let bad = null;
   const txtOk = TXT_OK[col] || [];
+  const listOk = LIST_OK[col] || [];
   const intOnly = INT_ONLY[col] || [];
   const walk = (v, key, depth) => {
     if (bad || depth > 8) return;
     if (typeof v === 'number') {
       if (!Number.isFinite(v)) return void (bad = `قيمة غير رقمية في «${key}»`);
       if (Math.abs(v) > 1e7) return void (bad = `قيمة خارج المدى في «${key}»`);
-      const cap = txtOk.includes(key) ? undefined : CAP[key];
+      const cap = (txtOk.includes(key) || listOk.includes(key)) ? undefined : CAP[key];
       if (cap !== undefined && (v < 0 || v > cap)) return void (bad = `قيمة «${key}» يجب أن تكون بين 0 و${cap}`);
       if (intOnly.includes(key) && !Number.isInteger(v)) bad = `قيمة «${key}» يجب أن تكون عددًا صحيحًا`;
       return;
@@ -404,7 +411,7 @@ export function validate(col, obj) {
     if (v && typeof v === 'object') for (const k of Object.keys(v)) {
       const x = v[k];
       // حقل عددي وصلته قيمة ليست رقمًا (نص أو كائن) — يُرفض بدل أن يُخزَّن ويُفسد الحسابات
-      if (CAP[k] !== undefined && !txtOk.includes(k) && x !== null && x !== undefined && typeof x !== 'number') { bad = `قيمة «${k}» يجب أن تكون رقمًا`; return }
+      if (CAP[k] !== undefined && !txtOk.includes(k) && !listOk.includes(k) && x !== null && x !== undefined && typeof x !== 'number') { bad = `قيمة «${k}» يجب أن تكون رقمًا`; return }
       walk(x, k, depth + 1);
     }
   };

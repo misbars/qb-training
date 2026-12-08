@@ -329,6 +329,7 @@ function vTrackMap() {
       <span class="tr-ax-st">${s.hasCourse ? trPill('الدورة', s.course) : ''}${s.hasPod ? trPill(s.hasCourse ? 'الحلقة' : 'المحاضرة', s.pod) : ''}${trPill('التطبيق', s.card)}</span></button>` }).join('')}</div>
   <div class="grid g2" style="margin-top:16px">
    ${!TRACK.bonus ? '' : `<button class="card pad tr-bonus" data-act="tr-axis" data-n="ai"><span class="small muted">حلقة إضافية</span><b>${esc(TRACK.bonus.t)}</b><span class="small">${esc(TRACK.bonus.s)}</span></button>`}
+   ${!(TRACK.read && DB.readings.some(r => r.id === TRACK.read.id && inc(r))) ? '' : `<button class="card pad tr-bonus" data-act="openread" data-id="${TRACK.read.id}"><span class="small muted">مادة مصاحبة · قراءة</span><b>${esc(TRACK.read.t)}</b><span class="small">${esc(TRACK.read.s)}</span></button>`}
    <div class="card pad tr-final ${all ? 'ready' : ''}"><b>${ico('award')} بطاقة الإنجاز</b>
     ${sm.final ? `<span>أرسلتها ${fmt(sm.final.at.slice(0, 10))}. جزاكم الله خيرًا على ما بذلتم.</span>`
       : all ? `<span>أكملتم ${axN(TRACK.axes.length)}. أرسلوا بطاقة الإنجاز لرئيسكم وإدارة التدريب.</span><button class="btn" data-act="tr-final">أرسل بطاقة الإنجاز</button>`
