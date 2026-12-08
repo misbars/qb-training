@@ -24,7 +24,7 @@ const SCOPES=[['org','الجمعية كاملة'],['dir','إدارة'],['sec','�
 // من يحق للمستخدم الحالي رؤية تقاريرهم
 function allowedEmps(){
   const all=allEmployees();
-  if(S.role==='trainmgr')return all;
+  if(TMV())return all;
   const me=ME();if(!me)return [];
   const reports=new Set([me.id]);let grew=true;
   while(grew){grew=false;for(const u of DB.users)if(u.managerId&&reports.has(u.managerId)&&!reports.has(u.id)){reports.add(u.id);grew=true}}
@@ -33,14 +33,14 @@ function allowedEmps(){
 function scopeOptions(){
   const emps=allowedEmps(),secIds=new Set(emps.map(u=>u.deptId).filter(Boolean));
   const secs=DB.depts.filter(d=>inc(d)&&d.type!=='dir'&&secIds.has(d.id));
-  const dirs=DB.depts.filter(d=>inc(d)&&d.type==='dir'&&(S.role==='trainmgr'||secs.some(s=>s.parent===d.id&&DB.depts.filter(x=>x.parent===d.id).every(x=>secIds.has(x.id)))));
-  const scopes=S.role==='trainmgr'?SCOPES:SCOPES.filter(([k])=>k!=='org'&&(k!=='dir'||dirs.length));
+  const dirs=DB.depts.filter(d=>inc(d)&&d.type==='dir'&&(TMV()||secs.some(s=>s.parent===d.id&&DB.depts.filter(x=>x.parent===d.id).every(x=>secIds.has(x.id)))));
+  const scopes=TMV()?SCOPES:SCOPES.filter(([k])=>k!=='org'&&(k!=='dir'||dirs.length));
   return {emps,secs,dirs,scopes};
 }
 function rbState(){
   if(!S.rb){
     const o=scopeOptions(),r=presetRange('month');
-    S.rb={preset:'month',from:r[0],to:r[1],scope:S.role==='trainmgr'?'org':'sec',dir:(o.dirs[0]||{}).id||'',sec:(o.secs[0]||{}).id||'',user:(o.emps[0]||{}).id||''};
+    S.rb={preset:'month',from:r[0],to:r[1],scope:TMV()?'org':'sec',dir:(o.dirs[0]||{}).id||'',sec:(o.secs[0]||{}).id||'',user:(o.emps[0]||{}).id||''};
   }
   return S.rb;
 }
@@ -105,8 +105,8 @@ function vReportBuilder(){
   const period=fmt(f.from)+' – '+fmt(f.to);
   const single=f.scope==='user',r0=R.rows[0];
   const attRate=pct(s.att,s.enr);
-  return `${pg(S.role==='trainmgr'?'التقارير والمؤشرات':'تقارير إدارتي',S.role==='trainmgr'?'اختر الفترة والنطاق ثم صدّر التقرير.':'تقارير الإنجاز التدريبي لقسمك ومن يتبعونك، لأي فترة تختارها.')}
-  ${S.role==='trainmgr'?tabsHtml('reports',RB_TABS):''}
+  return `${pg(TMV()?'التقارير والمؤشرات':'تقارير إدارتي',TMV()?'اختر الفترة والنطاق ثم صدّر التقرير.':'تقارير الإنجاز التدريبي لقسمك ومن يتبعونك، لأي فترة تختارها.')}
+  ${TMV()?tabsHtml('reports',RB_TABS):''}
   <div class="card pad" style="margin-bottom:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px">
     <div><div class="small muted" style="margin-bottom:6px">الفترة</div><div class="pills" role="group" aria-label="الفترة">${PRESETS.map(([k,l])=>`<button class="pill${f.preset===k?' on':''}" data-act="rb-preset" data-p="${k}" aria-pressed="${f.preset===k}">${l}</button>`).join('')}</div></div>
     <div class="sel-bar" style="align-items:flex-end">

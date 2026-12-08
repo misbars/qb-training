@@ -121,6 +121,16 @@ export function authorize(ses, col, oldO, newO, del, ctx) {
       return `مسؤول النظام لا يكتب في سجلات التدريب «${col}»`;
     // يقع للأسفل: تصرفاته على سجلاته الشخصية كموظف
   }
+  /* صفةُ الاطّلاع: مدير الجمعية يرى كلَّ شيء ولا يكتب في شيء. وهذا هو
+     الفرقُ بينه وبين مدير التدريب — لا سعةُ النظر بل ملكيةُ القرار.
+     ويسقط بعدها إلى سجلاته الشخصية كما يسقط مسؤول النظام. */
+  if (role === 'gm') {
+    // ملفُّه الشخصي له دائمًا، وسجلاتُه التدريبية له إن كان موظفًا كذلك
+    const personal = isOwn && (col === 'users' ||
+      (OWNER[col] && (ses.user.roles || []).includes('employee')));
+    if (!personal && (TM_COLS.includes(col) || ADM_COLS.includes(col)))
+      return 'مدير الجمعية صفةُ اطّلاع: لا كتابةَ في سجلات التدريب';
+  }
   if (role === 'linemgr') {
     const T = team(me), target = row && (row.userId || row.empId);
     if (col === 'assess' && T.includes(target) && only('mgr','mgrAt','causes','note','history')) return true;
@@ -291,6 +301,10 @@ export function readFilter(ses, col, row, ctx) {
   const mine = subject === me || row.by === me;
   if (mine) return row;
   if (role === 'trainmgr' && TM_COLS.includes(col)) return row;
+  /* مدير الجمعية يطّلع على ما تطّلع عليه إدارة التدريب — لا قسمَه وحده
+     كالرئيس المباشر. وإجاباتُ الاختبارات تبقى خارجَه: فرعا «libs»
+     و«readings» أعلاه يشترطان «trainmgr» صراحةً، فلا يبلغانه. */
+  if (role === 'gm' && TM_COLS.includes(col)) return row;
   if (role === 'linemgr' && ctx.team().includes(subject)) return row;
   if (PRIVATE.includes(col)) return null;
   if (PROJECT[col]) { const o = pick(row, PROJECT[col]); o.id = opaque(row.id, ctx.salt || ''); return o }

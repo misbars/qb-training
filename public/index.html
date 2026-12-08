@@ -1308,7 +1308,11 @@ const saveStHtml=()=>`<i class="${P.failed||!P.online?'b':''}"></i>${esc(P.msg)}
 const saveAll=()=>{commit('settings',...COLS)};
 
 /* ================= التدقيق والصلاحيات ================= */
-const ROLES={trainmgr:'مدير التدريب',trainer:'مدرب',employee:'موظف',linemgr:'رئيس مباشر',sysadmin:'مسؤول النظام'};
+/* نطاقُ النظر غير نطاق القلم: مدير الجمعية يرى ما تراه إدارة التدريب
+   على مستوى الجمعية كلها، ولا يكتب شيئًا. فما كان فحصًا على السعة
+   يسأل TMV، وما كان فحصًا على الكتابة يبقى على «مدير التدريب». */
+const TMV=()=>S.role==='trainmgr'||S.role==='gm';
+const ROLES={trainmgr:'مدير التدريب',gm:'مدير الجمعية',trainer:'مدرب',employee:'موظف',linemgr:'رئيس مباشر',sysadmin:'مسؤول النظام'};
 const PERM={
  trainmgr:['retake.decide','ext.decide','reading.write','activities.view','comment.manage','plan.write','course.write','lib.write','trainer.write','needs.all','report.view','impact.view','attend.write','nomination.approve','comp.write','job.write'],
  trainer:['trainer.self'],
@@ -1842,8 +1846,8 @@ function trainerRating(tid){
   return {v:avg(vals),n:vals.length};
 }
 const ratingHtml=t=>{const r=trainerRating(t.id);return r.n?`<span class="row center" style="gap:6px">${stars(r.v)}<b class="num">${num(r.v,2)}</b><span class="small muted">(${N(r.n)} تقييم)</span></span>`:'<span class="small muted">لا تقييمات بعد</span>'};
-const ROLE_PRI=['sysadmin','trainmgr','linemgr','trainer','employee'];
-const HOME_OF={trainer:'tdash',employee:'home',linemgr:'team',trainmgr:'dash',sysadmin:'adm-users'};
+const ROLE_PRI=['sysadmin','trainmgr','gm','linemgr','trainer','employee'];
+const HOME_OF={trainer:'tdash',employee:'home',linemgr:'team',trainmgr:'dash',gm:'dash',sysadmin:'adm-users'};
 
 S.gate='home';
 /* أرقام عامة مجمّعة فقط (لا بيانات شخصية)، تُجلب مرة واحدة ويخزّنها طرف كلاودفلير */
@@ -2084,9 +2088,10 @@ const NAV={
  trainer:[['tdash','لوحة المدرب','chart'],['inbox','الإشعارات','mail']],
  linemgr:[['team','فريقي','users'],['lmvisits','اعتماد الزيارات','pin'],['inbox','الإشعارات','mail']],
  trainmgr:[['dash','لوحة التحكم','chart'],['activities','الأنشطة والتطوير','layers'],['requests','الطلبات والمتابعة','inbox'],['needs','تحليل الاحتياج','target'],['plans','الخطط والبرامج','layers'],['courses','الدورات والحضور','clip'],['libadmin','المكتبة الإلكترونية','video'],['trainees','إنجاز المتدربين','users'],['impact','قياس الأثر','trend'],['trainers','المدربون','book'],['reports','التقارير والمؤشرات','file'],['help','دليل التشغيل والحسابات','file'],['inbox','الإشعارات','mail']],
+ gm:[['dash','لوحة التحكم','chart'],['needs','تحليل الاحتياج','target'],['trainees','إنجاز المتدربين','users'],['impact','قياس الأثر','trend'],['reports','التقارير والمؤشرات','file'],['inbox','الإشعارات','mail']],
  sysadmin:[['adm-users','المستخدمون والصلاحيات','users'],['adm-org','الهيكل التنظيمي','layers'],['adm-set','الإعدادات','settings'],['adm-audit','سجل التدقيق','shield'],['adm-data','البيانات والنسخ الاحتياطي','db'],['help','دليل التشغيل والحسابات','file'],['inbox','الإشعارات','mail']]
 };
-const NAV_TITLE={trainer:'مساحة المدرب',employee:'مساحة الموظف',linemgr:'مساحة الرئيس المباشر',trainmgr:'مساحة مدير التدريب',sysadmin:'مساحة مسؤول النظام'};
+const NAV_TITLE={trainer:'مساحة المدرب',employee:'مساحة الموظف',linemgr:'مساحة الرئيس المباشر',trainmgr:'مساحة مدير التدريب',gm:'مساحة مدير الجمعية',sysadmin:'مساحة مسؤول النظام'};
 const hasDemo=()=>COLS.some(c=>c!=='audit'&&DB[c].some(r=>r.demo));
 
 function shell(){
@@ -2854,7 +2859,7 @@ function needsGaps(){
   const rated=all.filter(g=>g.state==='rated').length,mg=all.filter(g=>g.src==='mgr').length;
   return `${scopeBar()}
   <div class="grid g4" style="margin-bottom:16px">${kpiTile('target','var(--sky-2)','var(--teal)',N(all.length),'تقييمات مطلوبة (موظف × كفاية)','')}${kpiTile('check','#E2F3EB','var(--ok)',pct(rated,all.length)==null?'—':num(pct(rated,all.length),0)+'%','نسبة التغطية بتقييم','ذاتي أو من الرئيس')}${kpiTile('users','#F7E7D4','#9A5F22',pct(mg,all.length)==null?'—':num(pct(mg,all.length),0)+'%','مُعتمَدة من الرئيس المباشر','')}${kpiTile('alert','#F8E4DF','var(--clay)',N(all.filter(g=>g.type==='unclassified').length),'فجوات بلا تحليل سبب','لا تدخل في الاحتياج التدريبي حتى تُصنَّف')}</div>
-  ${rated===0?'<div class="card empty">لا توجد تقييمات كافية في هذا النطاق لحساب الاحتياج.</div>':`<div class="card tbl-wrap"><table><thead><tr><th>الكفاية</th><th>الموظفون</th><th>التغطية</th><th>احتياج تدريبي</th><th>غير تدريبي</th><th>بانتظار تحليل</th><th>متوسط الفجوة</th><th>الأولوية</th><th></th></tr></thead><tbody>${rows.sort((a,b)=>b.score-a.score).map(r=>`<tr><td><b style="color:var(--navy);font-weight:600">${esc(r.comp.name)}</b></td><td class="num">${r.n}</td><td style="white-space:nowrap"><span class="num">${r.rated}</span> / <span class="num">${r.n}</span>${r.rated/r.n<.6?' <span class="tag warn mini">تغطية ضعيفة</span>':''}</td><td><b class="num">${r.train}</b></td><td class="num">${r.nonTrain}</td><td class="num">${r.uncl}</td><td class="num">${r.avgGap==null?'—':num(r.avgGap,2)}</td><td><span class="tag ${bandTag(r.maxBand)}">${r.train?bandAr(r.maxBand):'—'}</span> <span class="small muted num">${r.score}</span></td><td style="text-align:end;white-space:nowrap"><button class="btn ghost sm" data-act="need-detail" data-c="${r.comp.id}">تفاصيل</button> ${r.train?`<button class="btn sm" data-act="need-prog" data-c="${r.comp.id}">إلى الخطة</button>`:''}</td></tr>`).join('')}</tbody></table></div>`}
+  ${rated===0?'<div class="card empty">لا توجد تقييمات كافية في هذا النطاق لحساب الاحتياج.</div>':`<div class="card tbl-wrap"><table><thead><tr><th>الكفاية</th><th>الموظفون</th><th>التغطية</th><th>احتياج تدريبي</th><th>غير تدريبي</th><th>بانتظار تحليل</th><th>متوسط الفجوة</th><th>الأولوية</th><th></th></tr></thead><tbody>${rows.sort((a,b)=>b.score-a.score).map(r=>`<tr><td><b style="color:var(--navy);font-weight:600">${esc(r.comp.name)}</b></td><td class="num">${r.n}</td><td style="white-space:nowrap"><span class="num">${r.rated}</span> / <span class="num">${r.n}</span>${r.rated/r.n<.6?' <span class="tag warn mini">تغطية ضعيفة</span>':''}</td><td><b class="num">${r.train}</b></td><td class="num">${r.nonTrain}</td><td class="num">${r.uncl}</td><td class="num">${r.avgGap==null?'—':num(r.avgGap,2)}</td><td><span class="tag ${bandTag(r.maxBand)}">${r.train?bandAr(r.maxBand):'—'}</span> <span class="small muted num">${r.score}</span></td><td style="text-align:end;white-space:nowrap"><button class="btn ghost sm" data-act="need-detail" data-c="${r.comp.id}">تفاصيل</button> ${r.train&&S.role==='trainmgr'?`<button class="btn sm" data-act="need-prog" data-c="${r.comp.id}">إلى الخطة</button>`:''}</td></tr>`).join('')}</tbody></table></div>`}
   <p class="ins" style="margin-top:10px">مجموع الأولوية = مجموع (الفجوة × الأهمية) للحالات التدريبية فقط. الحدود: ≥9 عالية، 4–8 متوسطة، 1–3 منخفضة.</p>`;
 }
 function needDetail(compId,secId){
@@ -4784,7 +4789,7 @@ function vDash(){
   const bars=mon.map((v,i)=>`<rect x="${X(i)-bw/2}" y="${pt+ih-v/mx*ih}" width="${bw}" height="${v/mx*ih}" rx="4" fill="var(--teal)"><title>${MON[i]}: ${num(v)} ساعة</title></rect><text x="${X(i)}" y="${H-12}" text-anchor="middle" style="font-size:10.5px">${MON[i].slice(0,5)}</text>`).join('');
   const sat=K.sat,ex=K.exec;
   return `<div class="hero"><div class="pattern"></div><div><div class="tag" style="background:rgba(157,218,229,.18);color:var(--sky);margin-bottom:10px">عام ${Y} · حتى ${fmt(TODAY())}</div><h1>لوحة تحكم التدريب والتطوير</h1><p>مرحبًا ${esc(ME().name.split(' ')[0])}، هذه صورة محسوبة من سجلات المنصة.</p>
-   <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap"><button class="btn gold" data-act="newcourse">${ico('plus')}إضافة فرصة تدريبية</button><button class="btn" style="background:rgba(255,255,255,.14)" data-act="go" data-v="reports">التقارير والمؤشرات</button></div></div>
+   <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">${S.role==='trainmgr'?`<button class="btn gold" data-act="newcourse">${ico('plus')}إضافة فرصة تدريبية</button>`:''}<button class="btn" style="background:rgba(255,255,255,.14)" data-act="go" data-v="reports">التقارير والمؤشرات</button></div></div>
    <div class="ring" style="--p:${Math.min(100,Math.round(hrs/Math.max(1,emps.length*TARGET_H)*100))}"><div><div><b class="num">${Math.round(hrs/Math.max(1,emps.length*TARGET_H)*100)}%</b><span>من مستهدف الساعات</span></div></div></div></div>
   <div class="grid g4" style="margin-bottom:20px">
    ${kpiTile('users','var(--sky-2)','var(--teal)',N(active)+' <small>من '+N(emps.length)+'</small>','المتدربون النشطون',emps.length?num(active/emps.length*100,0)+'% من الموظفين':'')}
@@ -5499,7 +5504,7 @@ const SCOPES=[['org','الجمعية كاملة'],['dir','إدارة'],['sec','�
 // من يحق للمستخدم الحالي رؤية تقاريرهم
 function allowedEmps(){
   const all=allEmployees();
-  if(S.role==='trainmgr')return all;
+  if(TMV())return all;
   const me=ME();if(!me)return [];
   const reports=new Set([me.id]);let grew=true;
   while(grew){grew=false;for(const u of DB.users)if(u.managerId&&reports.has(u.managerId)&&!reports.has(u.id)){reports.add(u.id);grew=true}}
@@ -5508,14 +5513,14 @@ function allowedEmps(){
 function scopeOptions(){
   const emps=allowedEmps(),secIds=new Set(emps.map(u=>u.deptId).filter(Boolean));
   const secs=DB.depts.filter(d=>inc(d)&&d.type!=='dir'&&secIds.has(d.id));
-  const dirs=DB.depts.filter(d=>inc(d)&&d.type==='dir'&&(S.role==='trainmgr'||secs.some(s=>s.parent===d.id&&DB.depts.filter(x=>x.parent===d.id).every(x=>secIds.has(x.id)))));
-  const scopes=S.role==='trainmgr'?SCOPES:SCOPES.filter(([k])=>k!=='org'&&(k!=='dir'||dirs.length));
+  const dirs=DB.depts.filter(d=>inc(d)&&d.type==='dir'&&(TMV()||secs.some(s=>s.parent===d.id&&DB.depts.filter(x=>x.parent===d.id).every(x=>secIds.has(x.id)))));
+  const scopes=TMV()?SCOPES:SCOPES.filter(([k])=>k!=='org'&&(k!=='dir'||dirs.length));
   return {emps,secs,dirs,scopes};
 }
 function rbState(){
   if(!S.rb){
     const o=scopeOptions(),r=presetRange('month');
-    S.rb={preset:'month',from:r[0],to:r[1],scope:S.role==='trainmgr'?'org':'sec',dir:(o.dirs[0]||{}).id||'',sec:(o.secs[0]||{}).id||'',user:(o.emps[0]||{}).id||''};
+    S.rb={preset:'month',from:r[0],to:r[1],scope:TMV()?'org':'sec',dir:(o.dirs[0]||{}).id||'',sec:(o.secs[0]||{}).id||'',user:(o.emps[0]||{}).id||''};
   }
   return S.rb;
 }
@@ -5580,8 +5585,8 @@ function vReportBuilder(){
   const period=fmt(f.from)+' – '+fmt(f.to);
   const single=f.scope==='user',r0=R.rows[0];
   const attRate=pct(s.att,s.enr);
-  return `${pg(S.role==='trainmgr'?'التقارير والمؤشرات':'تقارير إدارتي',S.role==='trainmgr'?'اختر الفترة والنطاق ثم صدّر التقرير.':'تقارير الإنجاز التدريبي لقسمك ومن يتبعونك، لأي فترة تختارها.')}
-  ${S.role==='trainmgr'?tabsHtml('reports',RB_TABS):''}
+  return `${pg(TMV()?'التقارير والمؤشرات':'تقارير إدارتي',TMV()?'اختر الفترة والنطاق ثم صدّر التقرير.':'تقارير الإنجاز التدريبي لقسمك ومن يتبعونك، لأي فترة تختارها.')}
+  ${TMV()?tabsHtml('reports',RB_TABS):''}
   <div class="card pad" style="margin-bottom:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px">
     <div><div class="small muted" style="margin-bottom:6px">الفترة</div><div class="pills" role="group" aria-label="الفترة">${PRESETS.map(([k,l])=>`<button class="pill${f.preset===k?' on':''}" data-act="rb-preset" data-p="${k}" aria-pressed="${f.preset===k}">${l}</button>`).join('')}</div></div>
     <div class="sel-bar" style="align-items:flex-end">
@@ -6856,7 +6861,7 @@ VIEWS.home = function () {
 /* ================= قائمة موحّدة حسب الصلاحيات (بدون تبديل يدوي بين الأدوار) ================= */
 // كل مستخدم يشوف قائمة وحدة: أقسام الموظف، وتنضاف لها أقسام القيادة أو إدارة التدريب أو إدارة النظام حسب صفاته.
 // الخادم ما تغيّر: كل طلب يحمل الدور المناسب للصفحة المفتوحة، فالصلاحيات تُفحص كما هي.
-const ROLE_ORDER = ['employee', 'linemgr', 'trainmgr', 'sysadmin', 'trainer'];
+const ROLE_ORDER = ['employee', 'linemgr', 'trainmgr', 'gm', 'sysadmin', 'trainer'];
 function navSections(u) {
   const R = (u && u.roles) || [], emp = R.includes('employee'), out = [];
   const noInbox = items => emp ? items.filter(x => x[0] !== 'inbox') : items;
@@ -6867,6 +6872,9 @@ function navSections(u) {
   if (typeof isCommApprover === 'function' && isCommApprover(u && u.id))
     out.push({ h: 'الاتصال المؤسسي', role: 'commvisits', items: [['commvisits', 'الاعتماد المبدئي للزيارات', 'pin']] });
   if (R.includes('trainmgr')) out.push({ h: 'إدارة التدريب', role: 'trainmgr', items: noInbox(NAV.trainmgr) });
+  /* مدير الجمعية يطّلع على شاشات إدارة التدريب ولا يكتب فيها. ومن جمع
+     الصفتين فقسمُ إدارة التدريب يغنيه، فلا يُعرض له القسمان. */
+  if (R.includes('gm') && !R.includes('trainmgr')) out.push({ h: 'مدير الجمعية', role: 'gm', items: noInbox(NAV.gm) });
   if (R.includes('sysadmin')) out.push({ h: 'إدارة النظام', role: 'sysadmin', items: noInbox(NAV.sysadmin) });
   if (R.includes('trainer')) out.push({ h: emp ? 'المدرب' : '', role: 'trainer', items: noInbox(NAV.trainer) });
   return out;

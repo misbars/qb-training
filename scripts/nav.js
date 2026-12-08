@@ -1,7 +1,7 @@
 /* ================= قائمة موحّدة حسب الصلاحيات (بدون تبديل يدوي بين الأدوار) ================= */
 // كل مستخدم يشوف قائمة وحدة: أقسام الموظف، وتنضاف لها أقسام القيادة أو إدارة التدريب أو إدارة النظام حسب صفاته.
 // الخادم ما تغيّر: كل طلب يحمل الدور المناسب للصفحة المفتوحة، فالصلاحيات تُفحص كما هي.
-const ROLE_ORDER = ['employee', 'linemgr', 'trainmgr', 'sysadmin', 'trainer'];
+const ROLE_ORDER = ['employee', 'linemgr', 'trainmgr', 'gm', 'sysadmin', 'trainer'];
 function navSections(u) {
   const R = (u && u.roles) || [], emp = R.includes('employee'), out = [];
   const noInbox = items => emp ? items.filter(x => x[0] !== 'inbox') : items;
@@ -12,6 +12,9 @@ function navSections(u) {
   if (typeof isCommApprover === 'function' && isCommApprover(u && u.id))
     out.push({ h: 'الاتصال المؤسسي', role: 'commvisits', items: [['commvisits', 'الاعتماد المبدئي للزيارات', 'pin']] });
   if (R.includes('trainmgr')) out.push({ h: 'إدارة التدريب', role: 'trainmgr', items: noInbox(NAV.trainmgr) });
+  /* مدير الجمعية يطّلع على شاشات إدارة التدريب ولا يكتب فيها. ومن جمع
+     الصفتين فقسمُ إدارة التدريب يغنيه، فلا يُعرض له القسمان. */
+  if (R.includes('gm') && !R.includes('trainmgr')) out.push({ h: 'مدير الجمعية', role: 'gm', items: noInbox(NAV.gm) });
   if (R.includes('sysadmin')) out.push({ h: 'إدارة النظام', role: 'sysadmin', items: noInbox(NAV.sysadmin) });
   if (R.includes('trainer')) out.push({ h: emp ? 'المدرب' : '', role: 'trainer', items: noInbox(NAV.trainer) });
   return out;
