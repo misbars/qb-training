@@ -572,13 +572,37 @@ body .login-card{padding-bottom:calc(36px + env(safe-area-inset-bottom,0px))}
 /* الخطوات الأربع: إزاحةٌ متناوبة كما في التصميم */
 .hm-grid>.hm-step:nth-child(2n){margin-top:28px}
 
-/* «لمن هذه المنصة»: علامةُ استفهامٍ كبيرة وزخرفتان */
-.hm-who{position:relative;overflow:hidden}
-.hm-who::before{content:"؟";position:absolute;inset-inline-end:4%;top:50%;transform:translateY(-46%);
- font-family:var(--display);font-size:clamp(170px,23vw,300px);font-weight:700;line-height:.78;
- color:var(--teal);opacity:.12;pointer-events:none;user-select:none}
-@media(max-width:860px){.hm-who::before{display:none}}
-.hm-who h2{position:relative}
+/* «لمن هذه المنصة»: لوحٌ متدرّجٌ للعنوان، وعلامةُ استفهامٍ كبيرةٌ
+   مصمتة، ومعينٌ فيروزيٌّ وزخرفتان — كما في تصميم الاتصال المؤسسي.
+   والاستفهامُ في عمود البداية (يمين) والمحتوى في عمود النهاية. */
+.hm-who{position:relative;display:grid;grid-template-columns:.78fr 1fr;
+ align-items:center;gap:clamp(20px,3vw,46px)}
+.hm-who-art{position:relative;min-height:clamp(240px,27vw,390px);display:grid;place-items:center}
+.hm-who-art .q{font-family:var(--display);font-weight:700;color:var(--teal);
+ font-size:clamp(190px,25vw,350px);line-height:.72;user-select:none}
+.hm-who-art .o{position:absolute;width:clamp(46px,5.6vw,82px);aspect-ratio:1;
+ background:url("/brand-motif-l.svg") center/contain no-repeat;opacity:.3}
+.hm-who-art .o.a{top:6%;inset-inline-start:10%}
+.hm-who-art .o.b{bottom:30%;inset-inline-end:30%}
+.hm-who-art .dia{position:absolute;bottom:4%;inset-inline-end:10%;
+ width:clamp(58px,7vw,104px);aspect-ratio:1;background:var(--teal);transform:rotate(45deg);
+ border-radius:6px}
+.hm-who-main{min-width:0}
+.hm-who h2{position:relative;display:block;text-align:start;margin:0;
+ font-size:clamp(26px,4.4vw,58px);line-height:1.22;color:#fff;
+ border-radius:clamp(12px,1.6vw,22px);padding:clamp(14px,1.8vw,26px) clamp(18px,2.4vw,34px);
+ background:linear-gradient(to left,var(--teal) 38%,#A9D7E3 72%,rgba(169,215,227,0) 100%)}
+.hm-who .hm-lede{margin:clamp(14px,2vw,24px) 0 0;max-width:none;text-align:start;
+ font-size:clamp(16px,1.9vw,25px);line-height:1.6;color:var(--navy);font-weight:600}
+.hm-who .hm-grid4{grid-template-columns:repeat(2,1fr);margin-top:clamp(18px,2.4vw,30px)}
+@media(max-width:860px){
+ .hm-who{grid-template-columns:1fr}
+ .hm-who-art{display:none}
+ .hm-who h2{text-align:center;background:var(--teal)}
+ .hm-who h2 br,.hm-who .hm-lede br{display:none}
+ .hm-who .hm-lede{text-align:center}
+}
+@media(max-width:520px){.hm-who .hm-grid4{grid-template-columns:1fr}}
 
 /* زخرفتا نداء الختام */
 .hm-cta-band{position:relative;overflow:hidden}
@@ -2105,12 +2129,16 @@ function homeView(){
  </section>
 
  <section class="hm-in hm-who" id="hm-who">
-  <h2 class="hm-rv">لمن هذه المنصة</h2>
-  <p class="hm-lede hm-rv">لكل صفة بابها وصلاحيتها؛ لا يرى أحد ما لا يخصّه.</p>
-  <div class="hm-grid4">
-   ${HM_WHO.map(([t,d,k],i)=>`<article class="hm-who-c hm-rv" style="--d:${i*60}ms">
-     <svg class="hm-ic" viewBox="0 0 24 24" aria-hidden="true">${HM_WHO_IC[k]}</svg>
-     <h3>${t}</h3><p>${d}</p></article>`).join('')}
+  <div class="hm-who-art" aria-hidden="true"><span class="q">؟</span>
+   <span class="o a"></span><span class="dia"></span><span class="o b"></span></div>
+  <div class="hm-who-main">
+   <h2 class="hm-rv"><span>لمن هذه<br>المنصــة</span></h2>
+   <p class="hm-lede hm-rv">لكل صفة بابها وصلاحيتها؛<br>لا يرى أحد ما لا يخصّـــه.</p>
+   <div class="hm-grid4">
+    ${HM_WHO.map(([t,d,k],i)=>`<article class="hm-who-c hm-rv" style="--d:${i*60}ms">
+      <svg class="hm-ic" viewBox="0 0 24 24" aria-hidden="true">${HM_WHO_IC[k]}</svg>
+      <h3>${t}</h3><p>${d}</p></article>`).join('')}
+   </div>
   </div>
  </section>
 
