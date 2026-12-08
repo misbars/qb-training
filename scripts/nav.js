@@ -25,6 +25,14 @@ function viewsOfRole(r) {
   if (r === 'linemgr') v.push('track', 'reports');
   return v;
 }
+/* هل يبلغ هذا المستخدمُ هذه الشاشة أصلًا؟ يُسأل قبل عرض زرٍّ يقود
+   إليها، فزرٌّ يردّه الحارسُ بصمتٍ أسوأُ من زرٍّ لا يُعرض. وشاشاتُ
+   مدير التدريب مجموعةٌ في admplus، فلا تظهر في NAV باسمها المفرد. */
+function canView(v) {
+  const R = ((ME() || {}).roles) || [];
+  if (R.some(r => viewsOfRole(r).includes(v))) return true;
+  return R.includes('trainmgr') && typeof TM_GROUP_OF === 'object' && !!TM_GROUP_OF[v];
+}
 function roleForView(v) {
   const u = ME(); if (!u) return S.role;
   if (viewsOfRole(S.role).includes(v)) return S.role;
