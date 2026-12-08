@@ -1352,8 +1352,11 @@ h=h.replace(_m14,r"""/* ===== الشاشة الرئيسية العامة ===== *
 .hm-band{background:var(--sand-2);border-block:1px solid rgba(7,44,73,.06)}
 .hm-band.alt{background:var(--paper);border-bottom:0}
 .hm-band>.hm-in{padding-block:clamp(44px,6vw,72px)}
-.hm-band h2,.hm-who h2,.hm-faq h2{font-family:var(--display);font-size:clamp(24px,3.9vw,42px);font-weight:700;
+.hm-band h2,.hm-faq h2{font-family:var(--display);font-size:clamp(24px,3.9vw,42px);font-weight:700;
  color:var(--navy);text-align:center;margin:0}
+/* عنوانُ «لمن هذه المنصة» أبيضُ على لوحه الفيروزي، وكان يُغلَب إذ
+   جمعته قاعدةٌ لاحقةٌ مع عناوين الأقسام فصبغته كحليًّا على كحليّ. */
+.hm-who h2{font-family:var(--display);font-weight:700;margin:0}
 .hm-lede{margin:10px auto 0;max-width:56ch;text-align:center;font-size:14.5px;line-height:1.85;color:var(--ink-2)}
 .hm-band .hm-grid3,.hm-who .hm-grid4{margin-top:clamp(24px,3.4vw,38px)}
 .hm-grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
