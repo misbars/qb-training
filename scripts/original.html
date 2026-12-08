@@ -15,11 +15,21 @@
   --gold:#DEA470; --clay:#C36F61; --coral:#E9937D;
   --ink:#0E2233; --ink-2:#47596A; --ink-3:#78889A; --line:#E3DCCF; --ok:#2F8F6B; --warn:#C98A2B; --bad:#B4533F;
   --r:14px; --shadow:0 1px 2px rgba(7,44,73,.06),0 6px 20px -8px rgba(7,44,73,.14);
-  --font:"SF Arabic","SF Pro AR Display","Mirsal","IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+  --font:"Huwiya","SF Arabic","SF Pro AR Display","Mirsal","IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
 }
+/* خطّ هوية الجمعية المعتمد: itf Huwiya Display، سبعةُ أوزانٍ من
+   ملفات الهوية. وهو خطُّ عرضٍ مسافتُه بين الكلمات ضيقةٌ (0.19em)
+   فتتلاصق الكلمات في النصّ الجاري؛ تُفرَّج بـword-spacing أدناه. */
+@font-face{font-family:"Huwiya";src:url(/font/huwiya-300.woff2) format("woff2");font-weight:300;font-style:normal;font-display:swap}
+@font-face{font-family:"Huwiya";src:url(/font/huwiya-400.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Huwiya";src:url(/font/huwiya-500.woff2) format("woff2");font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:"Huwiya";src:url(/font/huwiya-600.woff2) format("woff2");font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:"Huwiya";src:url(/font/huwiya-700.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:"Huwiya";src:url(/font/huwiya-800.woff2) format("woff2");font-weight:800;font-style:normal;font-display:swap}
+@font-face{font-family:"Huwiya";src:url(/font/huwiya-900.woff2) format("woff2");font-weight:900;font-style:normal;font-display:swap}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
-body{font-family:var(--font);background:var(--sand-2);color:var(--ink);font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased}
+body{font-family:var(--font);background:var(--sand-2);color:var(--ink);font-size:15px;line-height:1.72;word-spacing:.08em;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 input,select,textarea{font:inherit;color:inherit}
 a{color:var(--teal)}
