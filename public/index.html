@@ -3411,8 +3411,14 @@ function decideRetake(id,approve,note){
 const readById=id=>DB.readings.find(r=>r.id===id);
 const readVisible=r=>r.status==='published'&&inc(r);
 const getRP=(u,r,create)=>{let p=DB.readprog.find(x=>x.id===u+'|'+r);if(!p&&create){p={id:u+'|'+r,userId:u,readingId:r,pages:{},last:1,quiz:{},tries:[],done:false,doneAt:null,startedAt:nowISO(),demo:false};DB.readprog.push(p)}return p};
-const rdMin=r=>r.minDwell||DB.settings.minDwell||6;
-const pageViewed=(p,n,r)=>!!p&&(p.pages[n]||0)>=rdMin(r);
+/* صفحاتُ الكتاب لا تتساوى: صفحةٌ ممتلئةٌ تحتاج دقيقةً، وصفحةُ عنوانٍ
+   لا تحتاج إلا لمحة. فلكلِّ صفحةٍ زمنُها في «sec»، وما لم يُحدَّد له
+   زمنٌ يرجع إلى زمن المادة ثم إلى الإعدادات. */
+const rdMin=(r,n)=>{const pg=n!=null&&(r.pages||[]).find(x=>x.n===n);
+  return (pg&&pg.sec)||r.minDwell||DB.settings.minDwell||6};
+const pageViewed=(p,n,r)=>!!p&&(p.pages[n]||0)>=rdMin(r,n);
+// الصفحة التالية لا تُفتح قبل أن تُستوفى هذه: المنعُ في الانتقال نفسه
+const rdLeft=(r,n)=>Math.max(0,rdMin(r,n)-((getRP(S.me,r.id,false)||{pages:{}}).pages[n]||0));
 function readStatus(userId,r){
   const p=getRP(userId,r.id,false);const tot=r.pages.length;
   const viewed=r.pages.filter(pg=>pageViewed(p,pg.n,r)).length;
@@ -3437,7 +3443,7 @@ function readCheckDone(userId,r){
 function readTick(userId,r,n){
   const p=getRP(userId,r.id,true);p.pages[n]=(p.pages[n]||0)+1;p.last=n;p.updated=nowISO();
   commit('readprog');
-  if(p.pages[n]===rdMin(r))readCheckDone(userId,r);
+  if(p.pages[n]===rdMin(r,n))readCheckDone(userId,r);
   return p.pages[n];
 }
 function submitReadQuiz(userId,r,secId,answers){
@@ -3844,9 +3850,9 @@ function vReader(){
   const r=readById(S.rid);if(!r)return emptyBox('alert','المادة غير موجودة');
   const st=readStatus(S.me,r);
   return `<div class="page-h"><div><h1>${esc(r.title)}</h1><p>${esc((trainerById(r.trainerId)||{}).name||'')} ${r.rights&&r.rights.source?'· '+esc(r.rights.source):''}</p></div><button class="btn sec" data-act="go" data-v="library">${ico('list')}المكتبة</button></div>
-  <div class="player-wrap"><div><div class="card pad"><div class="row between wrap" style="gap:8px;margin-bottom:10px"><div class="row center" style="gap:8px"><button class="btn sec sm" data-act="rd-prev">السابق</button><b>صفحة <span class="num" id="rdn">${S.rn}</span> من <span class="num">${r.pages.length}</span></b><button class="btn sec sm" data-act="rd-next">التالي</button></div><div class="small muted" id="rdsec"></div></div>
+  <div class="player-wrap"><div><div class="card pad"><div class="row between wrap" style="gap:8px;margin-bottom:10px"><div class="row center" style="gap:8px"><button class="btn sec sm" data-act="rd-prev">السابق</button><b>صفحة <span class="num" id="rdn">${S.rn}</span> من <span class="num">${r.pages.length}</span></b><button class="btn sec sm" id="rdnext" data-act="rd-next">التالي</button></div><div class="small muted" id="rdsec"></div></div>
    <div id="rdpage" style="text-align:center;background:#f4f1ea;border-radius:12px;min-height:320px;display:grid;place-items:center;overflow:auto"><div class="muted">جارٍ تحميل الصفحة…</div></div>
-   ${limitsNote('حدود التحقق: تُحتسب الصفحة «مُستعرَضة» عندما تبقى معروضة '+rdMin(r)+' ثوانٍ على الأقل والنافذة ظاهرة مع تفاعل حديث منك. لا تستطيع المنصة إثبات أنك قرأت أو فهمت المحتوى؛ لذلك يُطلب أيضًا اجتياز أسئلة التحقق.')}
+   ${limitsNote('حدود التحقق: لكل صفحة زمنُها بحسب ما فيها (من 12 إلى '+Math.max(...r.pages.map(x=>x.sec||rdMin(r)))+' ثانية)، ولا تُفتح التالية قبل أن يمضي زمنُ الحالية. وتُحتسب الصفحة «مُستعرَضة» عندما تبقى معروضة زمنَها كاملًا والنافذة ظاهرة مع تفاعل حديث منك. لا تستطيع المنصة إثبات أنك قرأت أو فهمت المحتوى؛ لذلك يُطلب أيضًا اجتياز أسئلة التحقق.')}
    </div>${commentWidget('reading',r.id)}</div>
   <aside><div class="card pad" id="rdside">${readSide(r,st)}</div></aside></div>`;
 }
@@ -3892,13 +3898,25 @@ function attachReader(){
     if(!visible||Date.now()-RD.act>30000||RD.ready!==S.rn)return;
     const before=pageViewed(getRP(S.me,RD.r.id,false),S.rn,RD.r);
     const sec=readTick(S.me,RD.r,S.rn);RD.sec=sec;
-    const el=document.getElementById('rdsec');if(el)el.textContent=`مدة العرض على هذه الصفحة: ${sec} ث / ${rdMin(RD.r)} ث`;
+    const need=rdMin(RD.r,S.rn),left=Math.max(0,need-sec);
+    const el=document.getElementById('rdsec');if(el)el.textContent=`مدة العرض على هذه الصفحة: ${sec} ث / ${need} ث`;
+    const nb=document.getElementById('rdnext');
+    if(nb){const done=left<=0||pageViewed(getRP(S.me,RD.r.id,false),S.rn+1,RD.r);
+      nb.textContent=done?'التالي':`التالي بعد ${left} ث`;
+      nb.disabled=!done&&S.rn<RD.r.pages.length;nb.setAttribute('aria-disabled',String(nb.disabled))}
     if(!before&&pageViewed(getRP(S.me,RD.r.id,false),S.rn,RD.r)){const sd=document.getElementById('rdside');if(sd)sd.innerHTML=readSide(RD.r,readStatus(S.me,RD.r));if(getRP(S.me,RD.r.id,false).done)toast('اكتملت المادة','أُضيفت إلى سجلك')}
   },1000);
 }
 function detachReader(){clearInterval(RD.timer);RD.timer=null;RD.r=null}
 function rdGo(n){
   const r=readById(S.rid);if(!r)return;n=Math.max(1,Math.min(r.pages.length,n));if(n===S.rn)return;
+  /* الرجوعُ حرٌّ، وكذلك العودةُ إلى صفحةٍ استوفاها. أما التقدّمُ إلى
+     جديدةٍ فبعد أن تُستوفى الحالية — وإلا كان العدّادُ زينةً تُتخطّى. */
+  const pr=getRP(S.me,r.id,false);
+  if(n>S.rn&&!pageViewed(pr,n,r)&&!pageViewed(pr,S.rn,r)){
+    const left=rdLeft(r,S.rn);
+    toast(`باقي ${left} ثانية على هذه الصفحة قبل الانتقال`);return;
+  }
   S.rn=n;const p=getRP(S.me,r.id,true);p.last=n;commit('readprog');showReadPage();
   const sd=document.getElementById('rdside');if(sd)sd.innerHTML=readSide(r,readStatus(S.me,r));
 }
