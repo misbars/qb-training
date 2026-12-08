@@ -961,8 +961,7 @@ function homeView(){
    <p class="hm-lede hm-rv">ليست مكتبة دورات فحسب؛ هي دورة كاملة من اختيار ما تحتاجه إلى إثبات أنك أتقنته.</p>
    <div class="hm-grid3">
     ${HM_FEAT.map(([t,d,ic],i)=>`<article class="hm-card hm-rv" style="--d:${i*60}ms">
-      <span class="hm-badge"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg></span>
-      <h3>${t}</h3><p>${d}</p></article>`).join('')}
+      <h3><b class="hm-no">${String(i+1).padStart(2,'0')}</b>${t}</h3><p>${d}</p></article>`).join('')}
    </div>
   </div>
  </section>
@@ -1147,7 +1146,7 @@ h=h.replace(_m14,r"""/* ===== الشاشة الرئيسية العامة ===== *
 
 /* الخطوات */
 .hm-steps{padding-block:clamp(44px,6vw,70px)}
-.hm-steps h2{font-family:var(--display);font-size:clamp(21px,3.2vw,28px);font-weight:700;color:var(--navy);
+.hm-steps h2{font-family:var(--display);font-size:clamp(24px,3.9vw,42px);font-weight:700;color:var(--navy);
  text-align:center;margin:0 0 clamp(22px,3vw,34px)}
 .hm-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
 .hm-step{position:relative;background:var(--sand-2);border:1px solid rgba(7,44,73,.06);border-radius:16px;padding:22px 18px 20px;
@@ -1222,7 +1221,29 @@ h=h.replace(_m14,r"""/* ===== الشاشة الرئيسية العامة ===== *
 .hm-g img{width:100%;height:100%;object-fit:cover;display:block}
 
 /* الخطوات الأربع: إزاحةٌ متناوبة كما في التصميم */
-.hm-grid>.hm-step:nth-child(2n){margin-top:28px}
+.hm-grid>.hm-step:nth-child(2n){margin-top:30px}
+/* الخطواتُ الأربع: بطاقةٌ بيضاء وشارةٌ فيروزيةٌ معلّقةٌ على حافتها،
+   ورقمُ الخطوة كان سماويًّا على ورقيّ — تباينُه ١.٤، أي لا يُرى. */
+.hm-step{background:var(--sand-2);border-color:rgba(7,44,73,.07);padding:36px 20px 24px;
+ box-shadow:0 10px 26px -20px rgba(7,44,73,.35);overflow:visible}
+.hm-step .hm-ic{display:grid;place-items:center;position:absolute;top:-23px;
+ inset-inline-end:18px;width:50px;height:50px;padding:12px;border-radius:15px;
+ background:var(--sky);stroke:var(--teal);box-sizing:border-box;
+ box-shadow:0 8px 18px -10px rgba(7,44,73,.45)}
+/* الشارةُ على اليمين كما في التصميم، ولا رقمَ في بطاقة الخطوة */
+.hm-step .hm-ic{inset-inline-start:18px;inset-inline-end:auto}
+.hm-n{display:none}
+.hm-step h3{margin-top:6px}
+/* وأرقامُ «ما الذي تجده» قبل العنوان، فيروزيةً كما في التصميم */
+.hm-card h3{display:flex;align-items:baseline;gap:9px}
+.hm-no{color:var(--teal);font-weight:700;font-size:16px;letter-spacing:0}
+/* الخطُّ خطُّ عرضٍ رفيعُ الحَرف، فالوزنُ ٤٠٠ في ١٣٫٥px يُقرأ باهتًا
+   وإن كان تباينُه نظاميًّا. يُرفَع الوزنُ والحجمُ قليلًا. */
+.hm-step p,.hm-card p,.hm-who-c p,.hm-lede,.hm-stat span{font-weight:500}
+.hm-step p,.hm-card p,.hm-who-c p{font-size:14.5px;line-height:1.8;color:#3C4B5A}
+.hm-lede{font-size:15.5px;color:#3C4B5A}
+.hm-stat span{font-size:13.5px;color:#3C4B5A}
+.hm-step h3,.hm-card h3,.hm-who-c h3{font-size:17px;font-weight:700}
 
 /* «لمن هذه المنصة»: لوحٌ متدرّجٌ للعنوان، وعلامةُ استفهامٍ كبيرةٌ
    مصمتة، ومعينٌ فيروزيٌّ وزخرفتان — كما في تصميم الاتصال المؤسسي.
@@ -1331,7 +1352,7 @@ h=h.replace(_m14,r"""/* ===== الشاشة الرئيسية العامة ===== *
 .hm-band{background:var(--sand-2);border-block:1px solid rgba(7,44,73,.06)}
 .hm-band.alt{background:var(--paper);border-bottom:0}
 .hm-band>.hm-in{padding-block:clamp(44px,6vw,72px)}
-.hm-band h2,.hm-who h2,.hm-faq h2{font-family:var(--display);font-size:clamp(21px,3.2vw,28px);font-weight:700;
+.hm-band h2,.hm-who h2,.hm-faq h2{font-family:var(--display);font-size:clamp(24px,3.9vw,42px);font-weight:700;
  color:var(--navy);text-align:center;margin:0}
 .hm-lede{margin:10px auto 0;max-width:56ch;text-align:center;font-size:14.5px;line-height:1.85;color:var(--ink-2)}
 .hm-band .hm-grid3,.hm-who .hm-grid4{margin-top:clamp(24px,3.4vw,38px)}
