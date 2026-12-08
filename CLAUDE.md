@@ -18,7 +18,20 @@ Cloudflare Workers + D1 + Workers Assets، منشورة على `qb.dallearn.com`
 python3 scripts/patch.py scripts/original.html public/index.html
 ```
 
-النشر تلقائيّ على الدفع إلى `main`.
+## ⛔ لا نشر مباشر على الإنتاج
+
+الدفع إلى `main` ينشر على `qb.dallearn.com` خلال أقل من دقيقة، ويطبّق
+الهجرات على القاعدة الحيّة معه. فممنوعٌ بلا إذنٍ صريح من صاحب المشروع
+في كل مرة: الدفع إلى `main`، و`npm run deploy` أو `wrangler deploy`
+بلا `--env staging`، وأي أمرٍ بـ`--remote` على `qb-training-db`.
+
+كل تغيير: فرعٌ باسم المهمة ← فحصٌ محلي ← `npm run deploy:staging` ←
+عرضه على صاحب المشروع ← بإذنه يُدمج إلى `main`.
+
+بيئة التجربة `[env.staging]` في `wrangler.toml`: عاملٌ مستقل
+(`qb-training-staging`) على `workers.dev` بقاعدة `qb-training-db-staging`.
+و`routes = []` فيها **إلزامي** — بدونه تُورَث نطاقات الإنتاج ويسحبها
+نشرُ التجربة.
 
 ## التشغيل محليًا
 

@@ -27,3 +27,28 @@ migrations_dir = "migrations"
 type = "Text"
 globs = ["**/*.sql"]
 fallthrough = true
+
+# ───────────── بيئة التجربة ─────────────
+# عاملٌ ثانٍ بقاعدةٍ ثانية، على workers.dev وحده. يُنشر يدويًّا:
+#   npm run deploy:staging
+# ولا يمسّ شيءٌ مما هنا عاملَ الإنتاج ولا قاعدته.
+[env.staging]
+name = "qb-training-staging"
+workers_dev = true
+# إلزامي: routes تُورَث من الأعلى إن غابت، فينتقل نطاقا dallearn.com
+# و qb.dallearn.com إلى عامل التجربة عند أول نشر. القائمة الفارغة تمنع ذلك.
+routes = []
+
+[env.staging.assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/v/*"]
+
+# d1_databases لا تُورَث: بلا هذه الكتلة لا قاعدة للتجربة أصلًا،
+# فلا يمكن أن يسقط الاسم DB إلى قاعدة الإنتاج.
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "qb-training-db-staging"
+database_id = "dc9c3336-09d5-4c1f-af33-4cdb1ae6f835"
+migrations_dir = "migrations"
