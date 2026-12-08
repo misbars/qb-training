@@ -921,18 +921,23 @@ function homeView(){
   <div class="hm-in hm-hwrap">
    <div class="hm-copy">
     <span class="hm-eye"><i></i>الجمعية الخيرية لتحفيظ القرآن الكريم ببريدة</span>
-    <h1>خطوتك القادمة<br><em>تبدأ هنا</em></h1>
+    <h1><span class="hm-chip">خطوتك القادمة</span><em>تبدأ هنا</em></h1>
     <p>استعرض المسارات والدورات، وتابع ساعاتك وشهاداتك، من مكان واحد.</p>
     <button class="hm-cta" data-act="to-login">ابدأ الآن
      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg></button>
    </div>
-   ${hmPath()}${hmPathRow()}
+   <div class="hm-shot"><img src="/img/hero-stairs.jpg" alt="درجٌ يصعد إلى باب مضيء" loading="eager" width="1100" height="1554"></div>
   </div>
  </section>
 
  ${cards.length?`<section class="hm-in hm-stats" style="--n:${cards.length}" aria-label="أرقام المنصة">
   ${cards.map(([k,l],i)=>`<div class="hm-stat" style="--d:${i*70}ms"><b>${hmNum(st[k])}</b><span>${l}</span></div>`).join('')}
  </section>`:''}
+
+ <section class="hm-in hm-gal" aria-label="من حلقات الجمعية">
+  ${[['g1',0],['g2',1],['g3',2],['g4',1],['g5',0]].map(([f,o],i)=>
+    `<figure class="hm-g o${o}" style="--d:${i*80}ms"><img src="/img/${f}.jpg" alt="" loading="lazy"></figure>`).join('')}
+ </section>
 
  ${(st.honors||[]).length?`<section class="hm-in hm-honors" id="hm-honors" aria-label="أتمّوا مؤخرًا">
   <h2 class="hm-rv">أتمّوا مؤخرًا</h2>
@@ -983,6 +988,7 @@ function homeView(){
  </section>
 
  <section class="hm-cta-band">
+  <span class="hm-orn s"></span><span class="hm-orn e"></span>
   <div class="hm-in hm-rv">
    <h2>خطوتك القادمة على بُعد تسجيل دخول</h2>
    <p>ادخل ببريدك الرسمي، وابدأ من حيث توقّفت.</p>
@@ -992,6 +998,13 @@ function homeView(){
  </section>
 
  <footer class="hm-foot">
+  <div class="hm-soc" aria-label="حسابات الجمعية">
+   ${[['تيك توك','M16 3v9.2a3.6 3.6 0 1 1-2.6-3.46','M16 3c.4 2.2 1.9 3.7 4 4'],
+      ['إكس','M4 4l16 16','M20 4L4 20'],
+      ['إنستغرام','M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4z','M12 8.6A3.4 3.4 0 1 0 12 15.4 3.4 3.4 0 0 0 12 8.6z'],
+      ['سناب شات','M12 3c2.8 0 4.3 2 4.3 4.6 0 1.9-.2 2.6.5 2.9.6.3 1.4-.4 1.8.2.3.6-.6 1.3-1.7 1.9-.8.4-.4 1 .3 1.9.6.8 1.6 1.2 2.3 1.4.5.2.4.8-.3 1.1-.8.3-1.8.3-2.1.8-.2.4 0 1-.5 1.1-.7.2-1.7-.4-2.8-.4-1.3 0-1.9 1.1-3.8 1.1s-2.5-1.1-3.8-1.1c-1.1 0-2.1.6-2.8.4-.5-.1-.3-.7-.5-1.1-.3-.5-1.3-.5-2.1-.8-.7-.3-.8-.9-.3-1.1.7-.2 1.7-.6 2.3-1.4.7-.9 1.1-1.5.3-1.9-1.1-.6-2-1.3-1.7-1.9.4-.6 1.2.1 1.8-.2.7-.3.5-1 .5-2.9C7.7 5 9.2 3 12 3z','']]
+     .map(([n,d1,d2])=>`<span class="hm-s" title="${n}" aria-label="${n}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d1}"/>${d2?`<path d="${d2}"/>`:''}</svg></span>`).join('')}
+  </div>
   <b>الجمعية الخيرية لتحفيظ القرآن الكريم ببريدة</b>
   إدارة التطوير والتدريب · جميع الحقوق محفوظة ${new Date().getFullYear()}
   <span class="sig">Powered by Abdulrahman Alomar</span>
@@ -1147,6 +1160,84 @@ h=h.replace(_m14,r"""/* ===== الشاشة الرئيسية العامة ===== *
  padding:20px max(20px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px))}
 .hm-foot b{display:block;font-weight:600;color:var(--ink-2);font-size:12.5px}
 
+/* ===== تصميم الاتصال المؤسسي للصفحة العامة ===== */
+/* البطل: صورةُ الدرج داخل البطاقة، والعنوانُ شارةٌ فوق كلمةٍ كبيرة */
+.hm-chip{display:inline-block;background:var(--teal);color:#fff;border-radius:14px;
+ padding:.12em .44em .2em;font-size:.46em;font-weight:600;line-height:1.35;margin-bottom:.12em}
+.hm-copy h1{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.hm-copy h1 em{font-size:1.18em;line-height:1.05}
+/* البطلُ بطاقةٌ مستديرة داخل الصفحة لا شريطًا يمتدّ من حافة إلى حافة */
+.hm-hero{margin:14px clamp(14px,2.4vw,30px) 0;border-radius:clamp(18px,2.4vw,28px)}
+.hm-hwrap{padding-block:clamp(34px,4.6vw,62px) clamp(78px,8vw,104px)}
+.hm-shot{position:relative;justify-self:center;width:100%;max-width:392px;aspect-ratio:4/5;
+ border-radius:20px;overflow:hidden;box-shadow:0 26px 60px -24px rgba(0,0,0,.55)}
+.hm-shot img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 38%}
+.hm-shot::after{content:"";position:absolute;inset:0;
+ background:linear-gradient(180deg,rgba(7,44,73,0) 55%,rgba(7,44,73,.42) 100%)}
+
+/* شريط الأرقام: لوحٌ ورقيٌّ واحد بفواصل رفيعة، يتداخل مع البطل */
+.hm-stats{background:var(--sand);border-radius:20px;gap:0;margin-top:clamp(-72px,-6vw,-52px);
+ box-shadow:0 18px 44px -26px rgba(7,44,73,.45);position:relative;z-index:2;max-width:980px;
+ padding:clamp(14px,2vw,22px) clamp(8px,2vw,18px);border:1px solid rgba(7,44,73,.06)}
+.hm-stat{background:transparent;border:0;border-radius:0;box-shadow:none;padding:6px 10px;
+ position:relative}
+.hm-stat+.hm-stat::before{content:"";position:absolute;inset-inline-start:0;top:12%;bottom:12%;
+ width:1px;background:rgba(7,44,73,.16)}
+.hm-stat:hover{transform:none;box-shadow:none}
+.hm-stat b{color:var(--teal)}
+.hm-stat span{color:var(--ink-2);font-size:13px}
+
+/* معرض الصور: ارتفاعاتٌ متدرّجة كما في التصميم */
+.hm-gal{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;align-items:start;
+ margin-top:clamp(34px,5vw,56px)}
+.hm-g{margin:0;border-radius:16px;overflow:hidden;aspect-ratio:3/4;
+ box-shadow:0 10px 26px -14px rgba(7,44,73,.4)}
+.hm-g.o1{margin-top:-26px}
+.hm-g.o2{margin-top:-52px}
+.hm-g img{width:100%;height:100%;object-fit:cover;display:block}
+
+/* الخطوات الأربع: إزاحةٌ متناوبة كما في التصميم */
+.hm-grid>.hm-step:nth-child(2n){margin-top:28px}
+
+/* «لمن هذه المنصة»: علامةُ استفهامٍ كبيرة وزخرفتان */
+.hm-who{position:relative;overflow:hidden}
+.hm-who::before{content:"؟";position:absolute;inset-inline-end:4%;top:50%;transform:translateY(-46%);
+ font-family:var(--display);font-size:clamp(170px,23vw,300px);font-weight:700;line-height:.78;
+ color:var(--teal);opacity:.12;pointer-events:none;user-select:none}
+@media(max-width:860px){.hm-who::before{display:none}}
+.hm-who h2{position:relative}
+
+/* زخرفتا نداء الختام */
+.hm-cta-band{position:relative;overflow:hidden}
+.hm-orn{position:absolute;top:50%;transform:translateY(-50%);width:132px;height:152px;
+ background:url("/brand-motif.svg") center/contain no-repeat;opacity:.22;pointer-events:none}
+.hm-orn.s{inset-inline-start:7%}
+.hm-orn.e{inset-inline-end:7%}
+
+/* أيقونات التواصل في التذييل */
+.hm-soc{display:flex;justify-content:center;gap:10px;margin-bottom:14px}
+.hm-s{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;
+ background:var(--navy);color:#fff}
+.hm-s svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7;
+ stroke-linecap:round;stroke-linejoin:round}
+
+@media(max-width:860px){
+ .hm-copy h1{align-items:center}
+ .hm-shot{max-width:320px;margin-top:18px}
+ .hm-gal{grid-template-columns:repeat(3,1fr)}
+ .hm-gal .hm-g:nth-child(n+4){display:none}
+ .hm-grid>.hm-step:nth-child(2n){margin-top:0}
+ .hm-orn{display:none}
+}
+@media(max-width:520px){
+ .hm-gal{grid-template-columns:repeat(2,1fr)}
+ .hm-gal .hm-g:nth-child(n+3){display:none}
+ .hm-g.o1,.hm-g.o2{margin-top:0}
+ .hm-stats{padding:12px 4px;grid-template-columns:repeat(var(--n,3),minmax(0,1fr))}
+ .hm-stat{padding:6px 4px}
+ .hm-stat span{font-size:11px}
+}
+
 /* رجوع من الدخول */
 .lg-back{position:absolute;z-index:3;top:calc(14px + env(safe-area-inset-top,0px));
  inset-inline-start:max(14px,env(safe-area-inset-left,0px));
@@ -1161,7 +1252,7 @@ h=h.replace(_m14,r"""/* ===== الشاشة الرئيسية العامة ===== *
  .hm-copy p{margin-inline:auto}
  .hm-eye{justify-content:center}
  .hm-journey{max-width:270px;margin-top:10px}
- .hm-stats{grid-template-columns:repeat(min(var(--n,2),2),minmax(0,1fr));margin-top:-62px}
+ .hm-stats{grid-template-columns:repeat(var(--n,3),minmax(0,1fr))}
  .hm-nav{display:none}
  .hm-grid3,.hm-grid4{grid-template-columns:repeat(2,1fr)}
  .hm-grid{grid-template-columns:repeat(2,1fr)}
