@@ -968,7 +968,7 @@ function homeView(){
 
  <section class="hm-in hm-who" id="hm-who">
   <div class="hm-who-art" aria-hidden="true"><span class="q">؟</span>
-   <span class="o a"></span><span class="dia"></span><span class="o b"></span></div>
+   <span class="o a"></span><span class="o b"></span></div>
   <div class="hm-who-main">
    <h2 class="hm-rv"><span>لمن هذه<br>المنصــة</span></h2>
    <p class="hm-lede hm-rv">لكل صفة بابها وصلاحيتها؛<br>لا يرى أحد ما لا يخصّـــه.</p>
@@ -1086,7 +1086,7 @@ _m14='/* ===== شاشة الدخول ===== */'
 assert _m14 in h, 'marker 14'
 h=h.replace(_m14,r"""/* ===== الشاشة الرئيسية العامة ===== */
 .hm{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:var(--paper);color:var(--ink)}
-.hm-in{width:100%;max-width:1120px;margin-inline:auto;
+.hm-in{width:100%;max-width:1320px;margin-inline:auto;
  padding-inline:max(20px,env(safe-area-inset-left,0px)) max(20px,env(safe-area-inset-right,0px))}
 
 /* الشريط العلوي */
@@ -1171,7 +1171,10 @@ h=h.replace(_m14,r"""/* ===== الشاشة الرئيسية العامة ===== *
 .hm-copy h1 em{font-size:1.18em;line-height:1.05}
 /* البطلُ بطاقةٌ مستديرة داخل الصفحة، والصورةُ تملأ نصفها من حافةٍ إلى
    حافة كما في التصميم — لا إطارًا صغيرًا يطفو داخلها. */
-.hm-hero{margin:14px clamp(14px,2.4vw,30px) 0;border-radius:clamp(18px,2.4vw,26px)}
+/* البطاقةُ تحاذي بقيةَ الأقسام: نفسُ العرض الأقصى ونفسُ الهوامش،
+   فلا تمتدُّ عريضةً فوق محتوًى ضيّقٍ على الشاشات الكبيرة. */
+.hm-hero{max-width:1320px;width:calc(100% - 2*clamp(14px,2.4vw,30px));
+ margin:14px auto 0;border-radius:clamp(18px,2.4vw,26px)}
 .hm-hwrap{display:block;position:relative;padding:0;max-width:none;
  min-height:clamp(340px,47vw,690px)}
 .hm-shot{position:absolute;left:0;top:0;bottom:0;width:45%;max-width:none;
@@ -1256,10 +1259,7 @@ h=h.replace(_m14,r"""/* ===== الشاشة الرئيسية العامة ===== *
 .hm-who-art .o{position:absolute;width:clamp(46px,5.6vw,82px);aspect-ratio:1;
  background:url("/brand-motif-l.svg") center/contain no-repeat;opacity:.3}
 .hm-who-art .o.a{top:6%;inset-inline-start:10%}
-.hm-who-art .o.b{bottom:30%;inset-inline-end:30%}
-.hm-who-art .dia{position:absolute;bottom:4%;inset-inline-end:10%;
- width:clamp(58px,7vw,104px);aspect-ratio:1;background:var(--teal);transform:rotate(45deg);
- border-radius:6px}
+.hm-who-art .o.b{bottom:8%;inset-inline-end:8%}
 .hm-who-main{min-width:0}
 .hm-who h2{position:relative;display:block;text-align:start;margin:0;
  font-size:clamp(26px,4.4vw,58px);line-height:1.22;color:#fff;
