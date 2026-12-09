@@ -71,3 +71,40 @@ empTabsHtml = function () {
   const start = () => new MutationObserver(() => { if (!q) q = requestAnimationFrame(run) }).observe(document.body, { childList: true, subtree: true });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
+
+// الجداول في الجوال تصير بطاقات: كل خلية تحمل اسم عمودها (data-th) من رأس الجدول.
+// وعلى الكمبيوتر لا أثر لذلك؛ الصنف dl-stack لا يعمل إلا تحت 600px في design.css.
+(function () {
+  let q = 0;
+  function run() {
+    q = 0;
+    document.querySelectorAll('.app table:not(.dl-stack)').forEach(t => {
+      const head = t.tHead && t.tHead.rows[0]; if (!head) return;
+      const names = [...head.cells].map(c => c.textContent.replace(/\s+/g, ' ').trim());
+      [...t.tBodies].forEach(tb => [...tb.rows].forEach(r => {
+        let i = 0;
+        [...r.cells].forEach(c => { if (!c.hasAttribute('data-th')) c.setAttribute('data-th', c.colSpan > 1 ? '' : (names[i] || '')); i += c.colSpan || 1 });
+      }));
+      t.classList.add('dl-stack');
+    });
+    // عنصرٌ رقميّ (.num) فيه كلمةٌ عربية يُقرأ من اليمين، وإلا انقلب «2.5 ساعة» إلى «ساعة 2.5»
+    document.querySelectorAll('#view .num, .mask .num').forEach(e => {
+      if (e.dataset.dlDir || e.querySelector('.num')) return;
+      e.dataset.dlDir = '1';
+      if (/[\u0621-\u064A]{2,}/.test(e.textContent)) e.style.direction = 'rtl';
+    });
+    // حقل التاريخ يعرضه المتصفح بترتيبه (12/23/2026)؛ فيُكتب تحته بالعربية
+    document.querySelectorAll('.app input[type=date], .mask input[type=date]').forEach(inp => {
+      if (inp.dataset.dlDate) return; inp.dataset.dlDate = '1';
+      const tip = document.createElement('span'); tip.className = 'dl-date';
+      const put = () => { tip.textContent = inp.value && typeof fmt === 'function' ? fmt(inp.value) : '' };
+      put(); inp.addEventListener('input', put); inp.addEventListener('change', put);
+      inp.insertAdjacentElement('afterend', tip);
+    });
+    // «المزيد» يُضاء حين تكون الشاشة المفتوحة من خارج الشريط
+    const bar = document.querySelector('.dl-tabbar');
+    if (bar) { const more = bar.querySelector('[data-act="navopen"]'); if (more) more.classList.toggle('on', !bar.querySelector('button.on[data-act="nav"]')) }
+  }
+  const start = () => new MutationObserver(() => { if (!q) q = requestAnimationFrame(run) }).observe(document.body, { childList: true, subtree: true });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();

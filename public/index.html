@@ -1616,7 +1616,8 @@ const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 const sum=a=>a.reduce((x,y)=>x+(+y||0),0);
 const pct=(a,b)=>b?Math.round(a/b*1000)/10:null;
 const palette=['#072C49','#007497','#C36F61','#B98250','#2C5A78','#3C8A8C','#8C5A6E','#5B7A99'];
-const initials=n=>{const p=String(n||'؟').replace(/^(د\.|م\.|أ\.)\s*/,'').split(' ');return (p[0][0]||'')+(p[1]?p[1][0]:'')};
+/* أول حرفٍ من الاسم الأول وأول حرفٍ من العائلة: يُتخطّى اللقب وبن/بنت، و«ال» أول العائلة */
+const initials=n=>{const p=String(n||'؟').trim().replace(/^(د\.|م\.|أ\.)\s*/,'').split(/\s+/).filter(w=>!['بن','بنت','ابن'].includes(w));const f=p[0]||'؟',l=p.length>1?p[p.length-1].replace(/^ال(?=..)/,''):'';return (f[0]||'')+(l[0]||'')};
 const clone=o=>JSON.parse(JSON.stringify(o));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -3403,7 +3404,7 @@ function needsGaps(){
   return `${scopeBar()}
   <div class="grid g4" style="margin-bottom:16px">${kpiTile('target','var(--sky-2)','var(--teal)',N(all.length),'تقييمات مطلوبة (موظف × كفاية)','')}${kpiTile('check','#E2F3EB','var(--ok)',pct(rated,all.length)==null?'—':num(pct(rated,all.length),0)+'%','نسبة التغطية بتقييم','ذاتي أو من الرئيس')}${kpiTile('users','#F7E7D4','#9A5F22',pct(mg,all.length)==null?'—':num(pct(mg,all.length),0)+'%','مُعتمَدة من الرئيس المباشر','')}${kpiTile('alert','#F8E4DF','var(--clay)',N(all.filter(g=>g.type==='unclassified').length),'فجوات بلا تحليل سبب','لا تدخل في الاحتياج التدريبي حتى تُصنَّف')}</div>
   ${rated===0?'<div class="card empty">لا توجد تقييمات كافية في هذا النطاق لحساب الاحتياج.</div>':`<div class="card tbl-wrap"><table><thead><tr><th>الكفاية</th><th>الموظفون</th><th>التغطية</th><th>احتياج تدريبي</th><th>غير تدريبي</th><th>بانتظار تحليل</th><th>متوسط الفجوة</th><th>الأولوية</th><th></th></tr></thead><tbody>${rows.sort((a,b)=>b.score-a.score).map(r=>`<tr><td><b style="color:var(--navy);font-weight:600">${esc(r.comp.name)}</b></td><td class="num">${r.n}</td><td style="white-space:nowrap"><span class="num">${r.rated}</span> / <span class="num">${r.n}</span>${r.rated/r.n<.6?' <span class="tag warn mini">تغطية ضعيفة</span>':''}</td><td><b class="num">${r.train}</b></td><td class="num">${r.nonTrain}</td><td class="num">${r.uncl}</td><td class="num">${r.avgGap==null?'—':num(r.avgGap,2)}</td><td><span class="tag ${bandTag(r.maxBand)}">${r.train?bandAr(r.maxBand):'—'}</span> <span class="small muted num">${r.score}</span></td><td style="text-align:end;white-space:nowrap"><button class="btn ghost sm" data-act="need-detail" data-c="${r.comp.id}">تفاصيل</button> ${r.train&&S.role==='trainmgr'?`<button class="btn sm" data-act="need-prog" data-c="${r.comp.id}">إلى الخطة</button>`:''}</td></tr>`).join('')}</tbody></table></div>`}
-  <p class="ins" style="margin-top:10px">مجموع الأولوية = مجموع (الفجوة × الأهمية) للحالات التدريبية فقط. الحدود: ≥9 عالية، 4–8 متوسطة، 1–3 منخفضة.</p>`;
+  <p class="ins" style="margin-top:10px">مجموع الأولوية = مجموع (الفجوة × الأهمية) للحالات التدريبية فقط. الحدود: 9 فأكثر عالية، ومن 4 إلى 8 متوسطة، ومن 1 إلى 3 منخفضة.</p>`;
 }
 function needDetail(compId,secId){
   const gs=gapsInScope(secId?{type:'sec',id:secId}:scopeObj()).filter(g=>g.jc.compId===compId);
@@ -5388,12 +5389,12 @@ function vDash(){
   const noQ=DB.libs.filter(l=>inc(l)&&l.status==='published'&&!(l.quiz||[]).length);
   const al=(cls,ic,txt,sub,go,label)=>`<div class="list-i"><span class="tag ${cls}" style="width:36px;height:36px;justify-content:center;border-radius:10px;padding:0">${ico(ic).replace('class="i "','class="i " style="width:18px;height:18px"')}</span><div style="flex:1">${txt}<div class="small muted">${sub}</div></div>${typeof canView!=='function'||canView(go)?`<button class="btn ghost sm" data-act="go" data-v="${go}">${label}</button>`:''}</div>`;
 
-  const alerts=[pendTm?al('warn','alert',`<b class="num">${pendTm}</b> ترشيحًا بانتظار اعتمادك`,'ترشيحات الرؤساء','courses','مراجعة'):'',l3.overdue.length?al('bad','alert',`<b class="num">${l3.overdue.length}</b> تقييم أثر متأخر`,'من الرؤساء المباشرين','impact','متابعة'):'',unc?al('warn','target',`<b class="num">${unc}</b> فجوة بلا تحليل سبب`,'لا تدخل في الاحتياج قبل تصنيفها','needs','عرض'):'',lowReg.length?al('warn','cal',`<b class="num">${lowReg.length}</b> دورة تسجيلها أقل من 25%`,esc(lowReg.slice(0,2).map(c=>c.title).join(' · ')),'courses','إدارة'):'',review?al('warn','video',`<b class="num">${review}</b> دورة مسجّلة غير منشورة`,'مسودة أو قيد المراجعة (حقوق)','libadmin','فتح'):'',noQ.length?al('warn','check',`<b class="num">${noQ.length}</b> ${noQ.length===1?'دورة منشورة بلا اختبار':noQ.length===2?'دورتان منشورتان بلا اختبار':'دورات منشورة بلا اختبار'}`,`شهاداتها تنتظر اعتمادك لكل متدرّب. ${esc(noQ.slice(0,2).map(l=>l.title).join(' · '))}${noQ.length>2?' …':''}`,'libadmin','أضف اختبارًا'):''].filter(Boolean);
+  const alerts=[pendTm?al('warn','alert',`<b class="num">${pendTm}</b> ترشيحًا بانتظار اعتمادك`,'ترشيحات الرؤساء','courses','مراجعة'):'',l3.overdue.length?al('bad','alert',`<b class="num">${l3.overdue.length}</b> تقييم أثر متأخر`,'من الرؤساء المباشرين','impact','متابعة'):'',unc?al('warn','target',`<b class="num">${unc}</b> فجوة بلا تحليل سبب`,'لا تدخل في الاحتياج قبل تصنيفها','needs','عرض'):'',lowReg.length?al('warn','cal',`<b class="num">${lowReg.length}</b> دورة تسجيلها أقل من <bdi dir="ltr">25%</bdi>`,esc(lowReg.slice(0,2).map(c=>c.title).join(' · ')),'courses','إدارة'):'',review?al('warn','video',`<b class="num">${review}</b> دورة مسجّلة غير منشورة`,'مسودة أو قيد المراجعة (حقوق)','libadmin','فتح'):'',noQ.length?al('warn','file',`<b class="num">${noQ.length}</b> ${noQ.length===1?'دورة منشورة بلا اختبار':noQ.length===2?'دورتان منشورتان بلا اختبار':'دورات منشورة بلا اختبار'}`,`شهاداتها تنتظر اعتمادك لكل متدرّب. ${esc(noQ.slice(0,2).map(l=>l.title).join(' · '))}${noQ.length>2?' …':''}`,'libadmin','أضف اختبارًا'):''].filter(Boolean);
   const mon=Array(12).fill(0);comps.forEach(c=>{mon[+c.date.slice(5,7)-1]+=c.hours});
-  const mx=Math.max(10,Math.ceil(Math.max(...mon)/10)*10);
-  const W=700,H=250,pl=36,pr=10,pt=14,pb=34,iw=W-pl-pr,ih=H-pt-pb,bw=iw/12*.56,X=i=>W-pr-(i+.5)*iw/12;
-  let grid='';for(let k=0;k<=4;k++){const y=pt+ih-k/4*ih;grid+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#EDE6DA"/><text x="${pl-6}" y="${y+4}" text-anchor="end">${Math.round(mx*k/4)}</text>`}
-  const bars=mon.map((v,i)=>`<rect x="${X(i)-bw/2}" y="${pt+ih-v/mx*ih}" width="${bw}" height="${v/mx*ih}" rx="4" fill="var(--teal)"><title>${MON[i]}: ${num(v)} ساعة</title></rect><text x="${X(i)}" y="${H-12}" text-anchor="middle" style="font-size:10.5px">${MON[i].slice(0,5)}</text>`).join('');
+  const mx=Math.max(20,Math.ceil(Math.max(...mon)/20)*20);
+  const W=700,H=262,pl=8,pr=40,pt=14,pb=46,iw=W-pl-pr,ih=H-pt-pb,bw=iw/12*.56,X=i=>W-pr-(i+.5)*iw/12;
+  let grid='';for(let k=0;k<=2;k++){const y=pt+ih-k/2*ih;grid+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#EDE6DA"/><text class="ax" x="${W-pr+8}" y="${y+4}" text-anchor="start">${Math.round(mx*k/2)}</text>`}
+  const bars=mon.map((v,i)=>`<rect x="${X(i)-bw/2}" y="${pt+ih-v/mx*ih}" width="${bw}" height="${v/mx*ih}" rx="4" fill="var(--teal)"><title>${MON[i]}: ${num(v)} ساعة</title></rect><text class="mo" x="${X(i)}" y="${H-pb+22}" text-anchor="middle">${MON[i]}</text>`).join('');
   const sat=K.sat,ex=K.exec;
   return `<div class="hero"><div class="pattern"></div><div><div class="tag" style="background:rgba(157,218,229,.18);color:var(--sky);margin-bottom:10px">عام ${Y} · حتى ${fmt(TODAY())}</div><h1>لوحة تحكم التدريب والتطوير</h1><p>مرحبًا ${esc(ME().name.split(' ')[0])}، هذه صورة محسوبة من سجلات المنصة.</p>
    <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">${S.role==='trainmgr'?`<button class="btn gold" data-act="newcourse">${ico('plus')}إضافة فرصة تدريبية</button>`:''}<button class="btn" style="background:rgba(255,255,255,.14)" data-act="go" data-v="reports">التقارير والمؤشرات</button></div></div>
@@ -5560,7 +5561,7 @@ function toggleUser(id){
 function vAdmOrg(){
   const dirs=DB.depts.filter(d=>!d.parent);
   return `${pg('الهيكل التنظيمي','الإدارات والأقسام التي تُجمَّع عليها التقارير وتحليل الاحتياج.',`<button class="btn" data-act="newdept">${ico('plus')}إدارة / قسم</button>`)}
-  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${dirs.map(d=>`<div class="card pad"><div class="row between"><b style="color:var(--navy)">${esc(d.name)}</b><span>${demoTag(d)} <button class="btn ghost sm" data-act="editdept" data-id="${d.id}">تحرير</button></span></div><div class="small muted" style="margin:4px 0 8px"><span class="num">${DB.users.filter(u=>dirOfDept(u.deptId)===d.id).length}</span> مستخدمين</div>${DB.depts.filter(s=>s.parent===d.id).map(s=>`<div class="rate-row"><span>${esc(s.name)} ${demoTag(s)}</span><span class="row center" style="gap:8px"><span class="small muted num">${DB.users.filter(u=>u.deptId===s.id).length}</span><button class="btn ghost sm" data-act="editdept" data-id="${s.id}">تحرير</button></span></div>`).join('')||'<div class="small muted">لا أقسام</div>'}</div>`).join('')}</div>`;
+  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${dirs.map(d=>`<div class="card pad"><div class="row between"><b style="color:var(--navy)">${esc(d.name)}</b><span>${demoTag(d)} <button class="btn ghost sm" data-act="editdept" data-id="${d.id}">تحرير</button></span></div><div class="small muted" style="margin:4px 0 8px"><span class="num">${DB.users.filter(u=>dirOfDept(u.deptId)===d.id).length}</span> مستخدمين</div>${DB.depts.filter(s=>s.parent===d.id).map(s=>`<div class="rate-row"><span>${esc(s.name)} ${demoTag(s)}</span><span class="row center" style="gap:8px"><span class="small muted"><span class="num">${DB.users.filter(u=>u.deptId===s.id).length}</span> مستخدمين</span><button class="btn ghost sm" data-act="editdept" data-id="${s.id}">تحرير</button></span></div>`).join('')||'<div class="small muted">لا أقسام</div>'}</div>`).join('')}</div>`;
 }
 function deptModal(id){
   if(!guard('dept.write'))return;const d=id?clone(deptById(id)):{id:'',name:'',parent:'',type:'sec',demo:false};S.de=d;
@@ -7812,7 +7813,7 @@ VIEWS['adm-users'] = function () {
     <select class="inp" data-act="uf-set" data-k="dept" aria-label="القسم">${options(DB.depts.map(d => [d.id, (d.parent ? '— ' : '') + d.name]), S.uf.dept, 'كل الأقسام')}</select>
     <select class="inp" data-act="uf-set" data-k="role" aria-label="الصفة">${options(Object.entries(ROLES), S.uf.role, 'كل الصفات')}</select>
     <select class="inp" data-act="uf-set" data-k="status" aria-label="الحالة">${options([['active', 'النشطون'], ['off', 'الموقوفون']], S.uf.status, 'الكل')}</select>
-    <button class="btn sec" data-act="imp-open">${ico('download')}استيراد من Excel</button>
+    <button class="btn sec" data-act="imp-open">${ico('upload')}استيراد من Excel</button>
   </div>
   <div class="small muted" style="margin:10px 0 2px">${L.length === all.length
       ? `${n(all.length, 'حساب واحد', 'حسابان', 'حسابًا')} · ${n(nOn, 'نشط واحد', 'نشطان', 'نشطًا')} · ${n(all.length - nOn, 'موقوف واحد', 'موقوفان', 'موقوفًا')}`
@@ -8060,12 +8061,12 @@ VIEWS['adm-audit'] = function () {
     <div class="adm-search"><input class="inp" id="aq" value="${esc(S.af.q)}" placeholder="بحث في الإجراء أو المستخدم أو التفاصيل" aria-label="بحث"></div>
     <select class="inp" data-act="af2-set" data-k="cat" aria-label="نوع العملية">${options(AUD_CATS.map(c => [c[0], c[1]]), f.cat, 'كل أنواع العمليات')}</select>
     <select class="inp" data-act="af2-set" data-k="user" aria-label="المستخدم">${options(who, f.user, 'كل المستخدمين')}</select>
-    <select class="inp" data-act="af2-set" data-k="days" aria-label="المدة">${options([['7', 'آخر ٧ أيام'], ['30', 'آخر ٣٠ يومًا'], ['90', 'آخر ٣ أشهر']], f.days, 'كل المدة')}</select>
+    <select class="inp" data-act="af2-set" data-k="days" aria-label="المدة">${options([['7', 'آخر 7 أيام'], ['30', 'آخر 30 يومًا'], ['90', 'آخر 3 أشهر']], f.days, 'كل المدة')}</select>
     <label class="chk" style="white-space:nowrap"><input type="checkbox" data-act="af2-logins" ${f.logins ? 'checked' : ''}> إظهار عمليات الدخول</label>
   </div>
   <div class="small muted" style="margin:10px 0 2px">${f.logins ? '' : 'عمليات الدخول والخروج مخفية · '}يُعرض ${num(Math.min(300, L.length))} من ${num(L.length)}</div>
   <div class="card tbl-wrap"><table class="sm-t"><thead><tr><th>الوقت</th><th>المستخدم</th><th>الإجراء</th><th>على</th><th>التفاصيل</th></tr></thead><tbody>${L.slice(0, 300).map(a => `<tr>
-    <td class="small num" style="white-space:nowrap">${esc(tLocal(a.at))}</td>
+    <td class="small" style="white-space:nowrap">${esc(fmt(tLocal(a.at).slice(0, 10)))} · <bdi class="num">${esc(tLocal(a.at).slice(11))}</bdi></td>
     <td class="small">${esc(a.byName)}<div class="muted" style="font-size:11px">${esc(ROLES[a.role] || '')}</div></td>
     <td class="small"><span class="tag ${/denied|fail/.test(a.action) ? 'bad' : ''} mini">${esc(audAr(a.action))}</span></td>
     <td class="small muted">${esc(AUD_SUBJ[a.type] || a.type || '—')}</td>
@@ -9081,6 +9082,43 @@ empTabsHtml = function () {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 
+// الجداول في الجوال تصير بطاقات: كل خلية تحمل اسم عمودها (data-th) من رأس الجدول.
+// وعلى الكمبيوتر لا أثر لذلك؛ الصنف dl-stack لا يعمل إلا تحت 600px في design.css.
+(function () {
+  let q = 0;
+  function run() {
+    q = 0;
+    document.querySelectorAll('.app table:not(.dl-stack)').forEach(t => {
+      const head = t.tHead && t.tHead.rows[0]; if (!head) return;
+      const names = [...head.cells].map(c => c.textContent.replace(/\s+/g, ' ').trim());
+      [...t.tBodies].forEach(tb => [...tb.rows].forEach(r => {
+        let i = 0;
+        [...r.cells].forEach(c => { if (!c.hasAttribute('data-th')) c.setAttribute('data-th', c.colSpan > 1 ? '' : (names[i] || '')); i += c.colSpan || 1 });
+      }));
+      t.classList.add('dl-stack');
+    });
+    // عنصرٌ رقميّ (.num) فيه كلمةٌ عربية يُقرأ من اليمين، وإلا انقلب «2.5 ساعة» إلى «ساعة 2.5»
+    document.querySelectorAll('#view .num, .mask .num').forEach(e => {
+      if (e.dataset.dlDir || e.querySelector('.num')) return;
+      e.dataset.dlDir = '1';
+      if (/[\u0621-\u064A]{2,}/.test(e.textContent)) e.style.direction = 'rtl';
+    });
+    // حقل التاريخ يعرضه المتصفح بترتيبه (12/23/2026)؛ فيُكتب تحته بالعربية
+    document.querySelectorAll('.app input[type=date], .mask input[type=date]').forEach(inp => {
+      if (inp.dataset.dlDate) return; inp.dataset.dlDate = '1';
+      const tip = document.createElement('span'); tip.className = 'dl-date';
+      const put = () => { tip.textContent = inp.value && typeof fmt === 'function' ? fmt(inp.value) : '' };
+      put(); inp.addEventListener('input', put); inp.addEventListener('change', put);
+      inp.insertAdjacentElement('afterend', tip);
+    });
+    // «المزيد» يُضاء حين تكون الشاشة المفتوحة من خارج الشريط
+    const bar = document.querySelector('.dl-tabbar');
+    if (bar) { const more = bar.querySelector('[data-act="navopen"]'); if (more) more.classList.toggle('on', !bar.querySelector('button.on[data-act="nav"]')) }
+  }
+  const start = () => new MutationObserver(() => { if (!q) q = requestAnimationFrame(run) }).observe(document.body, { childList: true, subtree: true });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+
 
 (async function boot(){
   if(location.hash==='#trainers'){S.portal='trainer';S.gate='login'}
@@ -9150,7 +9188,6 @@ html.side-off .nav-h::after{display:none}
 .nav button[data-v="ideas"].on{background:transparent;color:#fff}
 .nav button[data-v="ideas"].on svg{stroke:var(--gold)}
 .emp-tabs.dl-tabbar button[data-v="ideas"]{color:rgba(255,255,255,.72)}
-.emp-tabs.dl-tabbar button[data-v="ideas"] svg{stroke:#F0C79B}
 .emp-tabs.dl-tabbar button[data-v="ideas"].on{color:#fff}
 @media(min-width:901px){.app{background:linear-gradient(270deg,var(--pp) var(--sidew,268px),#fff var(--sidew,268px))}}
 
@@ -9275,9 +9312,9 @@ html.side-off .nav-h::after{display:none}
 .app .hero .ring b{color:var(--gold)}
 
 /* أرقامٌ في صناديق سماوية متراصّة (مثل «سجلي») ← صفّ أرقام بفواصل رفيعة */
-.app .grid>div[style*="background:var(--sky-3)"][style*="text-align:center"]{background:transparent!important;border-radius:0!important;position:relative}
-.app .grid>div[style*="background:var(--sky-3)"][style*="text-align:center"]+div::before{content:"";position:absolute;inset-inline-start:-5px;top:12%;bottom:12%;width:1px;background:var(--hair)}
-.app .grid>div[style*="background:var(--sky-3)"][style*="text-align:center"] b{font-weight:900!important;font-size:30px!important;color:var(--teal)!important}
+.app .grid>div[style*="background:var(--sky-3)"]{background:transparent!important;border-radius:0!important;position:relative;text-align:center}
+.app .grid>div[style*="background:var(--sky-3)"]+div::before{content:"";position:absolute;inset-inline-start:-5px;top:12%;bottom:12%;width:1px;background:var(--hair)}
+.app .grid>div[style*="background:var(--sky-3)"] b{font-weight:900!important;font-size:28px!important;color:var(--teal)!important}
 
 /* ================= الأزرار ================= */
 .app .btn,.mask .btn{border-radius:13px;min-height:46px;padding:0 20px;font-weight:700;font-size:15px}
@@ -9311,8 +9348,9 @@ html.side-off .nav-h::after{display:none}
 
 /* ================= الجداول ================= */
 .app th{background:var(--pp);border-bottom:0;color:var(--ink-2);font-weight:700;font-size:13.5px;padding:13px 14px}
-.app tr>th:first-child{border-start-start-radius:12px;border-end-start-radius:12px}
-.app tr>th:last-child{border-start-end-radius:12px;border-end-end-radius:12px}
+.app thead tr>th{border-radius:0}
+.app thead tr>th:first-child{border-start-start-radius:12px}
+.app thead tr>th:last-child{border-start-end-radius:12px}
 .app table{border-collapse:separate;border-spacing:0}
 .app td{border-bottom:1px solid var(--hair-2);padding:15px 14px;font-size:15px}
 .app tbody tr:hover td{background:rgba(247,243,237,.5)}
@@ -9432,7 +9470,6 @@ html.side-off .nav-h::after{display:none}
   .app .page-h{margin:4px 0 22px}
   .app .page-h h1{font-size:34px}
   .app .card.pad,.app .card .pad{padding:18px}
-  .app .tabs{flex-wrap:wrap;-webkit-mask-image:none;mask-image:none}
   /* تقرير أداء المدرب: كل برنامج بطاقة، وأرقامه الأربعة ظاهرة بلا تمرير.
      التسميات هي رؤوس الجدول نفسها، فلا نصّ جديد. */
   #trrep table{min-width:0}
@@ -9465,6 +9502,195 @@ html.side-off .nav-h::after{display:none}
   .mask.dl-drawer .modal.dl-drawer{inset:auto 0 0 0;height:auto;max-height:92vh;max-width:none;border-radius:24px 24px 0 0;animation:dlUp .26s cubic-bezier(.2,.8,.3,1)}
   .mask .m-h h3{font-size:26px}
   @keyframes dlUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+}
+
+
+/* ======================================================================
+   مراجعة شاملة (المحادثة العامة، 2026-12-09): تحاذٍ وتوحيد
+   ====================================================================== */
+/* النص المساعد: تباينٌ أعلى وحجمٌ أدنى 13px */
+.app,.mask{--ink-3:#5B6B7B}
+.app .small,.app small,.app .h-sub,.app .ins,.mask .small,.mask .ins{font-size:max(13px,1em)}
+.app .muted{color:var(--ink-3)}
+
+/* كلماتٌ عريضة ما زالت تلتصق: مسافةٌ أوسع للأوزان 600 فما فوق */
+.app b,.app strong,.app h1,.app h2,.app h3,.app h4,.app th,.app .btn,.app .nav button,.app .tabs button,.app .emp-sub button,
+.mask b,.mask strong,.mask h3,.mask .btn{word-spacing:.2em}
+.app .num,.app b.num,.mask .num{word-spacing:normal}
+
+/* عناوين البطاقات والأقسام بزنبرك كما في النموذج */
+.app .card h3,.app .card>.pad>h3,.app .emp-h2,.mask .m-b h3{font-family:var(--hd);font-weight:900;font-size:clamp(21px,1.9vw,26px);line-height:1.35;color:var(--navy);word-spacing:normal}
+.app .card h3 .tag,.app .card h3 small{font-family:var(--font)}
+
+/* البطاقات لا تتمطّط لتساوي جارتها فتترك فراغًا تحتها */
+.app .grid.g-21,.app .grid.g-12,.app .grid.g2,.app .grid.g3:not(:has(> .kpi)),.app .emp-cols{align-items:start}
+
+/* ظلٌّ أخفّ وأقصر */
+.app .card{box-shadow:0 10px 24px -20px rgba(7,44,73,.35)}
+.app .hero,.app .eh-hero{box-shadow:0 16px 32px -26px rgba(7,44,73,.55)}
+
+/* آخر عنصر في القائمة بلا خطٍّ تحته */
+.app .list-i:last-child,.app .dl>*:last-child,.app .rate-row:last-child{border-bottom:0}
+
+/* الصور الرمزية: دائرةٌ لا تنضغط، سماويةٌ بحرفٍ كحلي */
+.app .av,.mask .av{flex:0 0 auto;aspect-ratio:1;border-radius:50%;background:var(--sky)!important;color:var(--navy)!important;
+  font-weight:800;letter-spacing:0;overflow:hidden;white-space:nowrap;line-height:1}
+.app .user-chip .av{background:var(--navy)!important;color:#fff!important;border-radius:11px}
+
+/* شارات العدد: لونٌ واحد (المرجاني للتنبيه)، وفي القائمة عند الحافة */
+.app .badge,.app .icon-btn .dot,.app .nav .badge,.emp-tabs .badge{background:var(--clay)!important;color:#fff!important}
+.app .nav button.on .badge{background:var(--sky)!important;color:var(--navy)!important}
+.app .nav button>span:not(.badge){flex:1;min-width:0}
+.app .nav .badge{margin-inline-start:auto}
+
+/* الأزرار الثانوية شكلٌ واحد: ورقي */
+.app .btn.sec,.mask .btn.sec{background:var(--pp);color:var(--navy);border:0}
+.app .btn.sec:hover,.mask .btn.sec:hover{background:var(--sand);color:var(--navy)}
+.app .hero .btn.sec,.app .eh-hero .btn.sec{background:rgba(255,255,255,.1);color:#fff}
+.app .btn,.mask .btn{min-height:44px}
+.app .btn.sm,.mask .btn.sm{min-height:38px}
+.app .card .btn.sm,.app .card .btn.ghost{align-self:center}
+.app .page-h .btn{align-self:flex-end}
+
+/* أرقامٌ متجاورة: لوحٌ واحد بفواصل رفيعة، لا صناديق منفصلة */
+.app .grid:has(> .kpi):not(.hero + .grid),.app .grid:has(> .kpi-c){gap:0;background:#fff;border:1px solid #F0EEEA;border-radius:var(--r);
+  box-shadow:0 10px 24px -20px rgba(7,44,73,.35);padding:8px 0;margin-bottom:24px}
+.app .grid:has(> .kpi):not(.hero + .grid)>.kpi,.app .grid:has(> .kpi-c)>.kpi-c{background:transparent;border:0;box-shadow:none;border-radius:0;position:relative;padding:14px 22px}
+.app .grid:has(> .kpi):not(.hero + .grid)>.kpi+.kpi::before,.app .grid:has(> .kpi-c)>.kpi-c+.kpi-c::before{content:"";position:absolute;inset-inline-start:0;top:16%;bottom:16%;width:1px;background:var(--hair)}
+.app .grid:has(> .kpi):not(.hero + .grid)>.kpi .ic{display:none}
+.app .grid:has(> .kpi):not(.hero + .grid)>.kpi .v,.app .grid:has(> .kpi-c)>.kpi-c .v{color:var(--teal)}
+.app .kpi .v.num,.app .kpi-c .v.num,.app .kpi .v,.app .kpi-c .v{direction:rtl;text-align:start;unicode-bidi:normal}
+.app .kpi-c .t{font-size:15px;font-weight:600}
+.app .kpi-c{align-items:flex-start;text-align:start}
+.app h3.sec-h{font-family:var(--hd);font-weight:900;font-size:clamp(22px,2vw,28px);margin:32px 2px 14px!important;color:var(--navy)}
+.app .btn[data-act="rb-export"],.app .btn[data-act="tr-export"]{background:var(--pp);color:var(--navy)}
+.app b + .tag,.app b + .tag.demo,.app td .tag.demo,.app .num + .tag{margin-inline-start:8px}
+.dl-date{display:block;font-size:13px;color:var(--ink-3);margin-top:4px}
+.app .kpi-c .v{font-family:var(--font);font-weight:900}
+/* صناديق «سجلي» و«حسابي» السماوية الصغيرة */
+.app [style*="background:var(--sky-3)"][style*="text-align:center"]{background:transparent!important}
+
+/* حجم المجموعات: العنوان فوق رقمه، بفواصل */
+.app .grid.g4>.rate-row[style*="border:0"]{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:2px;padding:10px 14px!important;
+  border-inline-start:1px solid var(--hair)!important;min-height:0}
+.app .grid.g4>.rate-row[style*="border:0"] b{font-weight:900;font-size:22px;color:var(--teal)}
+
+/* الملاحظات: سماويةٌ بأيقونة (i)، والتحذير دافئٌ خفيف بأيقونته */
+.app .note,.mask .note{position:relative;padding-inline-start:44px}
+.app .note::before,.mask .note::before{content:"i";position:absolute;inset-inline-start:14px;top:13px;width:20px;height:20px;border-radius:50%;
+  border:1.6px solid currentColor;display:grid;place-items:center;font:700 12px/1 var(--font);opacity:.8}
+.app .note.warn::before,.mask .note.warn::before,.app .note.bad::before,.mask .note.bad::before{content:"!"}
+.app .outlook-tag{background:var(--pp);color:var(--navy);border-radius:9px}
+
+/* «يحتاج انتباهك»: أيقونةٌ زرقاء على سماوي، والمرجاني للتأخّر وحده */
+.app .list-i>.tag[style*="width:36px"]{background:var(--sky)!important;color:var(--teal)!important}
+.app .list-i>.tag.bad[style*="width:36px"]{background:rgba(195,111,97,.16)!important;color:var(--clay)!important}
+
+/* «تعلّم»: أرقام المحاور مربعٌ سماوي بأيقونةٍ زرقاء لا كحليٌّ أصم */
+.app .tr-n{background:var(--sky)!important;color:var(--teal)!important}
+/* الدرس التالي: مصغّرةٌ صافية وزرّ تشغيلٍ واحد */
+.app .eh-thumb{background:linear-gradient(170deg,#0C3A5E,#072C49)!important}
+.app .eh-thumb img{opacity:.12}
+.app .eh-next>.eh-play,.app .eh-next>i:last-child{display:none}
+
+/* كيركباتريك وأشباهها: صناديقٌ سماوية بإطار ← ورقيةٌ بلا إطار */
+.app .card [style*="background:var(--sky-3)"][style*="border"]{background:var(--pp)!important;border:0!important}
+
+/* الخط الزمني في «سجلي»: على مراكز النقاط، ولا يتجاوز آخرها */
+.app .tl:before{inset-inline-start:12px;bottom:28px}
+
+/* الحلقة: الرقم في المركز */
+.app .ring b,.app .ring div{line-height:1}
+
+/* حقول النص: بلا مقبض تكبير، والقوائم المنسدلة بسهمٍ رفيع */
+.app textarea.inp,.mask textarea.inp{resize:none}
+.app select.inp,.mask select.inp,.app select:not([multiple]),.mask select:not([multiple]){-webkit-appearance:none;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B6B7B' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-size:18px;background-position:left 14px center;padding-inline-end:42px}
+
+/* التواريخ بأرقامٍ جدولية */
+.app input[type=date],.mask input[type=date]{font-variant-numeric:tabular-nums}
+
+/* الرسم البياني: الأشهر كاملة و13px على الأقل، والمحور يمينًا */
+.app .chart text{font-size:13px;fill:var(--ink-3)}
+.app .chart text.mo{font-size:13px}
+
+/* رئيسية الموظف: «المطلوب منك» و«مقترح لك» بحافةٍ واحدة، والأيقونات أعلى البطاقة */
+.app .emp-rec{background:transparent;border:0;box-shadow:none;padding:0!important}
+.app .emp-rec .emp-h2{margin:10px 2px 10px!important}
+.app .tk{align-items:flex-start}
+.app .tk .tk-btn{align-self:center}
+
+/* الإشعارات الفارغة */
+.app .mail .empty,.app .mail-l .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:200px}
+
+/* التوقيع ثابتٌ تحت حالة الحفظ */
+.side-foot::after{content:"Powered by Abdulrahman Alomar";display:block;direction:ltr;text-align:right;font-size:11px;color:var(--ink-3);margin-top:4px;word-spacing:normal}
+html.side-off .side-foot::after{display:none}
+
+/* التبويبات: صفٌّ واحدٌ يتمرّر أفقيًّا مع تلاشٍ عند الحافة، بشكلٍ واحد (تسطير) */
+.app .tabs,.app .emp-sub{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none;
+  -webkit-mask-image:linear-gradient(to left,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 28px),transparent)}
+.app .tabs::-webkit-scrollbar,.app .emp-sub::-webkit-scrollbar{display:none}
+.app .tabs button,.app .emp-sub button{flex:none}
+.app .emp-sub{gap:4px;margin:0 0 22px;border-bottom:1px solid var(--hair)}
+.app .emp-sub button{background:transparent;border:0;border-radius:0;color:var(--ink-2);font-size:15.5px;padding:12px 18px;min-height:0}
+.app .emp-sub button.on{color:var(--navy);font-weight:700}
+.app .emp-sub>.ui-pill{background:transparent;border-radius:0;border-bottom:3px solid var(--teal)}
+/* العنوان أولًا ثم التبويبات */
+#view:has(> .emp-sub + .page-h),#view>div:has(> .emp-sub + .page-h){display:flex;flex-direction:column}
+#view:has(> .emp-sub + .page-h)>.page-h,#view>div:has(> .emp-sub + .page-h)>.page-h{order:-1;margin-bottom:18px}
+#view:has(> .emp-sub + .page-h)>*,#view>div:has(> .emp-sub + .page-h)>*{min-width:0;flex-shrink:0}
+
+/* منجم الأفكار: داخل عمود المحتوى بزوايا مستديرة، ونصّ الفراغ تحت العارضة */
+.app .mn{margin:0;border-radius:24px}
+.app .mn-empty{margin-top:56px}
+.app .mn-empty b{color:#fff}
+
+/* الإشعارات: بلا رسائل ← لوحٌ واحد بحالة فراغٍ موسّطة */
+.app .mail:has(.mail-l > .empty:only-child){grid-template-columns:1fr;min-height:0}
+.app .mail:has(.mail-l > .empty:only-child)>.mail-r{display:none}
+.app .mail .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:180px;width:100%}
+
+/* بطاقة فلاتر شبه فارغة ← بلا صندوق */
+.app .card.pad:has(> .row.wrap:only-child > .inp){background:transparent;border:0;box-shadow:none;padding:0!important}
+/* الملاحظات كلها سماوية بأيقونة؛ الخطر وحده مرجاني */
+.app .note.warn,.mask .note.warn{background:rgba(157,218,229,.26);color:var(--navy)}
+
+@media(max-width:900px){
+  /* بطاقات الرسائل: لوح القراءة يُخفى حتى تُفتح رسالة */
+  .app .mail-r:has(> .empty:only-child){display:none}
+  .app .row.wrap:has(> .inp){display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .app .row.wrap:has(> .inp)>*{width:100%!important;min-width:0!important;max-width:none!important;flex:none!important}
+  .app .row.wrap:has(> .inp)>input.inp{grid-column:1/-1}
+  .content{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))!important}
+  /* الفلاتر: عرضٌ كامل أو عمودان */
+  .app .adm-bar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .app .adm-bar>*{width:100%!important;min-width:0!important;max-width:none!important}
+  .app .adm-bar>.adm-search,.app .adm-bar>.btn{grid-column:1/-1}
+  .app .grid:has(> .kpi):not(.hero + .grid),.app .grid:has(> .kpi-c){grid-template-columns:1fr 1fr!important}
+  .app .grid:has(> .kpi):not(.hero + .grid)>.kpi:nth-child(odd)::before,.app .grid:has(> .kpi-c)>.kpi-c:nth-child(odd)::before{display:none}
+  .app .grid.g4:has(> .rate-row){grid-template-columns:1fr 1fr!important}
+  /* في الجوال: شهرٌ بعد شهر بحجمٍ يُقرأ (11px فعليًّا)، بلا قصٍّ ولا تراكب */
+  .app .chart text.mo{font-size:25px}
+  .app .chart text.mo:nth-of-type(even){display:none}
+  .app .chart text.ax{font-size:24px}
+}
+/* الجداول في الجوال: كل صفٍّ بطاقة، والتسمية من رأس العمود (data-th يضعه design.js) */
+@media(max-width:600px){
+  .app table.dl-stack{min-width:0!important}
+  .app table.dl-stack thead{display:none}
+  .app table.dl-stack,.app table.dl-stack tbody,.app table.dl-stack tr,.app table.dl-stack td{display:block;width:auto!important}
+  .app .tbl-wrap:has(table.dl-stack){overflow:visible}
+  .app table.dl-stack tr{padding:12px 16px;border-bottom:1px solid var(--hair-2)}
+  .app table.dl-stack tr:last-child{border-bottom:0}
+  .app table.dl-stack td{border:0;padding:3px 0;min-width:0!important;white-space:normal;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;text-align:start}
+  .app table.dl-stack td[data-th]:not([data-th=""])::before{content:attr(data-th);flex:0 0 38%;font-size:13px;font-weight:500;color:var(--ink-3)}
+  .app table.dl-stack td:first-child{font-size:16px;font-weight:700;padding-bottom:6px}
+  .app table.dl-stack td:first-child::before{display:none}
+  .app table.dl-stack td[data-th=""]{justify-content:flex-start;padding-top:8px}
+  .app table.dl-stack td:empty{display:none}
+  .app tbody tr:hover td{background:transparent}
 }
 </style>
 </body>

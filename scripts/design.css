@@ -54,7 +54,6 @@ html.side-off .nav-h::after{display:none}
 .nav button[data-v="ideas"].on{background:transparent;color:#fff}
 .nav button[data-v="ideas"].on svg{stroke:var(--gold)}
 .emp-tabs.dl-tabbar button[data-v="ideas"]{color:rgba(255,255,255,.72)}
-.emp-tabs.dl-tabbar button[data-v="ideas"] svg{stroke:#F0C79B}
 .emp-tabs.dl-tabbar button[data-v="ideas"].on{color:#fff}
 @media(min-width:901px){.app{background:linear-gradient(270deg,var(--pp) var(--sidew,268px),#fff var(--sidew,268px))}}
 
@@ -179,9 +178,9 @@ html.side-off .nav-h::after{display:none}
 .app .hero .ring b{color:var(--gold)}
 
 /* أرقامٌ في صناديق سماوية متراصّة (مثل «سجلي») ← صفّ أرقام بفواصل رفيعة */
-.app .grid>div[style*="background:var(--sky-3)"][style*="text-align:center"]{background:transparent!important;border-radius:0!important;position:relative}
-.app .grid>div[style*="background:var(--sky-3)"][style*="text-align:center"]+div::before{content:"";position:absolute;inset-inline-start:-5px;top:12%;bottom:12%;width:1px;background:var(--hair)}
-.app .grid>div[style*="background:var(--sky-3)"][style*="text-align:center"] b{font-weight:900!important;font-size:30px!important;color:var(--teal)!important}
+.app .grid>div[style*="background:var(--sky-3)"]{background:transparent!important;border-radius:0!important;position:relative;text-align:center}
+.app .grid>div[style*="background:var(--sky-3)"]+div::before{content:"";position:absolute;inset-inline-start:-5px;top:12%;bottom:12%;width:1px;background:var(--hair)}
+.app .grid>div[style*="background:var(--sky-3)"] b{font-weight:900!important;font-size:28px!important;color:var(--teal)!important}
 
 /* ================= الأزرار ================= */
 .app .btn,.mask .btn{border-radius:13px;min-height:46px;padding:0 20px;font-weight:700;font-size:15px}
@@ -215,8 +214,9 @@ html.side-off .nav-h::after{display:none}
 
 /* ================= الجداول ================= */
 .app th{background:var(--pp);border-bottom:0;color:var(--ink-2);font-weight:700;font-size:13.5px;padding:13px 14px}
-.app tr>th:first-child{border-start-start-radius:12px;border-end-start-radius:12px}
-.app tr>th:last-child{border-start-end-radius:12px;border-end-end-radius:12px}
+.app thead tr>th{border-radius:0}
+.app thead tr>th:first-child{border-start-start-radius:12px}
+.app thead tr>th:last-child{border-start-end-radius:12px}
 .app table{border-collapse:separate;border-spacing:0}
 .app td{border-bottom:1px solid var(--hair-2);padding:15px 14px;font-size:15px}
 .app tbody tr:hover td{background:rgba(247,243,237,.5)}
@@ -336,7 +336,6 @@ html.side-off .nav-h::after{display:none}
   .app .page-h{margin:4px 0 22px}
   .app .page-h h1{font-size:34px}
   .app .card.pad,.app .card .pad{padding:18px}
-  .app .tabs{flex-wrap:wrap;-webkit-mask-image:none;mask-image:none}
   /* تقرير أداء المدرب: كل برنامج بطاقة، وأرقامه الأربعة ظاهرة بلا تمرير.
      التسميات هي رؤوس الجدول نفسها، فلا نصّ جديد. */
   #trrep table{min-width:0}
@@ -369,4 +368,193 @@ html.side-off .nav-h::after{display:none}
   .mask.dl-drawer .modal.dl-drawer{inset:auto 0 0 0;height:auto;max-height:92vh;max-width:none;border-radius:24px 24px 0 0;animation:dlUp .26s cubic-bezier(.2,.8,.3,1)}
   .mask .m-h h3{font-size:26px}
   @keyframes dlUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+}
+
+
+/* ======================================================================
+   مراجعة شاملة (المحادثة العامة، 2026-12-09): تحاذٍ وتوحيد
+   ====================================================================== */
+/* النص المساعد: تباينٌ أعلى وحجمٌ أدنى 13px */
+.app,.mask{--ink-3:#5B6B7B}
+.app .small,.app small,.app .h-sub,.app .ins,.mask .small,.mask .ins{font-size:max(13px,1em)}
+.app .muted{color:var(--ink-3)}
+
+/* كلماتٌ عريضة ما زالت تلتصق: مسافةٌ أوسع للأوزان 600 فما فوق */
+.app b,.app strong,.app h1,.app h2,.app h3,.app h4,.app th,.app .btn,.app .nav button,.app .tabs button,.app .emp-sub button,
+.mask b,.mask strong,.mask h3,.mask .btn{word-spacing:.2em}
+.app .num,.app b.num,.mask .num{word-spacing:normal}
+
+/* عناوين البطاقات والأقسام بزنبرك كما في النموذج */
+.app .card h3,.app .card>.pad>h3,.app .emp-h2,.mask .m-b h3{font-family:var(--hd);font-weight:900;font-size:clamp(21px,1.9vw,26px);line-height:1.35;color:var(--navy);word-spacing:normal}
+.app .card h3 .tag,.app .card h3 small{font-family:var(--font)}
+
+/* البطاقات لا تتمطّط لتساوي جارتها فتترك فراغًا تحتها */
+.app .grid.g-21,.app .grid.g-12,.app .grid.g2,.app .grid.g3:not(:has(> .kpi)),.app .emp-cols{align-items:start}
+
+/* ظلٌّ أخفّ وأقصر */
+.app .card{box-shadow:0 10px 24px -20px rgba(7,44,73,.35)}
+.app .hero,.app .eh-hero{box-shadow:0 16px 32px -26px rgba(7,44,73,.55)}
+
+/* آخر عنصر في القائمة بلا خطٍّ تحته */
+.app .list-i:last-child,.app .dl>*:last-child,.app .rate-row:last-child{border-bottom:0}
+
+/* الصور الرمزية: دائرةٌ لا تنضغط، سماويةٌ بحرفٍ كحلي */
+.app .av,.mask .av{flex:0 0 auto;aspect-ratio:1;border-radius:50%;background:var(--sky)!important;color:var(--navy)!important;
+  font-weight:800;letter-spacing:0;overflow:hidden;white-space:nowrap;line-height:1}
+.app .user-chip .av{background:var(--navy)!important;color:#fff!important;border-radius:11px}
+
+/* شارات العدد: لونٌ واحد (المرجاني للتنبيه)، وفي القائمة عند الحافة */
+.app .badge,.app .icon-btn .dot,.app .nav .badge,.emp-tabs .badge{background:var(--clay)!important;color:#fff!important}
+.app .nav button.on .badge{background:var(--sky)!important;color:var(--navy)!important}
+.app .nav button>span:not(.badge){flex:1;min-width:0}
+.app .nav .badge{margin-inline-start:auto}
+
+/* الأزرار الثانوية شكلٌ واحد: ورقي */
+.app .btn.sec,.mask .btn.sec{background:var(--pp);color:var(--navy);border:0}
+.app .btn.sec:hover,.mask .btn.sec:hover{background:var(--sand);color:var(--navy)}
+.app .hero .btn.sec,.app .eh-hero .btn.sec{background:rgba(255,255,255,.1);color:#fff}
+.app .btn,.mask .btn{min-height:44px}
+.app .btn.sm,.mask .btn.sm{min-height:38px}
+.app .card .btn.sm,.app .card .btn.ghost{align-self:center}
+.app .page-h .btn{align-self:flex-end}
+
+/* أرقامٌ متجاورة: لوحٌ واحد بفواصل رفيعة، لا صناديق منفصلة */
+.app .grid:has(> .kpi):not(.hero + .grid),.app .grid:has(> .kpi-c){gap:0;background:#fff;border:1px solid #F0EEEA;border-radius:var(--r);
+  box-shadow:0 10px 24px -20px rgba(7,44,73,.35);padding:8px 0;margin-bottom:24px}
+.app .grid:has(> .kpi):not(.hero + .grid)>.kpi,.app .grid:has(> .kpi-c)>.kpi-c{background:transparent;border:0;box-shadow:none;border-radius:0;position:relative;padding:14px 22px}
+.app .grid:has(> .kpi):not(.hero + .grid)>.kpi+.kpi::before,.app .grid:has(> .kpi-c)>.kpi-c+.kpi-c::before{content:"";position:absolute;inset-inline-start:0;top:16%;bottom:16%;width:1px;background:var(--hair)}
+.app .grid:has(> .kpi):not(.hero + .grid)>.kpi .ic{display:none}
+.app .grid:has(> .kpi):not(.hero + .grid)>.kpi .v,.app .grid:has(> .kpi-c)>.kpi-c .v{color:var(--teal)}
+.app .kpi .v.num,.app .kpi-c .v.num,.app .kpi .v,.app .kpi-c .v{direction:rtl;text-align:start;unicode-bidi:normal}
+.app .kpi-c .t{font-size:15px;font-weight:600}
+.app .kpi-c{align-items:flex-start;text-align:start}
+.app h3.sec-h{font-family:var(--hd);font-weight:900;font-size:clamp(22px,2vw,28px);margin:32px 2px 14px!important;color:var(--navy)}
+.app .btn[data-act="rb-export"],.app .btn[data-act="tr-export"]{background:var(--pp);color:var(--navy)}
+.app b + .tag,.app b + .tag.demo,.app td .tag.demo,.app .num + .tag{margin-inline-start:8px}
+.dl-date{display:block;font-size:13px;color:var(--ink-3);margin-top:4px}
+.app .kpi-c .v{font-family:var(--font);font-weight:900}
+/* صناديق «سجلي» و«حسابي» السماوية الصغيرة */
+.app [style*="background:var(--sky-3)"][style*="text-align:center"]{background:transparent!important}
+
+/* حجم المجموعات: العنوان فوق رقمه، بفواصل */
+.app .grid.g4>.rate-row[style*="border:0"]{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:2px;padding:10px 14px!important;
+  border-inline-start:1px solid var(--hair)!important;min-height:0}
+.app .grid.g4>.rate-row[style*="border:0"] b{font-weight:900;font-size:22px;color:var(--teal)}
+
+/* الملاحظات: سماويةٌ بأيقونة (i)، والتحذير دافئٌ خفيف بأيقونته */
+.app .note,.mask .note{position:relative;padding-inline-start:44px}
+.app .note::before,.mask .note::before{content:"i";position:absolute;inset-inline-start:14px;top:13px;width:20px;height:20px;border-radius:50%;
+  border:1.6px solid currentColor;display:grid;place-items:center;font:700 12px/1 var(--font);opacity:.8}
+.app .note.warn::before,.mask .note.warn::before,.app .note.bad::before,.mask .note.bad::before{content:"!"}
+.app .outlook-tag{background:var(--pp);color:var(--navy);border-radius:9px}
+
+/* «يحتاج انتباهك»: أيقونةٌ زرقاء على سماوي، والمرجاني للتأخّر وحده */
+.app .list-i>.tag[style*="width:36px"]{background:var(--sky)!important;color:var(--teal)!important}
+.app .list-i>.tag.bad[style*="width:36px"]{background:rgba(195,111,97,.16)!important;color:var(--clay)!important}
+
+/* «تعلّم»: أرقام المحاور مربعٌ سماوي بأيقونةٍ زرقاء لا كحليٌّ أصم */
+.app .tr-n{background:var(--sky)!important;color:var(--teal)!important}
+/* الدرس التالي: مصغّرةٌ صافية وزرّ تشغيلٍ واحد */
+.app .eh-thumb{background:linear-gradient(170deg,#0C3A5E,#072C49)!important}
+.app .eh-thumb img{opacity:.12}
+.app .eh-next>.eh-play,.app .eh-next>i:last-child{display:none}
+
+/* كيركباتريك وأشباهها: صناديقٌ سماوية بإطار ← ورقيةٌ بلا إطار */
+.app .card [style*="background:var(--sky-3)"][style*="border"]{background:var(--pp)!important;border:0!important}
+
+/* الخط الزمني في «سجلي»: على مراكز النقاط، ولا يتجاوز آخرها */
+.app .tl:before{inset-inline-start:12px;bottom:28px}
+
+/* الحلقة: الرقم في المركز */
+.app .ring b,.app .ring div{line-height:1}
+
+/* حقول النص: بلا مقبض تكبير، والقوائم المنسدلة بسهمٍ رفيع */
+.app textarea.inp,.mask textarea.inp{resize:none}
+.app select.inp,.mask select.inp,.app select:not([multiple]),.mask select:not([multiple]){-webkit-appearance:none;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B6B7B' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-size:18px;background-position:left 14px center;padding-inline-end:42px}
+
+/* التواريخ بأرقامٍ جدولية */
+.app input[type=date],.mask input[type=date]{font-variant-numeric:tabular-nums}
+
+/* الرسم البياني: الأشهر كاملة و13px على الأقل، والمحور يمينًا */
+.app .chart text{font-size:13px;fill:var(--ink-3)}
+.app .chart text.mo{font-size:13px}
+
+/* رئيسية الموظف: «المطلوب منك» و«مقترح لك» بحافةٍ واحدة، والأيقونات أعلى البطاقة */
+.app .emp-rec{background:transparent;border:0;box-shadow:none;padding:0!important}
+.app .emp-rec .emp-h2{margin:10px 2px 10px!important}
+.app .tk{align-items:flex-start}
+.app .tk .tk-btn{align-self:center}
+
+/* الإشعارات الفارغة */
+.app .mail .empty,.app .mail-l .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:200px}
+
+/* التوقيع ثابتٌ تحت حالة الحفظ */
+.side-foot::after{content:"Powered by Abdulrahman Alomar";display:block;direction:ltr;text-align:right;font-size:11px;color:var(--ink-3);margin-top:4px;word-spacing:normal}
+html.side-off .side-foot::after{display:none}
+
+/* التبويبات: صفٌّ واحدٌ يتمرّر أفقيًّا مع تلاشٍ عند الحافة، بشكلٍ واحد (تسطير) */
+.app .tabs,.app .emp-sub{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none;
+  -webkit-mask-image:linear-gradient(to left,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 28px),transparent)}
+.app .tabs::-webkit-scrollbar,.app .emp-sub::-webkit-scrollbar{display:none}
+.app .tabs button,.app .emp-sub button{flex:none}
+.app .emp-sub{gap:4px;margin:0 0 22px;border-bottom:1px solid var(--hair)}
+.app .emp-sub button{background:transparent;border:0;border-radius:0;color:var(--ink-2);font-size:15.5px;padding:12px 18px;min-height:0}
+.app .emp-sub button.on{color:var(--navy);font-weight:700}
+.app .emp-sub>.ui-pill{background:transparent;border-radius:0;border-bottom:3px solid var(--teal)}
+/* العنوان أولًا ثم التبويبات */
+#view:has(> .emp-sub + .page-h),#view>div:has(> .emp-sub + .page-h){display:flex;flex-direction:column}
+#view:has(> .emp-sub + .page-h)>.page-h,#view>div:has(> .emp-sub + .page-h)>.page-h{order:-1;margin-bottom:18px}
+#view:has(> .emp-sub + .page-h)>*,#view>div:has(> .emp-sub + .page-h)>*{min-width:0;flex-shrink:0}
+
+/* منجم الأفكار: داخل عمود المحتوى بزوايا مستديرة، ونصّ الفراغ تحت العارضة */
+.app .mn{margin:0;border-radius:24px}
+.app .mn-empty{margin-top:56px}
+.app .mn-empty b{color:#fff}
+
+/* الإشعارات: بلا رسائل ← لوحٌ واحد بحالة فراغٍ موسّطة */
+.app .mail:has(.mail-l > .empty:only-child){grid-template-columns:1fr;min-height:0}
+.app .mail:has(.mail-l > .empty:only-child)>.mail-r{display:none}
+.app .mail .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:180px;width:100%}
+
+/* بطاقة فلاتر شبه فارغة ← بلا صندوق */
+.app .card.pad:has(> .row.wrap:only-child > .inp){background:transparent;border:0;box-shadow:none;padding:0!important}
+/* الملاحظات كلها سماوية بأيقونة؛ الخطر وحده مرجاني */
+.app .note.warn,.mask .note.warn{background:rgba(157,218,229,.26);color:var(--navy)}
+
+@media(max-width:900px){
+  /* بطاقات الرسائل: لوح القراءة يُخفى حتى تُفتح رسالة */
+  .app .mail-r:has(> .empty:only-child){display:none}
+  .app .row.wrap:has(> .inp){display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .app .row.wrap:has(> .inp)>*{width:100%!important;min-width:0!important;max-width:none!important;flex:none!important}
+  .app .row.wrap:has(> .inp)>input.inp{grid-column:1/-1}
+  .content{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))!important}
+  /* الفلاتر: عرضٌ كامل أو عمودان */
+  .app .adm-bar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .app .adm-bar>*{width:100%!important;min-width:0!important;max-width:none!important}
+  .app .adm-bar>.adm-search,.app .adm-bar>.btn{grid-column:1/-1}
+  .app .grid:has(> .kpi):not(.hero + .grid),.app .grid:has(> .kpi-c){grid-template-columns:1fr 1fr!important}
+  .app .grid:has(> .kpi):not(.hero + .grid)>.kpi:nth-child(odd)::before,.app .grid:has(> .kpi-c)>.kpi-c:nth-child(odd)::before{display:none}
+  .app .grid.g4:has(> .rate-row){grid-template-columns:1fr 1fr!important}
+  /* في الجوال: شهرٌ بعد شهر بحجمٍ يُقرأ (11px فعليًّا)، بلا قصٍّ ولا تراكب */
+  .app .chart text.mo{font-size:25px}
+  .app .chart text.mo:nth-of-type(even){display:none}
+  .app .chart text.ax{font-size:24px}
+}
+/* الجداول في الجوال: كل صفٍّ بطاقة، والتسمية من رأس العمود (data-th يضعه design.js) */
+@media(max-width:600px){
+  .app table.dl-stack{min-width:0!important}
+  .app table.dl-stack thead{display:none}
+  .app table.dl-stack,.app table.dl-stack tbody,.app table.dl-stack tr,.app table.dl-stack td{display:block;width:auto!important}
+  .app .tbl-wrap:has(table.dl-stack){overflow:visible}
+  .app table.dl-stack tr{padding:12px 16px;border-bottom:1px solid var(--hair-2)}
+  .app table.dl-stack tr:last-child{border-bottom:0}
+  .app table.dl-stack td{border:0;padding:3px 0;min-width:0!important;white-space:normal;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;text-align:start}
+  .app table.dl-stack td[data-th]:not([data-th=""])::before{content:attr(data-th);flex:0 0 38%;font-size:13px;font-weight:500;color:var(--ink-3)}
+  .app table.dl-stack td:first-child{font-size:16px;font-weight:700;padding-bottom:6px}
+  .app table.dl-stack td:first-child::before{display:none}
+  .app table.dl-stack td[data-th=""]{justify-content:flex-start;padding-top:8px}
+  .app table.dl-stack td:empty{display:none}
+  .app tbody tr:hover td{background:transparent}
 }
