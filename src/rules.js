@@ -93,6 +93,8 @@ export function authorize(ses, col, oldO, newO, del, ctx) {
   // سجل التدقيق والإشعارات: إضافة فقط
   if (col === 'audit') { if (oldO) return del ? 'skip' : 'لا يُعدَّل سجل التدقيق'; return newO.by === me ? true : 'لا يُكتب التدقيق باسم مستخدم آخر' }
   if (col === 'mails') {
+    /* صفةُ الاطّلاع لا تُرسل لغيرها: التذكير عملٌ تشغيليٌّ لإدارة التدريب. */
+    if (!oldO && role === 'gm' && newO.to !== me) return 'مدير الجمعية صفةُ اطّلاع: لا يُرسل إشعارات لغيره';
     if (!oldO) return true;
     if (oldO.to === me && (del || only('unread'))) return true;
     // إشعارٌ تجريبيٌّ موجَّه إلى مستخدمٍ حُذف لا يصل أحدًا ولا يُحذف:
