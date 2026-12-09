@@ -1747,9 +1747,9 @@ html:has(.hm),body:has(.hm){background:#fff}
  .hm-shot{width:100%;max-width:none;margin:22px 0 0;aspect-ratio:4/5;border-radius:0;
   background:#06243d;-webkit-mask-image:none;mask-image:none}
  .hm-shot img.ph{object-position:50% 68%;transform:scale(1.2);transform-origin:50% 68%}
- .hm-shot::after{display:block;background:linear-gradient(180deg,#072C49 0%,rgba(7,44,73,0) 16%)}
+ .hm-shot::after{display:block;background:linear-gradient(180deg,#072C49 0%,rgba(7,44,73,0) 16%,rgba(7,44,73,0) 50%,rgba(7,44,73,.82) 80%,#072C49 100%)}
  .hm-hero,.hm-hwrap{overflow:hidden}
- /* الأرقام صفٌّ واحد بفواصل، لا شبكةٌ يتيمُ آخرها */
+ /* الأرقام صفٌّ واحد بفواصل، داخل البطاقة الكحلية أسفل الصورة لا في لوحةٍ تحتها */
  .hm-stats{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0;
   margin-top:-64px;padding:20px 6px 18px;max-width:calc(100% - 44px)}
  .hm-stats>.hm-stat{position:relative;padding:0 6px}
@@ -1757,6 +1757,12 @@ html:has(.hm),body:has(.hm){background:#fff}
   width:1px;background:rgba(7,44,73,.22)}
  .hm-stat b{font-size:clamp(28px,8.6vw,42px);line-height:1.1}
  .hm-stat span{font-size:clamp(12.5px,3.4vw,15px);line-height:1.35;margin-top:4px}
+ .hm-stats{position:relative;z-index:3;margin-top:-112px;background:transparent;box-shadow:none;border:0;
+  max-width:calc(100% - 24px);padding:12px 4px 24px}
+ .hm-stats .hm-stat b{color:var(--sk)}
+ .hm-stats .hm-stat span{color:rgba(255,255,255,.88)}
+ .hm-stats>.hm-stat+.hm-stat::before{background:rgba(255,255,255,.22)}
+ .hm-gal{margin-top:40px}
 }
 @media(max-width:560px){
  .hm-nav{display:none}
