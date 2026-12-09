@@ -1,6 +1,7 @@
 // منصة التطوير والتدريب — خادم Cloudflare Workers + D1
 // دخول حقيقي، صلاحيات تُفحص في الخادم، حفظ على مستوى السجل مع كشف التعارض، ومزامنة حية.
 import { authorize, changed, readFilter, validate } from './rules.js';
+import { restoreBackup } from './restore.js';
 import SCHEMA from '../migrations/0001_init.sql';
 import SEED from '../migrations/0002_seed.sql';
 
@@ -601,6 +602,7 @@ async function api(req, env, url) {
   if (p === '/api/data') return json(await snapshot(ses, S));
   if (p === '/api/changes') return json(await changes(ses, S, +url.searchParams.get('since') || 0));
   if (p === '/api/sync' && req.method === 'POST') { const b = await body(); return json(await sync(ses, S, b.ops)) }
+  if (p === '/api/restore' && req.method === 'POST') { const r = await restoreBackup(ses, S, await body(), { COLS, validate, now, rand }); return json(r.body, r.status) }
   if (p === '/api/cert/link') {
     const id = url.searchParams.get('id') || '';
     const r = await S.row('completions', id);
