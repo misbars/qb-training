@@ -1077,6 +1077,7 @@ section[id]{scroll-margin-top:72px}
  .hm-soc{order:-1;margin-bottom:8px}
  .hm-foot::after{width:100%;height:1px;margin-top:10px;opacity:.25}
 }
+.hm-chip .hm-cm{display:none}
 @media(min-width:900px) and (max-width:1199px){.hm-copy h1{gap:14px}}
 html:has(.hm),body:has(.hm){background:#fff}
 @media(max-width:899px){
@@ -1104,6 +1105,17 @@ html:has(.hm),body:has(.hm){background:#fff}
  .hm-stats .hm-stat span{color:rgba(255,255,255,.88)}
  .hm-stats>.hm-stat+.hm-stat::before{background:rgba(255,255,255,.22)}
  .hm-gal{margin-top:40px}
+ /* الشارة: سطرٌ واحد بلا تطويل */
+ .hm-chip .hm-cd{display:none}
+ .hm-chip .hm-cm{display:inline}
+ /* المسافات: فراغٌ أقل فوق الشارة، ونفَسٌ بين العنوان والفقرة */
+ .hm-hwrap>.hm-copy{padding-top:22px;position:relative;z-index:3}
+ .hm-copy p{margin-top:18px}
+ /* الكلام فوق الصورة: الصورة تصعد تحت النص، وأعلاها الكحلي يذوب في البطاقة،
+    فيظهر الباب المضيء تحت الزر مباشرة في مشهدٍ واحد */
+ .hm-shot{position:relative;z-index:1;margin-top:-96px;aspect-ratio:3/4}
+ .hm-shot img.ph{transform:none;object-position:50% 34%}
+ .hm-shot::after{background:linear-gradient(180deg,#072C49 0%,rgba(7,44,73,.55) 22%,rgba(7,44,73,0) 38%,rgba(7,44,73,0) 56%,rgba(7,44,73,.82) 82%,#072C49 100%)}
 }
 @media(max-width:560px){
  .hm-nav{display:none}
@@ -2420,7 +2432,7 @@ function homeView(){
   <div class="hm-in hm-hwrap">
    <div class="hm-copy">
     <span class="hm-eye"><i></i>الجمعية الخيرية لتحفيظ القرآن الكريم ببريدة</span>
-    <h1><span class="hm-chip">خطوتك <br>القادمــة</span><em>تبدأ هنا</em></h1>
+    <h1><span class="hm-chip"><span class="hm-cd">خطوتك <br>القادمــة</span><span class="hm-cm">خطوتك القادمة</span></span><em>تبدأ هنا</em></h1>
     <p>استعرض المسارات والدورات، وتابع ساعاتك وشهاداتك، من مكان واحد.</p>
     <button class="hm-cta" data-act="to-login">ابدأ الآن
      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg></button>
