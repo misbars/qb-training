@@ -163,7 +163,9 @@ export function authorize(ses, col, oldO, newO, del, ctx) {
     // يقع للأسفل: تصرفاته على سجلاته الشخصية كموظف
   }
   if (role === 'trainer') {
-    if (col === 'comments' && oldO && only('replies','status','statusLog')) return true;
+    // التعليق على برنامجٍ من برامجه وحده؛ والهدف لا يتغيّر لأن only يحصر الفرق
+    if (col === 'comments' && oldO && only('replies','status','statusLog'))
+      return trainerOwns(ctx, oldO.targetType, oldO.targetId) ? true : 'التعليق على برنامج مدرب آخر';
     if (col === 'trainers' && oldO && ses.user.trainerId === oldO.id && only('bio','quals','phone','email','cats')) return true;
   }
   // السجلات الشخصية (أي دور، على سجلاته فقط)
@@ -265,6 +267,37 @@ const strip = qs => Array.isArray(qs) ? qs.map(q => { const { ans, ...rest } = q
 const pick = (o, ks) => { const r = {}; for (const k of ks) if (k in o) r[k] = o[k]; return r };
 const omit = (o, ks) => { const r = { ...o }; for (const k of ks) delete r[k]; return r };
 
+/* ===== المدرب: سجلات متدربي برامجه =====
+   كانت هذه المجموعات تُحجب عنه أو تُختصر كما تُحجب عن أي زميل، فيرى
+   تبويب «المتدربون» صفوفًا بلا أسماء، و«قبلي/بعدي/الرضا» «—» أبدًا.
+   تُفتح له على برامجه وحدها (ctx.tprog من readCtx)، بالحقول التي تحتاجها
+   لوحته: لا إجابات اختبارات، ولا هوية صاحب الاستبيان. والتعليقات تُحصر
+   في برامجه، وما سواها لا يصله أصلًا. */
+const trainerOwns = (ctx, kind, id) => !!(ctx && ctx.tprog && ctx.tprog[kind] && ctx.tprog[kind].has(id));
+const TR_KIND = { l: 'lib', c: 'course', r: 'reading' };
+// يرجع الصفّ المرشَّح، أو null للحجب، أو undefined ليمضي الفحص العام
+function trainerRow(col, row, me, ctx) {
+  const own = (k, id) => trainerOwns(ctx, k, id);
+  switch (col) {
+    case 'comments':
+      if (row.userId === me) return undefined;
+      return own(row.targetType, row.targetId) ? undefined : null;   // المجهول يُنزع في فرع comments
+    case 'enrolls':     return own('course', row.courseId) ? pick(row, ['id','userId','courseId','status','att']) : undefined;
+    case 'libenr':      return own('lib', row.libId) ? pick(row, ['id','userId','libId','at','status']) : undefined;
+    case 'progress':    return own('lesson', row.lessonId) ? pick(row, ['id','userId','lessonId','watched','dur','updated']) : undefined;
+    case 'readprog':    return own('reading', row.readingId) ? pick(row, ['id','userId','readingId','pages','quiz','done','doneAt']) : undefined;
+    case 'attempts':    return own('lib', row.libId) ? pick(row, ['id','userId','libId','kind','n','score','passed','at']) : undefined;
+    case 'tests':       return own(TR_KIND[row.ref] || 'course', row.refId) ? pick(row, ['id','userId','ref','refId','kind','score','at']) : undefined;
+    case 'completions': return own(TR_KIND[row.kind] || 'course', row.refId) ? pick(row, ['id','userId','kind','refId']) : undefined;
+    case 'surveys': {
+      if (!own(TR_KIND[row.ref] || 'course', row.refId)) return undefined;
+      // معرّف الاستبيان يحمل معرّف صاحبه في البذرة (sv_<المستخدم>_<الدورة>)، فيُبهَم مثله
+      const o = omit(row, ['userId','note']); o.id = opaque(row.id, ctx.salt || ''); return o;
+    }
+  }
+  return undefined;
+}
+
 export function readFilter(ses, col, row, ctx) {
   const me = ses.user.id, role = ses.role;
   if (role === 'sysadmin') return row;              // الاستعادة والنسخ الاحتياطي تحتاج الكل
@@ -284,6 +317,7 @@ export function readFilter(ses, col, row, ctx) {
     if (d && role !== 'trainmgr' && d.to !== me) return omit(o, ['commDeleg']);
     return o;
   }
+  if (role === 'trainer') { const t = trainerRow(col, row, me, ctx); if (t !== undefined) return t }
   // التعليق المجهول يحمل هوية كاتبه في بياناته؛ تُزال عن الآخرين
   if (col === 'comments') {
     if (!row.anon || row.userId === me) return row;
