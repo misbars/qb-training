@@ -93,19 +93,24 @@ TASK_ICON.mgr = ['inbox', '#FBEFD9', '#8A5C12'];
 const _empTasksNav = empTasks;
 empTasks = function (u) {
   const T = _empTasksNav(u), add = [];
-  const n = (x, one, many) => x === 1 ? one : x === 2 ? many[0] : x <= 10 ? `${x} ${many[1]}` : `${x} ${many[2]}`;
+  const n = (x, f) => arCount(x, f, String);
   if (u.roles.includes('linemgr')) {
-    const en = navBadge('linemgr', 'team'), vs = navBadge('linemgr', 'lmvisits'), cd = navBadge('linemgr', 'track');
-    if (en) add.push({ kind: 'mgr', title: `${n(en, 'طلب تسجيل', ['طلبا تسجيل', 'طلبات تسجيل', 'طلب تسجيل'])} من فريقك ينتظر موافقتك`, sub: 'دورات طلبها موظفوك', btn: 'راجع', primary: true, act: 'navgo', v: 'linemgr:team' });
-    if (vs) add.push({ kind: 'mgr', title: `${n(vs, 'زيارة ميدانية', ['زيارتان ميدانيتان', 'زيارات ميدانية', 'زيارة ميدانية'])} تنتظر اعتمادك`, sub: 'زيارات أرسلها موظفوك', btn: 'راجع', primary: true, act: 'navgo', v: 'linemgr:lmvisits' });
-    if (cd) add.push({ kind: 'mgr', title: `${n(cd, 'بطاقة تطبيق جديدة', ['بطاقتا تطبيق جديدتان', 'بطاقات تطبيق جديدة', 'بطاقة تطبيق جديدة'])} من فريقك`, sub: 'بطاقة من مسار فريقك', btn: 'اطّلع', act: 'navgo', v: 'linemgr:track' });
+    /* شارة «فريقي» تجمع طلبات التسجيل ومن قيّم نفسه، وكانت البطاقة تسمّي
+       الكلَّ طلبات تسجيل وتفتح تبويبًا يقول «لا طلبات». فصارتا بطاقتين. */
+    const en = DB.enrolls.filter(e => e.status === 'pending_lm' && (U(e.userId) || {}).managerId === u.id).length,
+      sa = navBadge('linemgr', 'team') - en, vs = navBadge('linemgr', 'lmvisits'), cd = navBadge('linemgr', 'track');
+    if (en) add.push({ kind: 'mgr', title: n(en, ['طلب تسجيل من فريقك ينتظر موافقتك', 'طلبا تسجيل من فريقك ينتظران موافقتك', 'طلبات تسجيل من فريقك تنتظر موافقتك', 'طلبَ تسجيل من فريقك تنتظر موافقتك', 'طلب تسجيل من فريقك تنتظر موافقتك']), sub: 'دورات طلبها موظفوك', btn: 'راجع', primary: true, act: 'navteam', v: 'req' });
+    if (sa > 0) add.push({ kind: 'mgr', title: n(sa, ['موظف واحد قيّم نفسه وينتظر تقييمك', 'موظفان قيّما أنفسهما وينتظران تقييمك', 'موظفين قيّموا أنفسهم وينتظرون تقييمك', 'موظفًا قيّموا أنفسهم وينتظرون تقييمك', 'موظف قيّموا أنفسهم وينتظرون تقييمك']), sub: 'تقييم الكفايات في وصفهم الوظيفي', btn: 'قيّم', primary: true, act: 'navteam', v: 'assess' });
+    if (vs) add.push({ kind: 'mgr', title: `${n(vs, ['زيارة ميدانية تنتظر', 'زيارتان ميدانيتان تنتظران', 'زيارات ميدانية تنتظر', 'زيارةً ميدانية تنتظر', 'زيارة ميدانية تنتظر'])} اعتمادك`, sub: 'زيارات أرسلها موظفوك', btn: 'راجع', primary: true, act: 'navgo', v: 'linemgr:lmvisits' });
+    if (cd) add.push({ kind: 'mgr', title: `${n(cd, ['بطاقة تطبيق جديدة', 'بطاقتا تطبيق جديدتان', 'بطاقات تطبيق جديدة', 'بطاقةَ تطبيق جديدة', 'بطاقة تطبيق جديدة'])} من فريقك`, sub: 'بطاقة من مسار فريقك', btn: 'اطّلع', act: 'navgo', v: 'linemgr:track' });
   }
   if (u.roles.includes('trainmgr')) {
     const rq = navBadge('trainmgr', 'requests');
-    if (rq) add.push({ kind: 'mgr', title: `${n(rq, 'طلب ينتظر قرارك', ['طلبان ينتظران قرارك', 'طلبات تنتظر قرارك', 'طلبًا ينتظر قرارك'])}`, sub: 'دورات خارجية وشهادات مسار وطلبات إعادة', btn: 'راجع', primary: true, act: 'navgo', v: 'trainmgr:requests' });
+    if (rq) add.push({ kind: 'mgr', title: `${n(rq, ['طلب ينتظر قرارك', 'طلبان ينتظران قرارك', 'طلبات تنتظر قرارك', 'طلبًا ينتظر قرارك', 'طلب ينتظر قرارك'])}`, sub: 'دورات خارجية وشهادات مسار وطلبات إعادة', btn: 'راجع', primary: true, act: 'navgo', v: 'trainmgr:requests' });
   }
   return add.concat(T);
 };
 ACT.navgo = function (t) { go(t.dataset.v) };
+ACT.navteam = function (t) { S.tab.team = t.dataset.v; go('linemgr:team') };
 // صفحة «بطاقات مسار القيادات» للرئيس: بطاقات فريقه فقط (مساره هو في «تعلّم»)
 { const orig = VIEWS.track; VIEWS.track = () => S.role === 'linemgr' ? vTrackTeam() : orig() }

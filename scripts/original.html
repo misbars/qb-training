@@ -433,6 +433,15 @@ const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const N=n=>`<span class="num">${Number(n).toLocaleString('en',{maximumFractionDigits:1})}</span>`;
 const num=(n,d=1)=>Number(n).toLocaleString('en',{maximumFractionDigits:d});
+/* العدد والمعدود بالعربي: f=[واحد، اثنان، ٣–١٠، ١١–٩٩، مئة فأكثر/صفر]. والمعدود قد يحمل
+   فعله معه ليتّفقا («موظفان يتبعان»). الواحد والاثنان بلا رقم، والكسر يأخذ المفرد المنصوب. */
+function arCount(n,f,fmt=N){
+  n=Number(n)||0;const m=n%100,h=f[4]||f[0];
+  if(!Number.isInteger(n))return `${fmt(n)} ${f[3]}`;
+  if(n===1)return f[0];if(n===2)return f[1];
+  if(n===0||(n>=100&&m<=2))return `${fmt(n)} ${h}`;
+  return `${fmt(n)} ${m>=3&&m<=10?f[2]:f[3]}`;
+}
 const MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const DAY=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const pad=n=>String(n).padStart(2,'0');
@@ -1758,7 +1767,8 @@ function saveSelf(){
 function vTeam(){
   const tabs=[['req','الطلبات'],['assess','تقييم الكفايات'],['nom','الترشيح'],['eval','تقييم الأثر']];
   const pend=DB.enrolls.filter(e=>e.status==='pending_lm'&&(U(e.userId)||{}).managerId===S.me).length;
-  const due=evalsDue().filter(x=>x.u.managerId===S.me&&x.state==='due').length;
+  /* المتأخر أحقّ بالعدّ من المستحق، فهو أعلى الجدول. */
+  const due=evalsDue().filter(x=>x.u.managerId===S.me&&x.state!=='done').length;
   if(!S.tab.team){
     const w=directs(S.me).filter(u=>inc(u)&&gapsOfEmp(u).some(g=>g.a&&g.a.self!=null&&g.a.mgr==null)).length;
     S.tab.team = pend?'req' : w?'assess' : due?'eval' : 'req';
@@ -1771,7 +1781,7 @@ function vTeam(){
   const waiting=directs(S.me).filter(u=>inc(u)&&gapsOfEmp(u).some(g=>g.a&&g.a.self!=null&&g.a.mgr==null)).length;
   const CNT={req:pend,assess:waiting,eval:due,nom:0};
   const T=tabs.map(([k,l])=>[k,l+(CNT[k]?` (${CNT[k]})`:'')]);
-  return `${pg('فريقي',`${N(directs(S.me).length)} موظفًا يتبعون لك مباشرة`)}${tabsHtml('team',T)}${t==='req'?teamReq():t==='assess'?teamAssess():t==='nom'?teamNom():teamEval()}`;
+  return `${pg('فريقي',`${arCount(directs(S.me).length,['موظف واحد يتبع','موظفان يتبعان','موظفين يتبعون','موظفًا يتبعون','موظف يتبعون'])} لك مباشرة`)}${tabsHtml('team',T)}${t==='req'?teamReq():t==='assess'?teamAssess():t==='nom'?teamNom():teamEval()}`;
 }
 function teamReq(){
   const L=DB.enrolls.filter(e=>e.status==='pending_lm'&&(U(e.userId)||{}).managerId===S.me);
@@ -1786,7 +1796,7 @@ function teamAssess(){
   const waits=u=>gapsOfEmp(u).some(g=>g.a&&g.a.self!=null&&g.a.mgr==null);
   L.sort((a,b)=>(waits(b)?1:0)-(waits(a)?1:0));
   const nW=L.filter(waits).length;
-  return `${nW?`<div class="note" style="margin-bottom:12px;border-color:var(--teal)"><b>${N(nW)} ${nW===1?'موظف قيّم نفسه وينتظر تقييمك':nW===2?'موظفان قيّما أنفسهما وينتظران تقييمك':'موظفين قيّموا أنفسهم وينتظرون تقييمك'}</b> — موسومون أدناه بـ«ينتظرك».</div>`:''}
+  return `${nW?`<div class="note" style="margin-bottom:12px;border-color:var(--teal)"><b>${arCount(nW,['موظف واحد قيّم نفسه وينتظر تقييمك','موظفان قيّما أنفسهما وينتظران تقييمك','موظفين قيّموا أنفسهم وينتظرون تقييمك','موظفًا قيّموا أنفسهم وينتظرون تقييمك','موظف قيّموا أنفسهم وينتظرون تقييمك'])}</b> — ${nW===1?'موسومٌ':nW===2?'موسومان':'موسومون'} أدناه بـ«ينتظرك».</div>`:''}
   <div class="note" style="margin-bottom:14px">قيّم مستوى كل موظف في كفايات وصفه الوظيفي، وحدّد سبب أي فجوة: فالفجوة الناتجة عن ضعف الإجراءات أو الموارد أو الصلاحيات أو الدافعية <b>لا تُعالَج بالتدريب</b> وتُستبعد من الاحتياج التدريبي.</div>
   <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(330px,1fr))">${L.map(u=>{const gs=gapsOfEmp(u);const rated=gs.filter(g=>g.a&&g.a.mgr!=null).length;
    const w=waits(u);
@@ -1849,9 +1859,11 @@ function doNominate(){
   toast('أُرسل الترشيح','بانتظار اعتماد إدارة التدريب');draw();
 }
 function teamEval(){
-  const L=evalsDue().filter(x=>x.u.managerId===S.me).sort((a,b)=>a.due.localeCompare(b.due));
-  return `<div class="note" style="margin-bottom:14px">قيّم تطبيق الموظف لما تعلّمه بعد <b class="num">30</b> و<b class="num">60</b> و<b class="num">90</b> يومًا من إتمام التدريب. التقييم يتطلب <b>دليلًا ملاحظًا</b> (سلوك أو مخرج عمل محدد)، وليس انطباعًا عامًا.</div>
-  <div class="card tbl-wrap"><table><thead><tr><th>الموظف</th><th>الدورة</th><th>الفترة</th><th>الاستحقاق</th><th>التقييم</th><th></th></tr></thead><tbody>${L.length?L.map(x=>`<tr><td>${esc(x.u.name)}</td><td>${esc(titleOf(x.cp.kind,x.cp.refId))}</td><td class="num">${x.days} يومًا</td><td>${fmt(x.due)}</td><td>${x.ev?`${stars(x.ev.rating)} <div class="small muted">${esc(x.ev.evidence)}</div>`:x.state==='missed'?'<span class="tag bad">فائت (أكثر من 45 يومًا)</span>':'<span class="tag warn">بانتظار تقييمك</span>'}</td><td style="text-align:end">${x.ev?'':`<button class="btn sm" data-act="eval-open" data-cp="${x.cp.id}" data-d="${x.days}">قيّم</button>`}</td></tr>`).join(''):'<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">لا تقييمات مستحقة بعد</td></tr>'}</tbody></table></div>`;
+  /* المتأخر أكثر من ٤٥ يومًا أولًا ثم المستحق ثم المُقيَّم، فالأهم لا يضيع بين ما قُيّم. */
+  const RANK={missed:0,due:1,done:2},L=evalsDue().filter(x=>x.u.managerId===S.me).sort((a,b)=>RANK[a.state]-RANK[b.state]||a.due.localeCompare(b.due));
+  const late=L.filter(x=>x.state==='missed').length;
+  return `<div class="note" style="margin-bottom:14px">قيّم تطبيق الموظف لما تعلّمه بعد <b class="num">30</b> و<b class="num">60</b> و<b class="num">90</b> يومًا من إتمام التدريب. التقييم يتطلب <b>دليلًا ملاحظًا</b> (سلوك أو مخرج عمل محدد)، وليس انطباعًا عامًا.</div>${late?`<div class="note warn" style="margin-bottom:14px">${arCount(late,['تقييم واحد متأخر','تقييمان متأخران','تقييمات متأخرة','تقييمًا متأخرًا','تقييم متأخر'])} أكثر من <b class="num">45</b> يومًا عن موعدها، وهي أعلى الجدول.</div>`:''}
+  <div class="card tbl-wrap"><table><thead><tr><th>الموظف</th><th>الدورة</th><th>الفترة</th><th>الاستحقاق</th><th>التقييم</th><th></th></tr></thead><tbody>${L.length?L.map(x=>`<tr><td>${esc(x.u.name)}</td><td>${esc(titleOf(x.cp.kind,x.cp.refId))}</td><td class="num">${x.days} يومًا</td><td>${fmt(x.due)}</td><td>${x.ev?`${stars(x.ev.rating)} <div class="small muted">${esc(x.ev.evidence)}</div>`:x.state==='missed'?'<span class="tag bad">متأخر أكثر من 45 يومًا</span>':'<span class="tag warn">بانتظار تقييمك</span>'}</td><td style="text-align:end">${x.ev?'':`<button class="btn sm" data-act="eval-open" data-cp="${x.cp.id}" data-d="${x.days}">قيّم</button>`}</td></tr>`).join(''):'<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">لا تقييمات مستحقة بعد</td></tr>'}</tbody></table></div>`;
 }
 function evalModal(cpId,days){
   const cp=DB.completions.find(c=>c.id===cpId),u=cp&&U(cp.userId);
@@ -1919,7 +1931,7 @@ function needsReport(){
   <h3 style="margin:16px 0 8px">الأولويات بحسب الكفاية</h3><div class="tbl-wrap"><table class="sm-t"><thead><tr><th>#</th><th>الكفاية</th><th>موظفون بحاجة</th><th>مجموع الأولوية</th><th>برامج مقترحة من الكتالوج الحالي</th></tr></thead><tbody>${rows.slice(0,8).map((r,i)=>{const cat=mapCompToCat(r.comp.id);const rec=DB.courses.filter(c=>c.cat===cat&&c.status==='open'&&inc(c)).map(c=>c.title);return `<tr><td class="num">${i+1}</td><td><b>${esc(r.comp.name)}</b></td><td class="num">${r.train}</td><td><span class="tag ${bandTag(r.maxBand)}">${bandAr(r.maxBand)}</span> <span class="num small">${r.score}</span></td><td class="small">${rec.length?esc(rec.slice(0,2).join('، ')):'<span style="color:var(--bad)">لا برنامج مطابق — يُقترح إضافة برنامج</span>'}</td></tr>`}).join('')}</tbody></table></div>
   <h3 style="margin:16px 0 8px">الأقسام الأعلى احتياجًا</h3>${topDept.map(([d,v])=>`<div class="hb" style="grid-template-columns:170px 1fr 40px"><span class="t">${esc(d)}</span><div class="bar navy"><i style="width:${v/topDept[0][1]*100}%"></i></div><b class="num">${v}</b></div>`).join('')}
   <h3 style="margin:16px 0 8px">أسباب غير تدريبية تحتاج معالجة إدارية</h3>${Object.keys(causeCount).length?Object.entries(causeCount).map(([c,n])=>`<div class="rate-row"><span>${CAUSES[c][0]}</span><b class="num">${n}</b></div>`).join(''):'<div class="muted">لا حالات.</div>'}`}</div>
-  <div class="row wrap" style="gap:10px;margin-top:14px">${enough?'<button class="btn" data-act="need-draftplan">إنشاء مسودة برامج الخطة من الأولويات</button>':''}<button class="btn ghost" data-act="exp-needs" data-fmt="xlsx">تصدير Excel</button><button class="btn ghost" data-act="exp-pdf" data-sel="#needrep" data-name="التقرير التحليلي للاحتياج.pdf">تصدير PDF</button></div>`;
+  <div class="row wrap" style="gap:10px;margin-top:14px">${enough&&can('plan.write')?'<button class="btn" data-act="need-draftplan">إنشاء مسودة برامج الخطة من الأولويات</button>':''}<button class="btn ghost" data-act="exp-needs" data-fmt="xlsx">تصدير Excel</button><button class="btn ghost" data-act="exp-pdf" data-sel="#needrep" data-name="التقرير التحليلي للاحتياج.pdf">تصدير PDF</button></div>`;
 }
 function ensureDraftPlan(){
   let pl=DB.plans.filter(p=>p.status==='draft').sort((a,b)=>b.year-a.year)[0];
@@ -1935,8 +1947,8 @@ function addProgramFromNeed(compId){
   DB.programs.push(pr);commit('programs');audit('program.create','program',pr.id,pr.title+' (من تحليل الاحتياج)');return pl;
 }
 function needsJobs(){
-  return `<div class="row between center" style="margin-bottom:12px"><div class="small muted">الأوصاف الوظيفية وكفاياتها المطلوبة هي أساس حساب الفجوة.</div><div class="row" style="gap:8px"><button class="btn ghost sm" data-act="newcomp">${ico('plus')}كفاية</button><button class="btn sm" data-act="newjob">${ico('plus')}وصف وظيفي</button></div></div>
-  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">${DB.jobs.filter(inc).map(j=>`<div class="card pad"><div class="row between"><b style="color:var(--navy)">${esc(j.title)}</b>${demoTag(j)}</div><p class="small muted" style="margin:6px 0 10px;line-height:1.8">${esc(j.summary)}</p>${j.comps.map(jc=>`<div class="rate-row"><span class="small">${esc((compById(jc.compId)||{}).name)}</span><span class="small">مطلوب <b class="num">${jc.req}</b> · أهمية <b class="num">${jc.imp}</b></span></div>`).join('')}<div class="small muted" style="margin:8px 0"><span class="num">${DB.users.filter(u=>u.jobId===j.id).length}</span> موظفين على هذا الوصف</div><button class="btn ghost sm" data-act="editjob" data-id="${j.id}">تحرير</button></div>`).join('')}</div>`;
+  return `<div class="row between center" style="margin-bottom:12px"><div class="small muted">الأوصاف الوظيفية وكفاياتها المطلوبة هي أساس حساب الفجوة.</div><div class="row" style="gap:8px">${can('comp.write')?`<button class="btn ghost sm" data-act="newcomp">${ico('plus')}كفاية</button>`:''}${can('job.write')?`<button class="btn sm" data-act="newjob">${ico('plus')}وصف وظيفي</button>`:''}</div></div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">${DB.jobs.filter(inc).map(j=>`<div class="card pad"><div class="row between"><b style="color:var(--navy)">${esc(j.title)}</b>${demoTag(j)}</div><p class="small muted" style="margin:6px 0 10px;line-height:1.8">${esc(j.summary)}</p>${j.comps.map(jc=>`<div class="rate-row"><span class="small">${esc((compById(jc.compId)||{}).name)}</span><span class="small">مطلوب <b class="num">${jc.req}</b> · أهمية <b class="num">${jc.imp}</b></span></div>`).join('')}<div class="small muted" style="margin:8px 0"><span class="num">${DB.users.filter(u=>u.jobId===j.id).length}</span> موظفين على هذا الوصف</div>${can('job.write')?`<button class="btn ghost sm" data-act="editjob" data-id="${j.id}">تحرير</button>`:''}</div>`).join('')}</div>`;
 }
 function jobModal(id){
   if(!guard('job.write'))return;
@@ -2170,7 +2182,7 @@ function empDrawer(id){
   <div style="margin:0 -4px">${recordExtra(id)}</div>
   <h3 style="margin-bottom:6px;display:none">السجل التدريبي</h3>${false&&L.length?L.map(c=>`<div class="list-i"><div style="flex:1"><b style="color:var(--navy);font-weight:600">${esc(titleOf(c.kind,c.refId))}</b><div class="small muted">${fmt(c.date)} · ${c.kind==='l'?'مكتبة إلكترونية':'دورة'}</div></div><span class="tag"><span class="num">${num(c.hours)}</span> س</span></div>`).join(''):'<div class="empty">لا إنجازات</div>'}
   <h3 style="margin:18px 0 6px">احتياجات تدريبية مؤكدة</h3>${gs.length?gs.map(g=>`<div class="rate-row"><span class="small">${esc((compById(g.jc.compId)||{}).name)}</span><span class="tag ${bandTag(g.band)} mini">${bandAr(g.band)}</span></div>`).join(''):'<div class="small muted">لا احتياجات مؤكدة (أو لم يُقيَّم).</div>'}
-  <button class="btn" style="margin-top:18px;width:100%" data-act="nudge" data-id="${e.id}">${ico('mail')}إرسال تذكير ودعوة لفرص مناسبة</button></div></aside></div>`;
+  ${S.role!=='gm'?`<button class="btn" style="margin-top:18px;width:100%" data-act="nudge" data-id="${e.id}">${ico('mail')}إرسال تذكير ودعوة لفرص مناسبة</button>`:''}</div></aside></div>`;
 }
 
 /* ================= قياس الأثر (كيركباتريك) — بأدلة موثّقة فقط + المدربون ================= */
@@ -2227,12 +2239,12 @@ function impL3(){
   const byCourse={};s.done.forEach(x=>{const k=x.cp.kind+'|'+x.cp.refId;(byCourse[k]=byCourse[k]||[]).push(x.ev.rating)});
   return `<div class="grid g4" style="margin-bottom:16px">${kpiTile('clip','var(--sky-2)','var(--teal)',N(s.all.length),'تقييمات مستحقة','30/60/90 يومًا بعد الإتمام')}${kpiTile('check','#E2F3EB','var(--ok)',N(s.done.length),'تقييمات منجزة',s.all.length?num(s.done.length/s.all.length*100,0)+'% معدل الاستجابة':'')}${kpiTile('alert','#F8E4DF','var(--clay)',N(s.overdue.length),'متأخرة (14–45 يومًا)',`فائتة بعد 45 يومًا: ${N(s.missed.length)}`)}${kpiTile('trend','#F7E7D4','#9A5F22',s.done.length>=MIN_N.l3?num(s.avg,2)+' / 5':'—','متوسط تطبيق السلوك',s.done.length>=MIN_N.l3?'':'بيانات غير كافية')}</div>
   <div class="card tbl-wrap"><table class="sm-t"><thead><tr><th>البرنامج</th><th>عدد التقييمات</th><th>متوسط التقييم</th></tr></thead><tbody>${Object.keys(byCourse).length?Object.entries(byCourse).map(([k,v])=>{const [kind,id]=k.split('|');return `<tr><td>${esc(titleOf(kind,id))}</td><td class="num">${v.length}</td><td>${v.length>=MIN_N.l3?`<b class="num">${num(avg(v),2)}</b>`:'<span class="small muted">غير كافٍ</span>'}</td></tr>`}).join(''):'<tr><td colspan="3" class="muted" style="text-align:center;padding:20px">لا تقييمات</td></tr>'}</tbody></table></div>
-  ${s.overdue.length?`<div class="card pad" style="margin-top:16px"><h3>تقييمات متأخرة</h3>${s.overdue.slice(0,8).map(x=>`<div class="list-i"><div style="flex:1"><b>${esc(x.u.name)}</b> — ${esc(titleOf(x.cp.kind,x.cp.refId))}<div class="small muted">${x.days} يومًا · استحق ${fmt(x.due)} · الرئيس: ${esc((U(x.u.managerId)||{}).name||'—')}</div></div><button class="btn ghost sm" data-act="remind-eval" data-cp="${x.cp.id}" data-d="${x.days}">تذكير الرئيس</button></div>`).join('')}</div>`:''}`;
+  ${s.overdue.length?`<div class="card pad" style="margin-top:16px"><h3>تقييمات متأخرة</h3>${s.overdue.slice(0,8).map(x=>`<div class="list-i"><div style="flex:1"><b>${esc(x.u.name)}</b> — ${esc(titleOf(x.cp.kind,x.cp.refId))}<div class="small muted">${x.days} يومًا · استحق ${fmt(x.due)} · الرئيس: ${esc((U(x.u.managerId)||{}).name||'—')}</div></div>${can('impact.view')?`<button class="btn ghost sm" data-act="remind-eval" data-cp="${x.cp.id}" data-d="${x.days}">تذكير الرئيس</button>`:''}</div>`).join('')}</div>`:''}`;
 }
 function impL4(){
   const links=DB.kpiLinks.filter(inc);
   return `<div class="note warn" style="margin-bottom:14px">ربط أثر التدريب بمؤشر الأداء يحتاج حذرًا: قد تتغير المؤشرات لأسباب أخرى. لذلك يُسجَّل لكل ربط <b>العوامل المتزامنة المحتملة</b>، ولا يُنسب التغيّر للتدريب وحده.</div>
-  <div class="row wrap" style="gap:10px;margin-bottom:14px"><button class="btn sm" data-act="newkpi">${ico('plus')}مؤشر أداء</button><button class="btn ghost sm" data-act="newmeas">${ico('plus')}قياس جديد</button><button class="btn ghost sm" data-act="newlink">${ico('plus')}ربط برنامج بمؤشر</button></div>
+  ${can('impact.view')?`<div class="row wrap" style="gap:10px;margin-bottom:14px"><button class="btn sm" data-act="newkpi">${ico('plus')}مؤشر أداء</button><button class="btn ghost sm" data-act="newmeas">${ico('plus')}قياس جديد</button><button class="btn ghost sm" data-act="newlink">${ico('plus')}ربط برنامج بمؤشر</button></div>`:''}
   <div class="card tbl-wrap"><table><thead><tr><th>البرنامج</th><th>المؤشر</th><th>قبل</th><th>بعد</th><th>التغيّر</th><th>عوامل متزامنة</th></tr></thead><tbody>${links.length?links.map(l=>{const r=kpiImpact(l);if(!r)return '';return `<tr><td>${esc(r.p.title)}</td><td>${esc(r.k.name)}<div class="small muted">${r.k.dir==='down'?'الأفضل أقل':'الأفضل أعلى'} · ${esc(deptName(r.k.deptId))}</div></td>${r.ok?`<td class="num">${r.before.value}${esc(r.k.unit)}<div class="small muted">${fmtS(r.before.date)}</div></td><td class="num">${r.after.value}${esc(r.k.unit)}<div class="small muted">${fmtS(r.after.date)}</div></td><td><b class="num" style="color:${r.good?'var(--ok)':'var(--bad)'}">${r.diff>0?'+':''}${num(r.diff,1)}${esc(r.k.unit)}</b>${r.rel!=null?`<div class="small muted">(${num(r.rel,0)}% نسبيًا)</div>`:''}</td>`:'<td colspan="3"><span class="tag warn">بيانات غير كافية (تلزم قياسات قبل وبعد)</span></td>'}<td class="small" style="max-width:240px">${esc(l.confounders)}</td></tr>`}).join(''):'<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">لا ربط بين برامج ومؤشرات</td></tr>'}</tbody></table></div>`;
 }
 function kpiModal(){
@@ -3990,6 +4002,9 @@ function vAdmUsers(){
 function userModal(id){
   if(!guard('user.write'))return;
   const u=id?clone(U(id)):{id:'',name:'',email:'',roles:['employee'],deptId:'',jobId:'',managerId:'',title:'',empNo:'',phone:'',nid:'',active:true,demo:false};S.ue=u;
+  /* الخادم يرفض أن يغيّر مسؤول النظام صفاتِ حسابه أو حالته بنفسه، وكانت
+     الخانات مفتوحة: يؤشّر ويحفظ فيرى «تم الحفظ» ثم «رفض الخادم». تُعطَّل. */
+  const _self=!!id&&id===S.me;
   mask(`${mHead(id?'تحرير مستخدم':'مستخدم جديد',`البريد يجب أن ينتهي بـ @${esc(DB.settings.emailDomain||'—')}`)}<div class="m-b"><div class="fgrid">
    <div class="field full"><label for="us_n">الاسم الكامل *</label><input class="inp" id="us_n" value="${esc(u.name)}"></div>
    <div class="field full"><label for="us_e">البريد الرسمي *</label><input class="inp" id="us_e" type="email" dir="ltr" value="${esc(u.email)}"></div>
@@ -4000,11 +4015,11 @@ function userModal(id){
    <div class="field"><label>القسم / الإدارة</label><select class="inp" id="us_d">${options(DB.depts.map(d=>[d.id,(d.parent?'— ':'')+d.name]),u.deptId,'—')}</select></div>
    <div class="field"><label>الوصف الوظيفي</label><select class="inp" id="us_j">${options(DB.jobs.map(j=>[j.id,j.title]),u.jobId,'—')}</select></div>
    <div class="field full"><label>الرئيس المباشر</label><select class="inp" id="us_m">${options(DB.users.filter(x=>x.id!==u.id&&x.active!==false).map(x=>[x.id,x.name]),u.managerId,'—')}</select></div>
-   <div class="field full"><label>الصفات</label><div class="row wrap" style="gap:2px 16px">${Object.entries(ROLES).map(([k,v])=>`<label class="chk"><input type="checkbox" name="us_r" value="${k}" ${u.roles.includes(k)?'checked':''}>${v}</label>`).join('')}</div></div>
+   <div class="field full"><label>الصفات</label><div class="row wrap" style="gap:2px 16px">${Object.entries(ROLES).map(([k,v])=>`<label class="chk"><input type="checkbox" name="us_r" value="${k}" ${u.roles.includes(k)?'checked':''}${_self?' disabled':''}>${v}</label>`).join('')}</div>${_self?'<span class="ins">لا تغيّر صفات حسابك ولا حالته بنفسك؛ يغيّرها مسؤول نظامٍ آخر.</span>':''}</div>
    <div class="field full"><label for="us_tr">ملف المدرب (مطلوب لصفة «مدرب»)</label><select class="inp" id="us_tr">${options(DB.trainers.map(t=>[t.id,t.name]),u.trainerId||'','—')}</select></div></div></div><div class="m-f"><button class="btn sec" data-act="close">إلغاء</button><button class="btn" data-act="user-save">${id?'حفظ':'إنشاء الحساب'}</button></div>`,'wide');
 }
-function saveUser(){
-  if(!guard('user.write'))return;const u=S.ue;const n=fieldVal('us_n'),em=fieldVal('us_e').toLowerCase(),roles=fieldChecks('us_r'),mg=fieldVal('us_m');
+async function saveUser(){
+  if(!guard('user.write'))return;const u=S.ue;const n=fieldVal('us_n'),em=fieldVal('us_e').toLowerCase(),roles=u.id&&u.id===S.me?[...u.roles]:fieldChecks('us_r'),mg=fieldVal('us_m');
   if(!n||n.length<3){toast('الاسم مطلوب');return}
   if(!emailOk(em)){toast('بريد إلكتروني غير صالح');return}
   const dom=(DB.settings.emailDomain||'').toLowerCase();if(dom&&!em.endsWith('@'+dom)){toast('البريد خارج نطاق المؤسسة','@'+dom);return}
@@ -4025,9 +4040,13 @@ function saveUser(){
   Object.assign(u,{trainerId:roles.includes('trainer')?trId:null,name:n,email:em,title:fieldVal('us_t'),deptId:fieldVal('us_d')||null,jobId:fieldVal('us_j')||null,managerId:mg||null,roles,empNo:fieldVal('us_no')||u.empNo||'QB-'+(1001+DB.users.length),phone:ph,nid});
   if(u.id){DB.users[DB.users.findIndex(x=>x.id===u.id)]=u;audit('user.update','user',u.id,u.name+' — '+roles.join(','))}
   else{u.id=uid('u');DB.users.push(u);audit('user.create','user',u.id,u.name);notify(u.id,'تم إنشاء حسابك في منصة التطوير والتدريب','مرحبًا بك',`<p>أُنشئ حسابك على البريد <b class="num">${esc(em)}</b>. ادخل بحسابك المؤسسي للاطلاع على الفرص التدريبية.</p>`,'','home')}
-  commit('users');S.ue=null;closeLayer();
-  toast('تم حفظ المستخدم', _noJob ? 'بلا وصف وظيفي — لن يرى تقييم مهاراته ولن تُحسب له فجوة' : '');
-  draw();
+  commit('users');S.ue=null;closeLayer();draw();
+  /* «تم الحفظ» كان يظهر قبل أن يردّ الخادم، فإن رفض جاء بعده «رفض الخادم
+     الحفظ» والأولى لا تزال على الشاشة. يُنتظر الردّ الآن. */
+  clearTimeout(P.t);for(let i=0;P.busy&&i<40;i++)await new Promise(r=>setTimeout(r,150));
+  await flush();
+  if(P.base.users&&P.base.users[u.id]===JSON.stringify(u))toast('تم حفظ المستخدم', _noJob ? 'بلا وصف وظيفي — لن يرى تقييم مهاراته ولن تُحسب له فجوة' : '');
+  else if(P.failed)toast('لم يصل الحفظ إلى الخادم بعد','سيُعاد إرساله تلقائيًّا');
 }
 function toggleUser(id){
   if(!guard('user.write'))return;const u=U(id);if(!u)return;
@@ -4120,7 +4139,7 @@ function vAdmData(){
   <section class="card pad"><h3>البيانات التجريبية</h3><div class="h-sub" style="margin-bottom:10px">${hasDemo()?'موجودة حاليًا وموسومة «تجريبي»':'غير موجودة'}</div><div class="row wrap" style="gap:10px">${hasDemo()?'<button class="btn sec" data-act="purge-demo">حذف التجريبية وبدء التشغيل الفعلي</button>':'<button class="btn sec" data-act="load-demo">تحميل بيانات تجريبية</button>'}</div><div class="ins" style="margin-top:8px">حذف التجريبية يُبقي ما أنشأتَه أنت فعليًا (حسابات ودورات وسجلات).</div></section></div>
   <section class="card pad" style="border-color:var(--clay,#C36F61);background:rgba(195,111,97,.04)">
    <h3 style="color:var(--clay,#C36F61)">${ico('alert')} منطقة الخطر</h3>
-   <div class="h-sub" style="margin-bottom:10px">إجراءٌ واحدٌ لا رجعة فيه. كان بجانب «حذف التجريبية وبدء التشغيل الفعلي» وبالوزن نفسه، وهما زرّان متجاوران: أحدهما يُجهّز المنصة للعمل، والآخر يمحوها. فأُفرد هنا.</div>
+   <div class="h-sub" style="margin-bottom:10px">يمحو كل البيانات ولا رجعة فيه.</div>
    <button class="btn" style="background:var(--clay,#C36F61);border-color:var(--clay,#C36F61)" data-act="reset-all">تفريغ كل البيانات</button>
    <div class="ins" style="margin-top:8px">يُحذف كل شيء عدا حسابك: المستخدمون والدورات والسجلات والشهادات. لا يُسترجَع إلا بنسخةٍ احتياطية نزّلتها قبله.</div></section>
   <section class="card pad"><h3>حجم المجموعات</h3><div class="grid g4" style="margin-top:10px">${COLS.map(c=>`<div class="rate-row" style="border:0"><span class="small muted">${c}</span><b class="num">${DB[c].length}</b></div>`).join('')}</div></section>`;
@@ -4135,13 +4154,21 @@ async function pickRestore(file){
   let d;try{d=JSON.parse(await file.text())}catch(e){toast('الملف ليس JSON صالحًا');return}
   const err=!d||d.app!=='qb-training'?'الملف ليس نسخة احتياطية من هذه المنصة':!d.settings?'بنية الملف ناقصة (settings)':(d.schemaV||0)>(DB.settings.schemaV||2)?'نسخة الملف أحدث من المنصة':COLS.find(c=>c!=='audit'&&!Array.isArray(d[c]))?'مجموعة مفقودة أو تالفة: '+COLS.find(c=>c!=='audit'&&!Array.isArray(d[c])):!(d.users||[]).some(u=>(u.roles||[]).includes('sysadmin'))?'لا يوجد مسؤول نظام في النسخة':'';
   if(err){toast('تعذّرت الاستعادة',err);return}
-  S._restore=d;confirmBox('استعادة نسخة احتياطية',`ستُستبدل كل البيانات الحالية بنسخة بتاريخ <b class="num">${esc((d.at||'').slice(0,10))}</b> تحوي <b class="num">${(d.users||[]).length}</b> مستخدمًا و<b class="num">${(d.completions||[]).length}</b> إنجازًا. لا يمكن التراجع.`,'restore-ok');
+  S._restore=d;confirmBox('استعادة نسخة احتياطية',`ستُستبدل كل البيانات الحالية بنسخة بتاريخ <b class="num">${esc((d.at||'').slice(0,10))}</b> تحوي <b class="num">${(d.users||[]).length}</b> مستخدمًا و<b class="num">${(d.completions||[]).length}</b> إنجازًا. لا يمكن التراجع.<br><span class="small muted">سجل التدقيق يبقى كما هو، وتُسجَّل فيه الاستعادة.</span>`,'restore-ok');
 }
-function doRestore(){
-  const d=S._restore;if(!d)return;
-  COLS.forEach(c=>{DB[c]=Array.isArray(d[c])?d[c]:[]});DB.settings=Object.assign(clone(SETTINGS_DEFAULT),d.settings);
-  audit('restore','data','',`${(d.users||[]).length} مستخدمًا`);saveAll();S._restore=null;closeLayer();
-  if(!U(S.me)){S.me=null;S.role=null;toast('تمت الاستعادة','سجّل الدخول من جديد');}else toast('تمت الاستعادة');draw();
+/* الاستعادة في الخادم دفعةً واحدة (/api/restore): كانت تكتب كل صفٍّ
+   بالمزامنة العادية فيرفض الخادم سجلات التدريب، وتقول الشاشة «تمت» وقد
+   رجع نصفها. الآن لا «تمت» إلا بعد ردّه، ثم تُحمَّل البيانات منه من جديد. */
+async function doRestore(btn){
+  const d=S._restore;if(!d||S._restoring)return;
+  S._restoring=true;if(btn){btn.disabled=true;btn.textContent='جارٍ الاستعادة…'}
+  let r;
+  try{r=await api('/api/restore',{method:'POST',body:JSON.stringify(d)})}
+  catch(e){S._restoring=false;closeLayer();toast('لم تتم الاستعادة',(e.body&&e.body.error)||e.message||'تعذّر الاتصال بالخادم');return}
+  S._restore=null;S._restoring=false;closeLayer();
+  if(!r.stillMe){S.me=null;S.role=null;draw();toast('تمت الاستعادة','حسابك ليس في النسخة، فسجّل الدخول بحسابٍ منها');return}
+  try{await loadAll()}catch(e){}
+  toast('تمت الاستعادة',`${num(r.written)} سجلًّا كُتب و${num(r.deleted)} حُذف`);draw();
 }
 
 /* ================= التوجيه والأحداث والإقلاع ================= */
@@ -4279,9 +4306,9 @@ const ACT={
  'tm-approve'(t){if(!guard('nomination.approve'))return;const e=DB.enrolls.find(x=>x.id===t.dataset.id);if(!e||e.status!=='pending_tm'){toast('الحالة تغيّرت');return}setEnrollStatus(e.id,'registered','اعتماد إدارة التدريب');toast('تم الاعتماد');if(t.dataset.back)manageModal(e.courseId);else draw()},
  'tm-reject'(t){if(!guard('nomination.approve'))return;askReason('tm',t.dataset.id)},
  emp(t){empDrawer(t.dataset.id)},
- nudge(t){const u=U(t.dataset.id),rec=recommendedFor(u).slice(0,2);notify(u.id,'تذكير من إدارة التدريب','نشجعك على استكمال مستهدفك التدريبي',`<p>نذكّرك بمستهدفك السنوي (${TARGET_H} ساعة).</p>${rec.length?'<p>فرص مناسبة لك:</p><ul>'+rec.map(x=>`<li>${esc(x.c.title)}</li>`).join('')+'</ul>':''}`,'الفرص التدريبية','opportunities');audit('nudge','user',u.id,u.name);toast('أُرسل التذكير',u.name)},
+ nudge(t){if(S.role==='gm')return;const u=U(t.dataset.id),rec=recommendedFor(u).slice(0,2);notify(u.id,'تذكير من إدارة التدريب','نشجعك على استكمال مستهدفك التدريبي',`<p>نذكّرك بمستهدفك السنوي (${TARGET_H} ساعة).</p>${rec.length?'<p>فرص مناسبة لك:</p><ul>'+rec.map(x=>`<li>${esc(x.c.title)}</li>`).join('')+'</ul>':''}`,'الفرص التدريبية','opportunities');audit('nudge','user',u.id,u.name);toast('أُرسل التذكير',u.name)},
  /* أثر ومدربون */
- 'remind-eval'(t){const cp=DB.completions.find(c=>c.id===t.dataset.cp),u=cp&&U(cp.userId);if(!u||!u.managerId)return;notify(u.managerId,`تذكير: تقييم أثر ${u.name}`,'تقييم أثر مستحق',`<p>تقييم ${t.dataset.d} يومًا للموظف <b>${esc(u.name)}</b> عن «${esc(titleOf(cp.kind,cp.refId))}» بانتظارك.</p>`,'فريقي','team');toast('أُرسل التذكير')},
+ 'remind-eval'(t){if(!guard('impact.view','تذكير الرئيس بتقييم أثر'))return;const cp=DB.completions.find(c=>c.id===t.dataset.cp),u=cp&&U(cp.userId);if(!u||!u.managerId)return;notify(u.managerId,`تذكير: تقييم أثر ${u.name}`,'تقييم أثر مستحق',`<p>تقييم ${t.dataset.d} يومًا للموظف <b>${esc(u.name)}</b> عن «${esc(titleOf(cp.kind,cp.refId))}» بانتظارك.</p>`,'فريقي','team');toast('أُرسل التذكير')},
  newkpi(){kpiModal()},'kpi-save'(){saveKpi()},newmeas(){measModal()},'meas-save'(){saveMeas()},newlink(){linkModal()},'link-save'(){saveLink()},
  newtrainer(){trainerForm('')},trainer(t){trainerModal(t.dataset.id)},edittrainer(t){trainerForm(t.dataset.id)},'trainer-save'(){saveTrainer()},'trainer-toggle'(t){toggleTrainer(t.dataset.id)},
  'mgr-rate'(t){if(!guard('trainer.write'))return;const c=fieldVal('mr_c');if(!c){toast('اختر الدورة');return}const tr=trainerById(t.dataset.id);if(tr.mgrRatings.some(m=>m.courseId===c)){toast('قيّمت هذه الدورة سابقًا (تكرار)');return}tr.mgrRatings.push({by:S.me,courseId:c,rating:+fieldVal('mr_r'),note:fieldVal('mr_n'),date:TODAY()});commit('trainers');audit('trainer.rate','trainer',tr.id,c);trainerModal(tr.id)},
@@ -4291,7 +4318,7 @@ const ACT={
  newuser(){userModal('')},edituser(t){userModal(t.dataset.id)},'user-save'(){saveUser()},'user-toggle'(t){toggleUser(t.dataset.id)},
  newdept(){deptModal('')},editdept(t){deptModal(t.dataset.id)},'dept-save'(){saveDept()},
  'set-save'(){saveSettings()},
- backup(){doBackup()},'restore-ok'(){doRestore()},
+ backup(){doBackup()},'restore-ok'(el){doRestore(el)},
  integrity(){S.integ=integrity().map(i=>({k:i.k,label:i.label,n:i.n,fix:!!i.fix}));S._integFix=integrity();draw();audit('integrity','data','',`${S.integ.length} مشكلة`)},
  'integrity-fix'(){if(!guard('backup'))return;let n=0;integrity().forEach(i=>{if(i.fix){i.fix();n++}});audit('integrity.fix','data','',n+' معالجة');S.integ=integrity().map(i=>({k:i.k,label:i.label,n:i.n,fix:!!i.fix}));toast('تم الإصلاح',n+' فئة');draw()},
  'purge-demo'(){if(!guard('backup'))return;confirmBox('حذف البيانات التجريبية','سيُحذف كل ما وُسم «تجريبي» (مستخدمون ودورات وسجلات). ما أنشأتَه أنت فعليًا يبقى. لا يمكن التراجع إلا باستعادة نسخة احتياطية.','purge-ok')},
