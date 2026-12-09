@@ -4154,7 +4154,7 @@ async function pickRestore(file){
   let d;try{d=JSON.parse(await file.text())}catch(e){toast('الملف ليس JSON صالحًا');return}
   const err=!d||d.app!=='qb-training'?'الملف ليس نسخة احتياطية من هذه المنصة':!d.settings?'بنية الملف ناقصة (settings)':(d.schemaV||0)>(DB.settings.schemaV||2)?'نسخة الملف أحدث من المنصة':COLS.find(c=>c!=='audit'&&!Array.isArray(d[c]))?'مجموعة مفقودة أو تالفة: '+COLS.find(c=>c!=='audit'&&!Array.isArray(d[c])):!(d.users||[]).some(u=>(u.roles||[]).includes('sysadmin'))?'لا يوجد مسؤول نظام في النسخة':'';
   if(err){toast('تعذّرت الاستعادة',err);return}
-  S._restore=d;confirmBox('استعادة نسخة احتياطية',`ستُستبدل كل البيانات الحالية بنسخة بتاريخ <b class="num">${esc((d.at||'').slice(0,10))}</b> تحوي <b class="num">${(d.users||[]).length}</b> مستخدمًا و<b class="num">${(d.completions||[]).length}</b> إنجازًا. لا يمكن التراجع.<br><span class="small muted">سجل التدقيق يبقى كما هو، وتُسجَّل فيه الاستعادة.</span>`,'restore-ok');
+  S._restore=d;confirmBox('استعادة نسخة احتياطية',`ستُستبدل كل البيانات الحالية بنسخة بتاريخ <b class="num" dir="ltr">${esc((d.at||'').slice(0,10))}</b> تحوي <b class="num">${(d.users||[]).length}</b> مستخدمًا و<b class="num">${(d.completions||[]).length}</b> إنجازًا. لا يمكن التراجع.<br><span class="small muted">سجل التدقيق يبقى كما هو، وتُسجَّل فيه الاستعادة.</span>`,'restore-ok');
 }
 /* الاستعادة في الخادم دفعةً واحدة (/api/restore): كانت تكتب كل صفٍّ
    بالمزامنة العادية فيرفض الخادم سجلات التدريب، وتقول الشاشة «تمت» وقد

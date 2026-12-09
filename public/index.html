@@ -5653,7 +5653,7 @@ async function pickRestore(file){
   let d;try{d=JSON.parse(await file.text())}catch(e){toast('الملف ليس JSON صالحًا');return}
   const err=!d||d.app!=='qb-training'?'الملف ليس نسخة احتياطية من هذه المنصة':!d.settings?'بنية الملف ناقصة (settings)':(d.schemaV||0)>(DB.settings.schemaV||2)?'نسخة الملف أحدث من المنصة':COLS.find(c=>c!=='audit'&&!Array.isArray(d[c]))?'مجموعة مفقودة أو تالفة: '+COLS.find(c=>c!=='audit'&&!Array.isArray(d[c])):!(d.users||[]).some(u=>(u.roles||[]).includes('sysadmin'))?'لا يوجد مسؤول نظام في النسخة':'';
   if(err){toast('تعذّرت الاستعادة',err);return}
-  S._restore=d;confirmBox('استعادة نسخة احتياطية',`ستُستبدل كل البيانات الحالية بنسخة بتاريخ <b class="num">${esc((d.at||'').slice(0,10))}</b> تحوي <b class="num">${(d.users||[]).length}</b> مستخدمًا و<b class="num">${(d.completions||[]).length}</b> إنجازًا. لا يمكن التراجع.<br><span class="small muted">سجل التدقيق يبقى كما هو، وتُسجَّل فيه الاستعادة.</span>`,'restore-ok');
+  S._restore=d;confirmBox('استعادة نسخة احتياطية',`ستُستبدل كل البيانات الحالية بنسخة بتاريخ <b class="num" dir="ltr">${esc((d.at||'').slice(0,10))}</b> تحوي <b class="num">${(d.users||[]).length}</b> مستخدمًا و<b class="num">${(d.completions||[]).length}</b> إنجازًا. لا يمكن التراجع.<br><span class="small muted">سجل التدقيق يبقى كما هو، وتُسجَّل فيه الاستعادة.</span>`,'restore-ok');
 }
 /* الاستعادة في الخادم دفعةً واحدة (/api/restore): كانت تكتب كل صفٍّ
    بالمزامنة العادية فيرفض الخادم سجلات التدريب، وتقول الشاشة «تمت» وقد
@@ -9328,6 +9328,24 @@ html.side-off .nav-h::after{display:none}
   .app .page-h{margin:4px 0 22px}
   .app .page-h h1{font-size:34px}
   .app .card.pad,.app .card .pad{padding:18px}
+  .app .tabs{flex-wrap:wrap;-webkit-mask-image:none;mask-image:none}
+  /* تقرير أداء المدرب: كل برنامج بطاقة، وأرقامه الأربعة ظاهرة بلا تمرير.
+     التسميات هي رؤوس الجدول نفسها، فلا نصّ جديد. */
+  #trrep table{min-width:0}
+  #trrep thead{display:none}
+  #trrep tbody,#trrep tr{display:block}
+  #trrep tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;padding:14px 18px;border-bottom:1px solid var(--hair-2)}
+  #trrep td{display:block;min-width:0!important;border:0;padding:0;font-size:15px;text-align:start}
+  #trrep td:nth-child(1){grid-column:1/-1;font-size:12.5px;color:var(--ink-3)}
+  #trrep td:nth-child(2){grid-column:1/-1;font-weight:700;font-size:16px;margin-top:-6px}
+  #trrep td:nth-child(n+3){font-weight:800;font-size:18px;color:var(--teal)}
+  #trrep td:nth-child(n+3)::before{display:block;font-size:12.5px;font-weight:500;color:var(--ink-3)}
+  #trrep td:nth-child(3)::before{content:"المسجلون"}
+  #trrep td:nth-child(4)::before{content:"نسبة الإكمال"}
+  #trrep td:nth-child(5)::before{content:"متوسط نتائج الاختبارات"}
+  #trrep td:nth-child(6)::before{content:"الرضا"}
+  #trrep td[colspan]{grid-column:1/-1}
+  #trrep td[colspan]::before{content:none}
   /* الشريط السفلي يحلّ محلّ زر القائمة */
   .hamb{display:none!important}
   .emp-tabs.dl-tabbar{display:grid;position:fixed;top:auto;inset-inline:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:40;
