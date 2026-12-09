@@ -10,12 +10,15 @@ import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 
 const STAGING = process.argv.includes('--staging');
-const extra = process.argv.slice(2).filter(a => a !== '--staging');
+// --only 7 أو --only 1,7: لا تُمسّ إلا هذه الحسابات، فتبقى كلمات مرور الباقين
+const oi = process.argv.indexOf('--only');
+const ONLY = oi > 0 ? String(process.argv[oi + 1] || '').split(',').map(Number).filter(Boolean) : null;
+const extra = process.argv.slice(2).filter((a, i, all) => a !== '--staging' && a !== '--only' && all[i - 1] !== '--only');
 if (extra.length) { console.error('وسيطٌ غير معروف:', extra.join(' ')); process.exit(1) }
 
 export const LOCAL_PASSWORD = 'dal-local';
 
-// الصفة ← الحساب. لا أسماء أشخاص: «تجربة ١» إلى «تجربة ٦»، وبريدها test1…test6.
+// الصفة ← الحساب. لا أسماء أشخاص: «تجربة ١» إلى «تجربة ٧»، وبريدها test1…test7.
 // وتبقى على صفوف البذرة نفسها ليرى الرئيسُ فريقًا والمدربُ برامج؛ نغيّر
 // الاسم والبريد وحدهما. و«مدير الجمعية» ليس في البذرة فيُنشأ هنا.
 const ACCOUNTS = [
@@ -25,7 +28,10 @@ const ACCOUNTS = [
   ['إدارة التدريب',   'u_noura',      4],
   ['مدير الجمعية',    'u_gm',         5],
   ['مسؤول النظام',    'u_admin',      6],
-].map(([label, id, n]) => [label, id, `test${n}@qb.org.sa`, 'تجربة ' + '٠١٢٣٤٥٦٧٨٩'[n]]);
+  // معتمد الاتصال المؤسسي: بدونه يُرفض إرسال أي زيارة، فلا يُمشى مسارها
+  ['معتمد الاتصال',   'u_amal',       7],
+].filter(([, , n]) => !ONLY || ONLY.includes(n))
+ .map(([label, id, n]) => [label, id, `test${n}@qb.org.sa`, 'تجربة ' + '٠١٢٣٤٥٦٧٨٩'[n]]);
 const GM = { id: 'u_gm', name: 'تجربة ٥', email: 'test5@qb.org.sa', roles: ['gm'],
   deptId: null, jobId: null, managerId: null, title: 'مدير الجمعية', empNo: 'GM-001', active: true, demo: true };
 
@@ -41,8 +47,9 @@ const sql = [
 const rename = (col, id, set) => sql.push(bump,
   `UPDATE rows SET data=json_set(data,${set}), ver=ver+1, seq=${cur}, at=${q(at)}, by='dev-accounts' WHERE col=${q(col)} AND id=${q(id)};`);
 for (const [, id, email, name] of ACCOUNTS) rename('users', id, `'$.name',${q(name)},'$.email',${q(email)}`);
+if (ACCOUNTS.some(a => a[1] === 'u_amal')) rename('users', 'u_amal', `'$.commApprover',json('true')`);
 // والمدرب يظهر للموظفين في قائمة المدربين باسمه هناك أيضًا
-rename('trainers', 't1', `'$.name',${q('تجربة ٣')},'$.email','test3@qb.org.sa'`);
+if (ACCOUNTS.some(a => a[1] === 'u_trainer1')) rename('trainers', 't1', `'$.name',${q('تجربة ٣')},'$.email','test3@qb.org.sa'`);
 const out = [];
 for (const [label, id, email] of ACCOUNTS) {
   const pw = STAGING ? 'Qb-' + crypto.randomBytes(5).toString('hex') : LOCAL_PASSWORD;
