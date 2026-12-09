@@ -193,7 +193,7 @@ Object.assign(ACT,{
   async logout(){audit('logout','session','');detachPlayer();await flush();try{await api('/api/logout')}catch(e){}S.me=null;S.role=null;P.loaded=false;COLS.forEach(c=>DB[c]=[]);draw()},
 });
 document.addEventListener('submit',e=>{if(e.target&&e.target.id==='lg_form'){e.preventDefault();ACT['login-email']()}});
-"""+"".join(open(os.path.join(os.path.dirname(__file__),n),encoding="utf-8").read()+"\n" for n in ("client-extra.js","reports.js","employee.js","guides.js","quran.js","tracks.js","nav.js","navpill.js","admplus.js","tour.js","mine.js","selfcard.js"))+r"""
+"""+"".join(open(os.path.join(os.path.dirname(__file__),n),encoding="utf-8").read()+"\n" for n in ("client-extra.js","reports.js","employee.js","guides.js","quran.js","tracks.js","nav.js","navpill.js","admplus.js","tour.js","mine.js","selfcard.js","design.js"))+r"""
 """
 boot_a = h.index('(async function boot(){')
 boot_b = h.index('})();', boot_a) + len('})();')
@@ -1836,6 +1836,12 @@ if _parts and _sh.which('node'):
     if _r.returncode:
         _sys.stderr.write('\n✗ خطأ نحويّ في الحزمة — لم يُكتب شيء:\n' + (_r.stderr or '')[:1400] + '\n')
         _sys.exit(1)
+
+# أساس التصميم المشترك (محادثة التصميم): آخر الصفحة ليعلو كل ما قبله،
+# بما فيه الأنماط التي تُضاف إلى <head> وقت التشغيل.
+_dcss = open(os.path.join(os.path.dirname(__file__), 'design.css'), encoding='utf-8').read()
+_bi = h.rfind('</body>'); assert _bi > 0, 'design.css: </body>'
+h = h[:_bi] + '<style id="dal-design">\n' + _dcss + '</style>\n' + h[_bi:]
 
 open(dst, 'w', encoding='utf-8').write(h)
 print('ok', len(h))

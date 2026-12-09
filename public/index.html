@@ -8975,6 +8975,58 @@ empTabsHtml = function () {
   }
 })();
 
+/* ================= محادثة التصميم: الشريط السفلي واللوح الجانبي ================= */
+// الشكل وحده: لا يغيّر صلاحيةً ولا مسارًا. الأزرار نفسها (data-act="nav")
+// والقائمة الكاملة نفسها (navopen)، وإنما يتغيّر موضعها وهيئتها.
+
+// الشريط السفلي في الجوال، يحلّ محلّ زر القائمة: خمس خاناتٍ على الأكثر.
+// من له شاشاتٌ كثيرة يأخذ أهمّ أربع، وتفتح «المزيد» بقية القائمة.
+const DL_SHORT = {
+  'adm-users': 'المستخدمون', 'adm-org': 'الهيكل', 'adm-set': 'الإعدادات', 'adm-audit': 'التدقيق',
+  'adm-data': 'البيانات', requests: 'الطلبات', lmvisits: 'الزيارات', commvisits: 'الاعتماد',
+  tmreports: 'التقارير', tmpeople: 'المتدربون', tmcontent: 'المحتوى', ideas: 'المنجم',
+  needs: 'الاحتياج', trainees: 'الإنجاز', impact: 'الأثر'
+};
+function dlTabItems(u) {
+  const secs = navSections(u), all = [];
+  secs.forEach(s => s.items.forEach(([k, l, i]) => all.push({ r: s.role, k, l, i })));
+  if (all.length <= 5) return { items: all, more: false };
+  const R = u.roles || [], emp = secs.find(s => s.role === 'employee');
+  const big = secs.find(s => ['trainmgr', 'gm', 'sysadmin'].includes(s.role));
+  let pick = [];
+  if (big) {
+    if (emp) pick.push(all.find(x => x.r === 'employee' && x.k === 'home'));
+    big.items.forEach(([k, l, i]) => { if (pick.length < 4) pick.push({ r: big.role, k, l, i }) });
+  } else {
+    const base = all.filter(x => x.r === 'employee').slice(0, 3);
+    const extra = all.find(x => x.r !== 'employee');
+    pick = base.concat(extra ? [extra] : []);
+  }
+  return { items: pick.filter(Boolean).slice(0, 4), more: true };
+}
+empTabsHtml = function () {
+  const u = ME(); if (!u) return '';
+  const { items, more } = dlTabItems(u);
+  const n = items.length + (more ? 1 : 0);
+  return `<nav class="emp-tabs dl-tabbar" aria-label="الأقسام" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${items.map(({ r, k, l, i }) => {
+    const on = S.role === r && navOn(k), b = navBadge(r, k);
+    return `<button data-act="nav" data-r="${r}" data-v="${k}" class="${on ? 'on' : ''}" ${on ? 'aria-current="page"' : ''}>${ico(i)}<span>${DL_SHORT[k] || l}</span>${b ? `<span class="badge num">${b}</span>` : ''}</button>`;
+  }).join('')}${more ? `<button data-act="navopen" aria-label="بقية القائمة">${ico('menu')}<span>المزيد</span></button>` : ''}</nav>`;
+};
+
+// النماذج الطويلة تُفتح لوحًا جانبيًّا (ومن الأسفل في الجوال)، والقصيرة تبقى نافذة.
+(function () {
+  const LONG = 6; // عدد الحقول الذي يصير به النموذج «طويلًا»
+  function mark() {
+    const m = document.querySelector('#layer .mask'); if (!m) return;
+    const md = m.querySelector('.modal'); if (!md || md.dataset.dlSeen) return;
+    md.dataset.dlSeen = '1';
+    if (md.querySelectorAll('.field').length >= LONG) { m.classList.add('dl-drawer'); md.classList.add('dl-drawer') }
+  }
+  const start = () => { const L = document.getElementById('layer'); if (L) new MutationObserver(mark).observe(L, { childList: true, subtree: true }) };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+
 
 (async function boot(){
   if(location.hash==='#trainers'){S.portal='trainer';S.gate='login'}
@@ -8987,5 +9039,279 @@ empTabsHtml = function () {
 })();
 
 </script>
+<style id="dal-design">
+/* ======================================================================
+   منصة دال — الأساس المشترك للداخل (محادثة التصميم، المرحلة الثانية)
+   امتدادٌ للواجهة العامة: زنبرك للعناوين، هُويّة خفيفة للنص، بطاقاتٌ
+   ورقية، قائمةٌ فاتحة، بطلٌ كحلي واحد. يُضمّ آخر الصفحة فيعلو ما قبله.
+   الشكل وحده: لا يغيّر سلوكًا ولا نصًّا ولا ترتيبًا.
+   ⛔ لا letter-spacing مع نصٍّ عربي. وword-spacing مسموح (لا يكسر الاتصال).
+   ====================================================================== */
+:root{
+  --hd:"Zunburk","Huwiya",system-ui,sans-serif;
+  --pp:#F7F3ED;            /* الورقي: القائمة والحقول والرؤوس */
+  --wm-d:#B9773F;          /* الدافئ الداكن: الرقم البطل وعناوين الأقسام الصغيرة */
+  --hair:rgba(7,44,73,.12);
+  --hair-2:rgba(7,44,73,.07);
+  --card-sh:0 18px 40px -28px rgba(7,44,73,.4);
+  --r:18px;
+  --shadow:var(--card-sh);
+}
+
+/* ===== النص: ذنَب «ر ز و» في الأوزان العريضة كان يأكل المسافة ===== */
+.app,.mask{word-spacing:.12em}
+.app button,.mask button,.app select,.mask select{word-spacing:inherit}
+.app input,.app textarea,.mask input,.mask textarea,.num,[dir=ltr]{word-spacing:normal}
+
+/* ================= الهيكل ================= */
+.app{background:#fff}
+.main{background:#fff}
+
+/* القائمة الجانبية: ورقية، بلا زخرفة، والنشط كحلي بنصٍّ أبيض */
+.side{background:var(--pp);color:var(--navy)}
+.side .pattern{display:none}
+.side .brand{padding:28px 22px 22px}
+.side .brand img.dal{content:url(/dal.svg);filter:none;height:50px}
+.side .brand div b{color:var(--teal);font-weight:800;font-size:17px}
+.side .brand div span{color:var(--ink-3)}
+.nav{padding:4px 14px}
+.nav-h,.nav-g{display:flex;align-items:center;gap:10px;color:var(--wm-d);font-weight:700;font-size:13px;letter-spacing:0;padding:20px 12px 8px}
+.nav-h::after,.nav-g::after{content:"";flex:1;height:1px;background:var(--hair)}
+.nav button{color:var(--navy);font-size:15.5px;font-weight:500;padding:12px 14px;border-radius:13px;min-height:48px}
+.nav button .i{color:var(--teal)}
+.nav button:hover{background:rgba(7,44,73,.05);color:var(--navy)}
+.nav button.on{color:#fff;font-weight:700}
+.nav button.on .i{color:var(--sky)}
+.nav>.ui-pill{background:var(--navy);border-radius:13px}
+.nav>.ui-pill:before{display:none}
+.nav .badge{background:var(--gold);color:var(--navy);font-weight:800}
+.nav button.on .badge{background:var(--sky)}
+.side-foot{border-top:1px solid var(--hair);color:var(--ink-3)}
+.side-foot .save-st,.side-foot .save-st *{color:var(--ink-3)}
+.side .switch-l{color:var(--ink-3)}
+html.side-off .nav-h::after{display:none}
+/* «منجم الأفكار» يبقى مميَّزًا بالدافئ، بدرجةٍ تُقرأ على الورقي */
+.nav button[data-v="ideas"]{color:#8A5426}
+.nav button[data-v="ideas"] svg{stroke:var(--wm-d)}
+.nav button[data-v="ideas"]:not(.on){background:linear-gradient(270deg,rgba(222,164,112,.18),rgba(222,164,112,0))}
+.nav button[data-v="ideas"].on{background:transparent;color:#fff}
+.nav button[data-v="ideas"].on svg{stroke:var(--gold)}
+.emp-tabs.dl-tabbar button[data-v="ideas"]{color:#F0C79B}
+@media(min-width:901px){.app{background:linear-gradient(270deg,var(--pp) var(--sidew,268px),#fff var(--sidew,268px))}}
+
+/* الشريط العلوي: أبيض، والحقول والأزرار ورقية بلا حدود */
+.top{background:rgba(255,255,255,.9);border-bottom:0;padding:16px 40px;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.gsearch{max-width:520px}
+.gsearch input{border:0;background:var(--pp);border-radius:14px;height:48px;padding:0 46px 0 16px;font-size:15px}
+.gsearch input:focus{outline:2px solid var(--teal);outline-offset:0;background:#fff}
+.gsearch svg{top:13px;right:15px}
+.icon-btn{border:0;background:var(--pp);width:48px;height:48px;border-radius:14px}
+.icon-btn:hover{background:var(--sand)}
+.icon-btn .dot{border:2px solid #fff}
+.user-chip{border:0;background:var(--pp);border-radius:14px;min-height:48px;padding:4px 6px 4px 12px}
+.user-chip:hover{border:0;background:var(--sand)}
+.user-chip .av{border-radius:11px;background:var(--navy)!important}
+
+/* شريط «بيانات تجريبية»: سطرٌ ورقيٌّ رفيع بدل الأصفر العريض */
+.demo-bar{background:var(--pp);border-bottom:0;color:var(--ink-2);padding:6px 40px;font-size:12.5px}
+.demo-bar b{color:var(--wm-d);font-weight:700}
+.demo-bar b .i{display:none}
+.demo-bar b::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--wm-d);margin-inline-end:7px;vertical-align:1px}
+.demo-bar button{color:var(--teal)}
+
+/* المحتوى */
+.content{padding:22px 40px 72px;max-width:1240px}
+
+/* ================= العناوين ================= */
+.app .page-h{margin:6px 0 30px;align-items:flex-end}
+.app .page-h h1{font-family:var(--hd);font-weight:900;font-size:clamp(32px,3.8vw,50px);line-height:1.2;color:var(--navy)}
+.app .page-h p{font-size:16.5px;color:var(--ink-2);margin-top:6px}
+.app h2{color:var(--navy)}
+.app .card h3,.app .card>.pad>h3{font-size:19px;font-weight:700;color:var(--navy)}
+.app .h-sub{font-size:14px;color:var(--ink-3)}
+
+/* ================= البطاقات ================= */
+.app .card{border:1px solid #F0EEEA;border-radius:var(--r);box-shadow:var(--card-sh)}
+.app .card.pad,.app .card .pad{padding:24px}
+
+/* أبطال الشاشات: كحليٌّ بتدرّجٍ ناعم وتوهّج، بلا نقشٍ مكرّر */
+.app .hero,.app .eh-hero{background:linear-gradient(170deg,#0C3A5E,#072C49);border-radius:24px;box-shadow:0 24px 50px -30px rgba(7,44,73,.6)}
+.app .hero .pattern,.app .eh-pat{display:none}
+.app .hero::after{content:"";position:absolute;width:460px;height:460px;border-radius:50%;inset-inline-start:-140px;top:-200px;pointer-events:none;
+  background:radial-gradient(circle,rgba(14,110,144,.5),rgba(14,110,144,0) 70%)}
+.app .hero h1{font-family:var(--hd);font-weight:900;font-size:clamp(30px,3.6vw,46px);line-height:1.2}
+.app .eh-hero h1{font-family:var(--hd);font-weight:900;font-size:clamp(40px,5vw,64px);line-height:1.1;color:var(--sky)}
+.app .eh-hero p{font-size:17px;color:rgba(255,255,255,.88)}
+/* الزر الدافئ داخل الكحلي يصير أبيض بنصٍّ أزرق كما في الواجهة */
+.app .hero .btn.gold,.app .eh-hero .btn.gold{background:#fff;color:var(--teal);box-shadow:0 14px 30px -18px rgba(0,0,0,.55)}
+.app .hero .btn.gold:hover,.app .eh-hero .btn.gold:hover{background:#fff;transform:translateY(-1px)}
+.app .hero .btn.ghost,.app .eh-hero .btn.ghost,.app .hero .btn.sec,.app .eh-hero .btn.sec{background:rgba(255,255,255,.1);color:#fff;border:0}
+.app .btn.gold{background:var(--teal);color:#fff}
+
+/* رئيسية الموظف */
+.app .eh-orn{display:none}
+.app .eh-stats span{color:rgba(255,255,255,.75);font-size:14px}
+.app .eh-day{font-size:14px}
+.app .eh-go1{background:#fff;color:var(--teal);box-shadow:0 14px 30px -18px rgba(0,0,0,.55)}
+.app .eh-go1:hover{background:#fff;transform:translateY(-1px)}
+.app .eh-go1 svg{stroke:currentColor}
+.app .eh-add{color:#fff;font-size:15px}
+.app .emp-h2{font-family:var(--hd);font-weight:900;font-size:clamp(24px,2.4vw,32px);color:var(--navy);line-height:1.3}
+.app .tk{padding:20px 22px;gap:16px}
+.app .tk-ic{background:var(--sky)!important;color:var(--teal)!important;border-radius:14px}
+.app .tk-alert .tk-ic{background:rgba(195,111,97,.16)!important;color:var(--clay)!important}
+.app .tk-body b{font-size:17px}
+.app .tk-body span{font-size:15px}
+.app .tk-btn.ghost{background:#fff;color:var(--teal);border:1.5px solid rgba(0,116,151,.35)}
+.app .emp-rec-i{background:transparent;border-radius:0;padding:14px 2px;margin:0;border-bottom:1.5px dotted rgba(7,44,73,.2)}
+.app .emp-rec-i b{font-size:16px}
+/* بطاقة المسار: ورقيةٌ متدرّجة كبطاقات الواجهة، لا كحليٌّ ثانٍ تحت البطل */
+.app .tr-feat{background:linear-gradient(180deg,var(--sand) 0%,#FEF9F0 100%);box-shadow:none;border-radius:var(--r);padding:28px}
+.app .tr-feat-pat{display:none}
+.app .tr-feat-k{color:var(--teal)}
+.app .tr-feat h2{font-family:var(--hd);font-weight:900;font-size:clamp(26px,2.6vw,36px);color:var(--navy);line-height:1.3}
+.app .tr-feat p{color:var(--ink-2);font-size:16px}
+.app .tr-feat-bar{background:rgba(0,116,151,.13);height:8px}
+.app .tr-feat-bar i{background:var(--teal)}
+.app .tr-feat-m{color:var(--ink-3);font-size:14px}
+
+/* ================= الأرقام ================= */
+.app .kpi{padding:22px}
+.app .kpi .ic,.app .kpi-c .ic{background:var(--sky)!important;color:var(--teal)!important;width:46px;height:46px;border-radius:13px}
+.app .kpi .v,.app .kpi-c .v{font-family:var(--font);font-weight:900;color:var(--navy);font-size:clamp(28px,2.8vw,40px)}
+.app .kpi .l{font-size:15px;color:var(--navy);font-weight:500}
+.app .kpi .d{font-size:13.5px}
+/* أرقامٌ في صناديق سماوية متراصّة (مثل «سجلي») ← صفّ أرقام بفواصل رفيعة */
+.app .grid>div[style*="background:var(--sky-3)"][style*="text-align:center"]{background:transparent!important;border-radius:0!important;position:relative}
+.app .grid>div[style*="background:var(--sky-3)"][style*="text-align:center"]+div::before{content:"";position:absolute;inset-inline-start:-5px;top:12%;bottom:12%;width:1px;background:var(--hair)}
+.app .grid>div[style*="background:var(--sky-3)"][style*="text-align:center"] b{font-weight:900!important;font-size:30px!important;color:var(--teal)!important}
+
+/* ================= الأزرار ================= */
+.app .btn,.mask .btn{border-radius:13px;min-height:46px;padding:0 20px;font-weight:700;font-size:15px}
+.app .btn.sm,.mask .btn.sm{min-height:38px;padding:0 14px;font-size:14px;border-radius:11px}
+.app .btn.sec,.mask .btn.sec{background:#fff;color:var(--teal);border:1.5px solid rgba(0,116,151,.35)}
+.app .btn.sec:hover,.mask .btn.sec:hover{background:var(--sky-3);color:var(--teal)}
+.app .btn.ghost,.mask .btn.ghost{background:var(--pp);color:var(--navy)}
+.app .btn.ghost:hover,.mask .btn.ghost:hover{background:var(--sand)}
+.app .btn:not(.ghost):not(.sec):not(.gold):hover{box-shadow:0 10px 22px -12px rgba(0,116,151,.7)}
+
+/* ================= الشارات والتنبيهات ================= */
+.app .tag,.mask .tag{border-radius:9px;padding:3px 10px;font-size:13px;background:var(--pp);color:var(--navy)}
+.app .tag.demo,.mask .tag.demo{background:var(--pp);border:0;color:var(--ink-3);font-size:12px}
+.app .tag.navy{background:var(--navy);color:#fff}
+.app .tag.ok,.mask .tag.ok{background:#E2F3EB;color:#1E6B4E}
+.app .tag.warn,.mask .tag.warn{background:rgba(222,164,112,.22);color:#7A4A18}
+.app .tag.bad,.mask .tag.bad{background:rgba(195,111,97,.16);color:#8F3B2B}
+.app .tag.gold,.mask .tag.gold{background:rgba(222,164,112,.22);color:#7A4A18}
+.app .note,.mask .note{background:rgba(157,218,229,.26);border:0;border-radius:14px;font-size:14.5px;padding:14px 16px}
+.app .note.warn,.mask .note.warn{background:rgba(222,164,112,.18);color:#7A4A18}
+.app .note.bad,.mask .note.bad{background:rgba(195,111,97,.14);color:#7A2E20}
+
+/* ================= التبويبات ================= */
+.app .emp-sub button{border:0;background:var(--pp);color:var(--ink-2);min-height:44px;border-radius:13px;font-size:15px}
+.app .emp-sub button.on{color:#fff;background:transparent}
+.app .emp-sub>.ui-pill{border-radius:13px}
+.app .tabs{border-bottom:1px solid var(--hair)}
+.app .tabs button{font-size:15.5px;padding:12px 18px}
+.app .pill{border:0;background:var(--pp);border-radius:12px;font-size:14.5px;padding:8px 16px}
+.app .pill.on{background:var(--navy);color:#fff}
+
+/* ================= الجداول ================= */
+.app th{background:var(--pp);border-bottom:0;color:var(--ink-2);font-weight:700;font-size:13.5px;padding:13px 14px}
+.app tr>th:first-child{border-start-start-radius:12px;border-end-start-radius:12px}
+.app tr>th:last-child{border-start-end-radius:12px;border-end-end-radius:12px}
+.app table{border-collapse:separate;border-spacing:0}
+.app td{border-bottom:1px solid var(--hair-2);padding:15px 14px;font-size:15px}
+.app tbody tr:hover td{background:rgba(247,243,237,.5)}
+.app .list-i{border-bottom:1px solid var(--hair-2)}
+
+/* ================= الحقول ================= */
+.app .field label,.mask .field label{font-size:14.5px;color:var(--navy);font-weight:500}
+.app .inp,.mask .inp{border:1.5px solid transparent;background:var(--pp);border-radius:12px;min-height:48px;padding:10px 14px;font-size:15.5px}
+.app textarea.inp,.mask textarea.inp{min-height:96px}
+.app .inp:focus,.mask .inp:focus{background:#fff;border-color:var(--teal);box-shadow:0 0 0 4px rgba(0,116,151,.1)}
+.app .pbar,.mask .pbar{background:rgba(0,116,151,.12)}
+
+/* ================= النوافذ ================= */
+.mask{background:rgba(7,44,73,.38);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.mask .modal{border-radius:24px;box-shadow:0 30px 80px -20px rgba(7,44,73,.45)}
+.mask .m-h{background:#fff;color:var(--navy);padding:26px 28px 12px}
+.mask .m-h .pattern{display:none}
+.mask .m-h,.mask .m-f{flex:none}
+.mask .m-h>div[style*="color:var(--sky)"]{color:var(--ink-3)!important}
+.mask .m-h h3{font-family:var(--hd);font-weight:900;font-size:30px;line-height:1.25;color:var(--navy)}
+.mask .m-h p,.mask .m-h small,.mask .m-h .small{color:var(--ink-3)!important}
+.mask .m-x{background:var(--pp);color:var(--navy);border-radius:12px}
+.mask .m-x:hover{background:var(--sand)}
+.mask .m-f{background:#fff;border-top:1px solid var(--hair-2)}
+/* اللوح الجانبي للنماذج الطويلة (يضعه design.js) */
+.mask.dl-drawer{display:block;padding:0}
+.mask.dl-drawer .modal.dl-drawer{position:fixed;inset-block:0;left:0;max-width:600px;width:100%;max-height:none;height:100%;
+  border-radius:0 28px 28px 0;display:flex;flex-direction:column;animation:dlIn .26s cubic-bezier(.2,.8,.3,1)}
+.mask.dl-drawer .modal.dl-drawer .m-b{flex:1;overflow:auto}
+@keyframes dlIn{from{transform:translateX(-40px);opacity:0}to{transform:none;opacity:1}}
+
+/* ================= شاشة الدخول ================= */
+/* امتدادٌ للواجهة: صفحةٌ بيضاء، وصورة الدرج في بطاقةٍ كحلية على الجانب،
+   والنموذج ورقيُّ الحقول بلا نقشٍ خلفه. */
+.lg2{background:#fff}
+.lg2 .lg-bg::before,.lg2 .lg-bg::after,.lg2 .lg-aur,.lg2 .lg-mesh,.lg2 .lg-rose,.lg2 .lg-grain,.lg2 .lg-band{display:none}
+.lg2 .lg-bg{inset:14px;inset-inline-start:auto;width:calc(50% - 14px);border-radius:26px;overflow:hidden;
+  background:linear-gradient(90deg,rgba(7,44,73,0) 55%,#072C49 100%),url(/img/hero-stairs.jpg) 50% 52%/cover no-repeat,#072C49}
+[dir=rtl] .lg2 .lg-bg{left:14px;right:auto}
+.lg2 .lg-wrap{max-width:none;width:50%;margin:0;margin-inline-start:0;padding-inline:clamp(24px,6vw,96px)}
+.lg2 .lg-wrap>*{width:100%;max-width:420px}
+.lg2 .lg-head{align-items:flex-start;text-align:start}
+.lg2 .lg-logo{justify-content:flex-start}
+.lg2 .lg-card::before,.lg2 .lg-card::after{display:none}
+.lg2 .lg-date{background:var(--pp);border:0;color:var(--ink-2)}
+.lg2 .lg-card{background:transparent;border:0;box-shadow:none;padding:0 3px;overflow:visible;-webkit-backdrop-filter:none;backdrop-filter:none}
+.lg2 .field label{font-size:15px;color:var(--navy);font-weight:500}
+.lg2 .inp{border:1.5px solid transparent;background:var(--pp);border-radius:14px;min-height:54px;font-size:16px;box-shadow:none}
+.lg2 .inp:focus{background:#fff;border-color:var(--teal);box-shadow:0 0 0 4px rgba(0,116,151,.1)}
+.lg2 .lg-go{background:var(--teal);border-radius:14px;min-height:56px;font-size:17px;font-weight:700;box-shadow:none}
+.lg2 .lg-go:hover{background:var(--teal-d);box-shadow:0 12px 24px -12px rgba(0,116,151,.7)}
+.lg2 .lg-help{color:var(--teal)}
+.lg2 .lg-hint{color:var(--ink-3);font-size:14px}
+.lg2 .lg-back{background:var(--pp);border:0;box-shadow:none;color:var(--navy);inset-inline-end:auto;inset-inline-start:24px}
+.lg2 .lg-foot{text-align:start}
+@media(max-width:900px){
+  .lg2 .lg-bg{position:relative;inset:auto;width:auto;height:200px;margin:12px 12px 0;border-radius:22px;flex:none;
+    background:linear-gradient(180deg,rgba(7,44,73,0) 40%,#072C49 100%),url(/img/hero-stairs.jpg) 50% 34%/cover no-repeat,#072C49}
+  [dir=rtl] .lg2 .lg-bg{left:auto;right:auto}
+  .lg2 .lg-wrap{width:100%;padding:24px 20px calc(26px + env(safe-area-inset-bottom,0px));justify-content:flex-start}
+  .lg2 .lg-wrap>*{max-width:none}
+  .lg2 .lg-back{top:24px;inset-inline-start:24px;background:rgba(255,255,255,.92);z-index:3}
+}
+
+/* ================= الجوال ================= */
+@media(max-width:900px){
+  .side{background:var(--pp)}
+  .top{padding:10px 16px}
+  .top::before{content:"";flex:none;width:36px;height:36px;background:url(/dal.svg) center/contain no-repeat}
+  .demo-bar{font-size:11.5px;line-height:1.6}
+  .icon-btn,.user-chip{background:none}
+  .content{padding:14px 16px calc(110px + env(safe-area-inset-bottom,0px))}
+  .demo-bar{padding:6px 16px}
+  .app .page-h{margin:4px 0 22px}
+  .app .page-h h1{font-size:34px}
+  .app .card.pad,.app .card .pad{padding:18px}
+  /* الشريط السفلي يحلّ محلّ زر القائمة */
+  .hamb{display:none!important}
+  .emp-tabs.dl-tabbar{display:grid;position:fixed;top:auto;inset-inline:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:40;
+    padding:7px;gap:2px;background:var(--navy);border-radius:20px;box-shadow:0 18px 40px -14px rgba(7,44,73,.6)}
+  .emp-tabs.dl-tabbar>.ui-pill{display:none}
+  .emp-tabs.dl-tabbar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;padding:4px 2px;
+    border:0;border-radius:14px;color:rgba(255,255,255,.72);font-size:11.5px;font-weight:500;line-height:1.25;text-align:center;position:relative}
+  .emp-tabs.dl-tabbar button .i{width:22px;height:22px;color:inherit}
+  .emp-tabs.dl-tabbar button.on{background:rgba(157,218,229,.16);color:#fff;font-weight:700}
+  .emp-tabs.dl-tabbar button.on .i{color:var(--sky)}
+  .emp-tabs.dl-tabbar .badge{position:absolute;top:3px;inset-inline-end:calc(50% - 22px);margin:0;min-width:18px;height:18px;font-size:10.5px;
+    background:var(--gold);color:var(--navy)}
+  .mask.dl-drawer .modal.dl-drawer{inset:auto 0 0 0;height:auto;max-height:92vh;max-width:none;border-radius:24px 24px 0 0;animation:dlUp .26s cubic-bezier(.2,.8,.3,1)}
+  .mask .m-h h3{font-size:26px}
+  @keyframes dlUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+}
+</style>
 </body>
 </html>
