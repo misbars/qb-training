@@ -1740,7 +1740,23 @@ section[id]{scroll-margin-top:72px}
 }
 @media(min-width:900px) and (max-width:1199px){.hm-copy h1{gap:14px}}
 html:has(.hm),body:has(.hm){background:#fff}
-@media(max-width:899px){.hm-stats>.hm-stat:last-child:nth-child(odd){grid-column:1/-1}}
+@media(max-width:899px){
+ /* صورة البطل في الجوال: الصورة الكاملة بالباب المضيء، تملأ عرض البطاقة وتنزل تحتها الأرقام */
+ .hm-hero .hm-hwrap{margin:0;padding:26px 0 0;width:100%;max-width:none}
+ .hm-shot{width:100%;max-width:none;margin:22px 0 0;aspect-ratio:4/5;border-radius:0;
+  background:#06243d url(/img/hero-mobile.jpg) 50% 68%/120% auto no-repeat;-webkit-mask-image:none;mask-image:none}
+ .hm-shot>img,.hm-shot .glow{display:none}
+ .hm-shot::after{display:block;background:linear-gradient(180deg,#072C49 0%,rgba(7,44,73,0) 16%)}
+ .hm-hero,.hm-hwrap{overflow:hidden}
+ /* الأرقام صفٌّ واحد بفواصل، لا شبكةٌ يتيمُ آخرها */
+ .hm-stats{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0;
+  margin-top:-64px;padding:20px 6px 18px;max-width:calc(100% - 44px)}
+ .hm-stats>.hm-stat{position:relative;padding:0 6px}
+ .hm-stats>.hm-stat+.hm-stat::before{display:block;content:"";position:absolute;inset-inline-start:0;top:8%;bottom:8%;
+  width:1px;background:rgba(7,44,73,.22)}
+ .hm-stat b{font-size:clamp(28px,8.6vw,42px);line-height:1.1}
+ .hm-stat span{font-size:clamp(12.5px,3.4vw,15px);line-height:1.35;margin-top:4px}
+}
 @media(max-width:560px){
  .hm-nav{display:none}
  .hm-band .hm-grid3,.hm-who .hm-grid4{grid-template-columns:minmax(0,1fr)}
