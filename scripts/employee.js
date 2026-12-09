@@ -194,7 +194,7 @@ function ehSay() {
 // فتحلّ محلّها زخرفةُ الهوية وثلاثُ خطواتٍ تقول له كيف يبدأ.
 function ehHero(u, h, p, certs, n) {
   const fresh = ehFresh(u, h, certs);
-  const ideas = (typeof mineIdeas === 'function' ? mineIdeas().filter(c => c.by === u.id).length : 0);
+  const ideas = (typeof mineIdeas === 'function' ? mineIdeas().filter(c => c.userId === u.id).length : 0);
   const pc = Math.min(100, Math.max(0, p)), R = 52, C = 2 * Math.PI * R;
   const stats = [
     [certs, certs === 1 ? 'شهادة' : certs === 2 ? 'شهادتان' : certs <= 10 ? 'شهادات' : 'شهادة'],

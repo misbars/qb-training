@@ -15,6 +15,16 @@ function mineJunk(t) {
   return null;
 }
 
+/* ثلاثة أقسام. وما كُتب قبلها كان «أفكارًا استفدتها في مسيرتك» —
+   أي تجارب — فيُحسب فيها. والرد على الأسئلة يبقى لإدارة التدريب. */
+const MINE_SECS = [
+  ['q', 'الأسئلة', 'ما الذي تسأل عنه في عملك ويعرفه زميلٌ سبقك؟'],
+  ['sug', 'المقترحات', 'ما الذي تقترح تحسينه في عمل الجمعية أو التدريب؟'],
+  ['exp', 'التجارب', 'ما الذي تعلّمته في عملك ويستحقّ أن يعرفه زملاؤك؟']
+];
+const mineSecOf = c => MINE_SECS.some(x => x[0] === c.sec) ? c.sec : 'exp';
+const mineSec = () => MINE_SECS.some(x => x[0] === S._mnSec) ? S._mnSec : 'exp';
+
 const mineIdeas = () => (typeof threadFor === 'function' ? threadFor('general', 'box') : [])
   .filter(c => !c.kind || c.kind === 'idea' || c.kind === 'comment')
   .sort((a, b) => String(b.at).localeCompare(String(a.at)));
@@ -41,7 +51,8 @@ function mineVein(c, i) {
 }
 
 VIEWS.ideas = function () {
-  const L = mineIdeas(), n = L.length, lit = L.filter(c => (c.replies || []).length).length;
+  const sec = mineSec(), ALL = mineIdeas(), L = ALL.filter(c => mineSecOf(c) === sec), n = L.length, lit = L.filter(c => (c.replies || []).length).length;
+  const secN = k => ALL.filter(c => mineSecOf(c) === k).length, cur = MINE_SECS.find(x => x[0] === sec);
   return `<section class="mn">
   <div class="mn-rock" aria-hidden="true"></div>
   <div class="mn-walls" aria-hidden="true"><span class="mn-w mn-wl"></span><span class="mn-w mn-wr"></span></div>
@@ -57,20 +68,23 @@ VIEWS.ideas = function () {
    <div class="mn-stats"><span><b class="num">${num(n)}</b> ${n === 1 ? 'عِرق' : n === 2 ? 'عِرقان' : 'عروق'}</span>${lit ? `<span class="mn-s-lit"><b class="num">${num(lit)}</b> مضيئة</span>` : ''}<span>عمق <b class="num">${num(Math.max(1, n * 3))}</b> م</span></div>
   </header>
 
+  <div class="mn-sign mn-secs" role="tablist" aria-label="أقسام المنجم">${MINE_SECS.map(([k, l]) =>
+    `<button type="button" role="tab" aria-selected="${k === sec}" class="${k === sec ? 'on' : ''}" data-act="mn-sec" data-v="${k}">${l} <span class="num">${num(secN(k))}</span></button>`).join('')}</div>
+
   <div class="mn-dig">
-   <div class="mn-dig-h"><span class="mn-pick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21 12 12"/><path d="M4 9c4-5 12-5 16 0-5-2-11-2-16 0z"/><path d="M11 11l2 2"/></svg></span>احفر فكرتك</div>
-   <textarea class="inp" id="mn_t" rows="3" maxlength="1500" placeholder="ما الذي تعلّمته في عملك ويستحقّ أن يعرفه زملاؤك؟"></textarea>
+   <div class="mn-dig-h"><span class="mn-pick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21 12 12"/><path d="M4 9c4-5 12-5 16 0-5-2-11-2-16 0z"/><path d="M11 11l2 2"/></svg></span>احفر في «${cur[1]}»</div>
+   <textarea class="inp" id="mn_t" rows="3" maxlength="1500" placeholder="${esc(cur[2])}"></textarea>
    <div class="row between wrap" style="gap:10px;margin-top:12px">
     <div class="mn-sign" role="radiogroup" aria-label="التوقيع">
-     <button type="button" class="on" data-act="mn-sign" data-v="1">باسمي</button>
-     <button type="button" data-act="mn-sign" data-v="0">بدون اسم</button></div>
+     <button type="button" class="${S._mnAnon ? '' : 'on'}" data-act="mn-sign" data-v="1">باسمي</button>
+     <button type="button" class="${S._mnAnon ? 'on' : ''}" data-act="mn-sign" data-v="0">بدون اسم</button></div>
     <button class="btn mn-go" data-act="mine-send">أودِعها المنجم</button></div>
   </div>
 
   <div class="mn-shaft">
    ${n ? L.map(mineVein).join('') : `<div class="mn-empty">
-     <b>المنجم ما زال صخرًا</b>
-     <span>أول فكرة تُكتب هنا تصير أول عِرقٍ فيه، ويراها من يأتي بعدك.</span></div>`}
+     <b>${ALL.length ? `«${cur[1]}» ما زالت صخرًا` : 'المنجم ما زال صخرًا'}</b>
+     <span>أول ما يُكتب هنا يصير أول عِرقٍ فيه، ويراه من يأتي بعدك.</span></div>`}
   </div>
   <div class="mn-bottom" aria-hidden="true"></div>
   <div class="mn-floor">${n ? 'القاع — إلى الآن' : ''}</div>
@@ -78,14 +92,19 @@ VIEWS.ideas = function () {
 };
 
 Object.assign(ACT, {
+  'mn-sec'(t) {
+    const keep = fieldVal('mn_t');
+    S._mnSec = t.dataset.v; draw();
+    const el = $('#mn_t'); if (el && keep) el.value = keep;
+  },
   'mn-sign'(t) {
     S._mnAnon = t.dataset.v === '0';
-    document.querySelectorAll('.mn-sign button').forEach(b => b.classList.toggle('on', b.dataset.v === t.dataset.v));
+    document.querySelectorAll('.mn-dig .mn-sign button').forEach(b => b.classList.toggle('on', b.dataset.v === t.dataset.v));
   },
   'mine-send'() {
     const t = fieldVal('mn_t'), bad = mineJunk(t);
     if (bad) { toast('ما انحفرت بعد', bad); const el = $('#mn_t'); if (el) el.focus(); return }
-    const r = addComment(S.me, 'general', 'box', t, !!S._mnAnon, 'idea');
+    const r = addComment(S.me, 'general', 'box', t, !!S._mnAnon, 'idea', { sec: mineSec() });
     if (!r.ok) { toast('تعذّر الإيداع', r.msg); return }
     toast('انحفرت فكرتك', S._mnAnon ? 'بدون اسم' : 'باسمك');
     S._mnAnon = false; draw();
@@ -174,6 +193,9 @@ Object.assign(ACT, {
 .mn-sign{display:flex;background:rgba(3,12,20,.7);border:1px solid rgba(157,218,229,.18);border-radius:11px;padding:3px}
 .mn-sign button{padding:7px 15px;border-radius:9px;font-size:13px;color:#9FB8C8;font-weight:700}
 .mn-sign button.on{background:rgba(222,164,112,.9);color:#2A1A0C}
+.mn-secs{position:relative;z-index:1;max-width:620px;margin:22px auto 0;justify-content:center}
+.mn-secs button{flex:1}
+.mn-secs .num{opacity:.7;font-size:12px}
 .mn-go{background:#DEA470;color:#241607;font-weight:700}
 .mn-go:hover{background:#E9B687}
 
