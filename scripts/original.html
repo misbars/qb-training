@@ -1176,7 +1176,7 @@ function shell(){
   return `${hasDemo()&&S.showDemo?`<div class="demo-bar"><b>${ico('alert').replace('class="i "','class="i " style="width:16px;height:16px;vertical-align:-3px"')} بيانات تجريبية</b><span>الأسماء والأرقام المعروضة مولَّدة لأغراض التقييم وموسومة بوضوح، وليست نتائج تشغيل حقيقية.</span>${can('report.view')||S.role==='sysadmin'?'<button data-act="demo-toggle">إخفاء البيانات التجريبية من العرض</button>':''}</div>`:(hasDemo()&&!S.showDemo?`<div class="demo-bar"><b>العرض بلا بيانات تجريبية</b><button data-act="demo-toggle">إظهار البيانات التجريبية</button></div>`:'')}
   <div class="app">
   <aside class="side ${S.nav?'open':''}" id="side"><div class="pattern"></div>
-   <div class="brand"><img class="logo-w dal" src="/dal-white.svg?v=2" alt="دال"><div><b>منصة التطوير والتدريب</b><span>تحفيظ بريدة</span></div></div>
+   <div class="brand"><img class="logo-w dal" src="/dal-white.svg?v=2" alt="دال"><div><b>منصة دال</b><span>تعلّم مستمر</span></div></div>
    <nav class="nav" aria-label="القائمة الرئيسية"><div class="nav-h">${NAV_TITLE[S.role]}</div>
     ${nav.map(([k,l,i])=>`<button data-act="go" data-v="${k}" class="${S.view===k||(k==='library'&&S.view==='player')?'on':''}" ${S.view===k?'aria-current="page"':''}>${ico(i)}<span>${l}</span>${k==='inbox'&&ur?`<span class="badge">${ur}</span>`:''}</button>`).join('')}
    </nav>

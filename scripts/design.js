@@ -49,3 +49,25 @@ empTabsHtml = function () {
   const start = () => { const L = document.getElementById('layer'); if (L) new MutationObserver(mark).observe(L, { childList: true, subtree: true }) };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
+
+// تقدّم المسار درجاتٌ تصعد: عدد الدرجات من «س من ع محاور» المعروض في البطاقة نفسها.
+(function () {
+  function stepsMask(n) {
+    const g = 1.2, w = (100 - g * (n - 1)) / n;
+    let r = '';
+    for (let i = 0; i < n; i++) { const h = 22 + 78 * (i / Math.max(1, n - 1)); r += `<rect x='${(i * (w + g)).toFixed(2)}' y='${(100 - h).toFixed(2)}' width='${w.toFixed(2)}' height='${h.toFixed(2)}' rx='2.4'/>` }
+    return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'>${r}</svg>`)}")`;
+  }
+  let q = 0;
+  function run() {
+    q = 0;
+    document.querySelectorAll('.tr-feat-bar:not(.dl-steps)').forEach(bar => {
+      const m = (bar.parentElement.querySelector('.tr-feat-m') || {}).textContent || '';
+      const nums = (m.match(/\d+/g) || []).map(Number), n = nums[1];
+      if (!n || n < 2 || n > 14) return;
+      bar.style.setProperty('--dl-steps', stepsMask(n)); bar.classList.add('dl-steps');
+    });
+  }
+  const start = () => new MutationObserver(() => { if (!q) q = requestAnimationFrame(run) }).observe(document.body, { childList: true, subtree: true });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
