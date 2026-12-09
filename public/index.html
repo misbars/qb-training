@@ -1582,6 +1582,15 @@ const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const N=n=>`<span class="num">${Number(n).toLocaleString('en',{maximumFractionDigits:1})}</span>`;
 const num=(n,d=1)=>Number(n).toLocaleString('en',{maximumFractionDigits:d});
+/* العدد والمعدود بالعربي: f=[واحد، اثنان، ٣–١٠، ١١–٩٩، مئة فأكثر/صفر]. والمعدود قد يحمل
+   فعله معه ليتّفقا («موظفان يتبعان»). الواحد والاثنان بلا رقم، والكسر يأخذ المفرد المنصوب. */
+function arCount(n,f,fmt=N){
+  n=Number(n)||0;const m=n%100,h=f[4]||f[0];
+  if(!Number.isInteger(n))return `${fmt(n)} ${f[3]}`;
+  if(n===1)return f[0];if(n===2)return f[1];
+  if(n===0||(n>=100&&m<=2))return `${fmt(n)} ${h}`;
+  return `${fmt(n)} ${m>=3&&m<=10?f[2]:f[3]}`;
+}
 const MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const DAY=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const pad=n=>String(n).padStart(2,'0');
@@ -3257,7 +3266,8 @@ function saveSelf(){
 function vTeam(){
   const tabs=[['req','الطلبات'],['assess','تقييم الكفايات'],['nom','الترشيح'],['eval','تقييم الأثر']];
   const pend=DB.enrolls.filter(e=>e.status==='pending_lm'&&(U(e.userId)||{}).managerId===S.me).length;
-  const due=evalsDue().filter(x=>x.u.managerId===S.me&&x.state==='due').length;
+  /* المتأخر أحقّ بالعدّ من المستحق، فهو أعلى الجدول. */
+  const due=evalsDue().filter(x=>x.u.managerId===S.me&&x.state!=='done').length;
   if(!S.tab.team){
     const w=directs(S.me).filter(u=>inc(u)&&gapsOfEmp(u).some(g=>g.a&&g.a.self!=null&&g.a.mgr==null)).length;
     S.tab.team = pend?'req' : w?'assess' : due?'eval' : 'req';
@@ -3270,7 +3280,7 @@ function vTeam(){
   const waiting=directs(S.me).filter(u=>inc(u)&&gapsOfEmp(u).some(g=>g.a&&g.a.self!=null&&g.a.mgr==null)).length;
   const CNT={req:pend,assess:waiting,eval:due,nom:0};
   const T=tabs.map(([k,l])=>[k,l+(CNT[k]?` (${CNT[k]})`:'')]);
-  return `${pg('فريقي',`${N(directs(S.me).length)} موظفًا يتبعون لك مباشرة`)}${tabsHtml('team',T)}${t==='req'?teamReq():t==='assess'?teamAssess():t==='nom'?teamNom():teamEval()}`;
+  return `${pg('فريقي',`${arCount(directs(S.me).length,['موظف واحد يتبع','موظفان يتبعان','موظفين يتبعون','موظفًا يتبعون','موظف يتبعون'])} لك مباشرة`)}${tabsHtml('team',T)}${t==='req'?teamReq():t==='assess'?teamAssess():t==='nom'?teamNom():teamEval()}`;
 }
 function teamReq(){
   const L=DB.enrolls.filter(e=>e.status==='pending_lm'&&(U(e.userId)||{}).managerId===S.me);
@@ -3285,7 +3295,7 @@ function teamAssess(){
   const waits=u=>gapsOfEmp(u).some(g=>g.a&&g.a.self!=null&&g.a.mgr==null);
   L.sort((a,b)=>(waits(b)?1:0)-(waits(a)?1:0));
   const nW=L.filter(waits).length;
-  return `${nW?`<div class="note" style="margin-bottom:12px;border-color:var(--teal)"><b>${N(nW)} ${nW===1?'موظف قيّم نفسه وينتظر تقييمك':nW===2?'موظفان قيّما أنفسهما وينتظران تقييمك':'موظفين قيّموا أنفسهم وينتظرون تقييمك'}</b> — موسومون أدناه بـ«ينتظرك».</div>`:''}
+  return `${nW?`<div class="note" style="margin-bottom:12px;border-color:var(--teal)"><b>${arCount(nW,['موظف واحد قيّم نفسه وينتظر تقييمك','موظفان قيّما أنفسهما وينتظران تقييمك','موظفين قيّموا أنفسهم وينتظرون تقييمك','موظفًا قيّموا أنفسهم وينتظرون تقييمك','موظف قيّموا أنفسهم وينتظرون تقييمك'])}</b> — ${nW===1?'موسومٌ':nW===2?'موسومان':'موسومون'} أدناه بـ«ينتظرك».</div>`:''}
   <div class="note" style="margin-bottom:14px">قيّم مستوى كل موظف في كفايات وصفه الوظيفي، وحدّد سبب أي فجوة: فالفجوة الناتجة عن ضعف الإجراءات أو الموارد أو الصلاحيات أو الدافعية <b>لا تُعالَج بالتدريب</b> وتُستبعد من الاحتياج التدريبي.</div>
   <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(330px,1fr))">${L.map(u=>{const gs=gapsOfEmp(u);const rated=gs.filter(g=>g.a&&g.a.mgr!=null).length;
    const w=waits(u);
@@ -3348,9 +3358,11 @@ function doNominate(){
   toast('أُرسل الترشيح','بانتظار اعتماد إدارة التدريب');draw();
 }
 function teamEval(){
-  const L=evalsDue().filter(x=>x.u.managerId===S.me).sort((a,b)=>a.due.localeCompare(b.due));
-  return `<div class="note" style="margin-bottom:14px">قيّم تطبيق الموظف لما تعلّمه بعد <b class="num">30</b> و<b class="num">60</b> و<b class="num">90</b> يومًا من إتمام التدريب. التقييم يتطلب <b>دليلًا ملاحظًا</b> (سلوك أو مخرج عمل محدد)، وليس انطباعًا عامًا.</div>
-  <div class="card tbl-wrap"><table><thead><tr><th>الموظف</th><th>الدورة</th><th>الفترة</th><th>الاستحقاق</th><th>التقييم</th><th></th></tr></thead><tbody>${L.length?L.map(x=>`<tr><td>${esc(x.u.name)}</td><td>${esc(titleOf(x.cp.kind,x.cp.refId))}</td><td class="num">${x.days} يومًا</td><td>${fmt(x.due)}</td><td>${x.ev?`${stars(x.ev.rating)} <div class="small muted">${esc(x.ev.evidence)}</div>`:x.state==='missed'?'<span class="tag bad">فائت (أكثر من 45 يومًا)</span>':'<span class="tag warn">بانتظار تقييمك</span>'}</td><td style="text-align:end">${x.ev?'':`<button class="btn sm" data-act="eval-open" data-cp="${x.cp.id}" data-d="${x.days}">قيّم</button>`}</td></tr>`).join(''):'<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">لا تقييمات مستحقة بعد</td></tr>'}</tbody></table></div>`;
+  /* المتأخر أكثر من ٤٥ يومًا أولًا ثم المستحق ثم المُقيَّم، فالأهم لا يضيع بين ما قُيّم. */
+  const RANK={missed:0,due:1,done:2},L=evalsDue().filter(x=>x.u.managerId===S.me).sort((a,b)=>RANK[a.state]-RANK[b.state]||a.due.localeCompare(b.due));
+  const late=L.filter(x=>x.state==='missed').length;
+  return `<div class="note" style="margin-bottom:14px">قيّم تطبيق الموظف لما تعلّمه بعد <b class="num">30</b> و<b class="num">60</b> و<b class="num">90</b> يومًا من إتمام التدريب. التقييم يتطلب <b>دليلًا ملاحظًا</b> (سلوك أو مخرج عمل محدد)، وليس انطباعًا عامًا.</div>${late?`<div class="note warn" style="margin-bottom:14px">${arCount(late,['تقييم واحد متأخر','تقييمان متأخران','تقييمات متأخرة','تقييمًا متأخرًا','تقييم متأخر'])} أكثر من <b class="num">45</b> يومًا عن موعدها، وهي أعلى الجدول.</div>`:''}
+  <div class="card tbl-wrap"><table><thead><tr><th>الموظف</th><th>الدورة</th><th>الفترة</th><th>الاستحقاق</th><th>التقييم</th><th></th></tr></thead><tbody>${L.length?L.map(x=>`<tr><td>${esc(x.u.name)}</td><td>${esc(titleOf(x.cp.kind,x.cp.refId))}</td><td class="num">${x.days} يومًا</td><td>${fmt(x.due)}</td><td>${x.ev?`${stars(x.ev.rating)} <div class="small muted">${esc(x.ev.evidence)}</div>`:x.state==='missed'?'<span class="tag bad">متأخر أكثر من 45 يومًا</span>':'<span class="tag warn">بانتظار تقييمك</span>'}</td><td style="text-align:end">${x.ev?'':`<button class="btn sm" data-act="eval-open" data-cp="${x.cp.id}" data-d="${x.days}">قيّم</button>`}</td></tr>`).join(''):'<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">لا تقييمات مستحقة بعد</td></tr>'}</tbody></table></div>`;
 }
 function evalModal(cpId,days){
   const cp=DB.completions.find(c=>c.id===cpId),u=cp&&U(cp.userId);
@@ -6368,7 +6380,7 @@ function ehDate() {
 function ehLine(u, h, n) {
   if (h <= 0) return 'أهلًا بك. هنا دوراتك وساعاتك وشهاداتك في مكانٍ واحد — ويبدأ كلُّ ذلك بخطوة.';
   if (h >= TARGET_H) return 'تجاوزت مستهدف العام. وما بعد المستهدف يُحسب لك لا عليك.';
-  if (n) return `مشيت ${num(h)} ${h === 1 ? 'ساعة' : h === 2 ? 'ساعتين' : 'ساعات'} هذا العام. و${n === 1 ? 'شيءٌ واحد ينتظرك' : 'أشياءُ قليلة تنتظرك'} تحت.`;
+  if (n) return `مشيت ${arCount(h, ['ساعة واحدة', 'ساعتين', 'ساعات', 'ساعة'], num)} هذا العام. و${n === 1 ? 'شيءٌ واحد ينتظرك' : 'أشياءُ قليلة تنتظرك'} تحت.`;
   return 'ما عليك شيءٌ مطلوب اليوم — وأحسن وقتٍ تتقدّم فيه هو الذي لا أحد يطلبك فيه.';
 }
 
@@ -7507,20 +7519,25 @@ TASK_ICON.mgr = ['inbox', '#FBEFD9', '#8A5C12'];
 const _empTasksNav = empTasks;
 empTasks = function (u) {
   const T = _empTasksNav(u), add = [];
-  const n = (x, one, many) => x === 1 ? one : x === 2 ? many[0] : x <= 10 ? `${x} ${many[1]}` : `${x} ${many[2]}`;
+  const n = (x, f) => arCount(x, f, String);
   if (u.roles.includes('linemgr')) {
-    const en = navBadge('linemgr', 'team'), vs = navBadge('linemgr', 'lmvisits'), cd = navBadge('linemgr', 'track');
-    if (en) add.push({ kind: 'mgr', title: `${n(en, 'طلب تسجيل', ['طلبا تسجيل', 'طلبات تسجيل', 'طلب تسجيل'])} من فريقك ينتظر موافقتك`, sub: 'دورات طلبها موظفوك', btn: 'راجع', primary: true, act: 'navgo', v: 'linemgr:team' });
-    if (vs) add.push({ kind: 'mgr', title: `${n(vs, 'زيارة ميدانية', ['زيارتان ميدانيتان', 'زيارات ميدانية', 'زيارة ميدانية'])} تنتظر اعتمادك`, sub: 'زيارات أرسلها موظفوك', btn: 'راجع', primary: true, act: 'navgo', v: 'linemgr:lmvisits' });
-    if (cd) add.push({ kind: 'mgr', title: `${n(cd, 'بطاقة تطبيق جديدة', ['بطاقتا تطبيق جديدتان', 'بطاقات تطبيق جديدة', 'بطاقة تطبيق جديدة'])} من فريقك`, sub: 'بطاقة من مسار فريقك', btn: 'اطّلع', act: 'navgo', v: 'linemgr:track' });
+    /* شارة «فريقي» تجمع طلبات التسجيل ومن قيّم نفسه، وكانت البطاقة تسمّي
+       الكلَّ طلبات تسجيل وتفتح تبويبًا يقول «لا طلبات». فصارتا بطاقتين. */
+    const en = DB.enrolls.filter(e => e.status === 'pending_lm' && (U(e.userId) || {}).managerId === u.id).length,
+      sa = navBadge('linemgr', 'team') - en, vs = navBadge('linemgr', 'lmvisits'), cd = navBadge('linemgr', 'track');
+    if (en) add.push({ kind: 'mgr', title: n(en, ['طلب تسجيل من فريقك ينتظر موافقتك', 'طلبا تسجيل من فريقك ينتظران موافقتك', 'طلبات تسجيل من فريقك تنتظر موافقتك', 'طلبَ تسجيل من فريقك تنتظر موافقتك', 'طلب تسجيل من فريقك تنتظر موافقتك']), sub: 'دورات طلبها موظفوك', btn: 'راجع', primary: true, act: 'navteam', v: 'req' });
+    if (sa > 0) add.push({ kind: 'mgr', title: n(sa, ['موظف واحد قيّم نفسه وينتظر تقييمك', 'موظفان قيّما أنفسهما وينتظران تقييمك', 'موظفين قيّموا أنفسهم وينتظرون تقييمك', 'موظفًا قيّموا أنفسهم وينتظرون تقييمك', 'موظف قيّموا أنفسهم وينتظرون تقييمك']), sub: 'تقييم الكفايات في وصفهم الوظيفي', btn: 'قيّم', primary: true, act: 'navteam', v: 'assess' });
+    if (vs) add.push({ kind: 'mgr', title: `${n(vs, ['زيارة ميدانية تنتظر', 'زيارتان ميدانيتان تنتظران', 'زيارات ميدانية تنتظر', 'زيارةً ميدانية تنتظر', 'زيارة ميدانية تنتظر'])} اعتمادك`, sub: 'زيارات أرسلها موظفوك', btn: 'راجع', primary: true, act: 'navgo', v: 'linemgr:lmvisits' });
+    if (cd) add.push({ kind: 'mgr', title: `${n(cd, ['بطاقة تطبيق جديدة', 'بطاقتا تطبيق جديدتان', 'بطاقات تطبيق جديدة', 'بطاقةَ تطبيق جديدة', 'بطاقة تطبيق جديدة'])} من فريقك`, sub: 'بطاقة من مسار فريقك', btn: 'اطّلع', act: 'navgo', v: 'linemgr:track' });
   }
   if (u.roles.includes('trainmgr')) {
     const rq = navBadge('trainmgr', 'requests');
-    if (rq) add.push({ kind: 'mgr', title: `${n(rq, 'طلب ينتظر قرارك', ['طلبان ينتظران قرارك', 'طلبات تنتظر قرارك', 'طلبًا ينتظر قرارك'])}`, sub: 'دورات خارجية وشهادات مسار وطلبات إعادة', btn: 'راجع', primary: true, act: 'navgo', v: 'trainmgr:requests' });
+    if (rq) add.push({ kind: 'mgr', title: `${n(rq, ['طلب ينتظر قرارك', 'طلبان ينتظران قرارك', 'طلبات تنتظر قرارك', 'طلبًا ينتظر قرارك', 'طلب ينتظر قرارك'])}`, sub: 'دورات خارجية وشهادات مسار وطلبات إعادة', btn: 'راجع', primary: true, act: 'navgo', v: 'trainmgr:requests' });
   }
   return add.concat(T);
 };
 ACT.navgo = function (t) { go(t.dataset.v) };
+ACT.navteam = function (t) { S.tab.team = t.dataset.v; go('linemgr:team') };
 // صفحة «بطاقات مسار القيادات» للرئيس: بطاقات فريقه فقط (مساره هو في «تعلّم»)
 { const orig = VIEWS.track; VIEWS.track = () => S.role === 'linemgr' ? vTrackTeam() : orig() }
 
