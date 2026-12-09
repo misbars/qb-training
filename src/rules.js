@@ -16,6 +16,14 @@ const VS_FROM = { // من أي حالة إلى أي حالة، ومن يملك �
   submitted:    { who: 'lm',   to: ['approved','returned','rejected'] }, // صفوف ما قبل المسار الجديد
   reported:     { who: 'lm',   to: ['closed','returned','rejected'] }
 };
+/* نوع الزيارة: جهةٌ تُزار، أو خبيرٌ يُقابَل. يُشترط عند الإرسال، والمسوّدة
+   تُحفظ بدونه. وصفوف ما قبل الحقل تبقى بلا نوع ولا تُرفض. */
+const VS_KINDS = ['org', 'expert'];
+const vsKindBad = (o, st) => {
+  if (o.kind != null && !VS_KINDS.includes(o.kind)) return 'نوع الزيارة: «زيارة جهة» أو «زيارة خبير»';
+  if (st !== 'draft' && !VS_KINDS.includes(o.kind)) return 'اختر نوع الزيارة قبل إرسالها';
+  return null;
+};
 function visitRule(ses, oldO, newO, del, ctx, diff, only) {
   const me = ses.user.id, role = ses.role;
   const isComm = ctx.isComm ? ctx.isComm() === true : (ses.user.commApprover === true && ses.user.active !== false);
@@ -29,6 +37,7 @@ function visitRule(ses, oldO, newO, del, ctx, diff, only) {
     if (owner !== me) return 'لا يُنشئ أحد طلب زيارة باسم غيره';
     const start = (ctx.commOnFor ? ctx.commOnFor(owner) : (ctx.commOn && ctx.commOn())) ? ['draft','pending_comm'] : ['draft','pending_comm','pending_lm'];
     if (!start.includes(newSt)) return `لا يبدأ طلب الزيارة بحالة «${newSt}»`;
+    const kb = vsKindBad(newO, newSt); if (kb) return kb;
     if (newO.durMin || (newO.attach || []).length || newO.closedAt || newO.okAt) return 'بيانات التنفيذ تُرفع بعد التصريح بالزيارة';
     if ((newO.decisions || []).some(d => d && d.action !== 'submit')) return 'لا يعتمد الموظف طلبه بنفسه';
     return true;
@@ -39,6 +48,7 @@ function visitRule(ses, oldO, newO, del, ctx, diff, only) {
     if (['draft','returned'].includes(oldSt)) {
       const start = (ctx.commOnFor ? ctx.commOnFor(owner) : (ctx.commOn && ctx.commOn())) ? ['draft','pending_comm'] : ['draft','pending_comm','pending_lm'];
       if (!start.includes(newSt)) return `لا ينقل الموظف طلبه من «${oldSt}» إلى «${newSt}»`;
+      const kb = vsKindBad(newO, newSt); if (kb) return kb;
       if (diff.includes('decisions') && (newO.decisions || []).slice((oldO.decisions || []).length).some(d => d && d.action !== 'submit')) return 'لا يعتمد الموظف طلبه بنفسه';
       return true;
     }
@@ -232,6 +242,9 @@ const PRIVATE = ['assess','mgrEvals','surveys','attempts','tests','progress','re
 
 // سجلات يحتاج الجميع مجاميعها: تُختصر لغير أصحابها بدل أن تُحجب
 // (عدّاد المقاعد يَعُدّ تسجيلات الجميع، وترقيم الشهادات يعتمد على عدد الإنجازات)
+const VS_SHARED = ['approved', 'reported', 'closed'];
+const VS_PEER = ['id', 'userId', 'org', 'kind', 'date', 'demo'];
+
 const PROJECT = { enrolls: ['id','courseId','status'], completions: ['id','kind','refId'] };
 
 // حقول في ملف المستخدم لا تخصّ زملاءه
@@ -306,6 +319,10 @@ export function readFilter(ses, col, row, ctx) {
      و«readings» أعلاه يشترطان «trainmgr» صراحةً، فلا يبلغانه. */
   if (role === 'gm' && TM_COLS.includes(col)) return row;
   if (role === 'linemgr' && ctx.team().includes(subject)) return row;
+  /* «جهات زارها الزملاء»: من يخطّط لزيارةٍ يعرف من سبقه إليها فيسأله.
+     يُكشف ما اعتُمد فقط، وبأربعة حقول: الجهة والنوع والزائر والتاريخ.
+     والهدف والتقرير والملاحظات والمرفقات وسجل القرارات لا تغادر. */
+  if (col === 'visits') return VS_SHARED.includes(row.status) ? pick(row, VS_PEER) : null;
   if (PRIVATE.includes(col)) return null;
   if (PROJECT[col]) { const o = pick(row, PROJECT[col]); o.id = opaque(row.id, ctx.salt || ''); return o }
   return row;

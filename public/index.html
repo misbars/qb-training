@@ -2830,14 +2830,14 @@ function rateRows(){return SURVEY_ITEMS.map(([k,l])=>`<div class="rate-row"><spa
 function rateModal(kind,id){
   if(surveyOf(S.me,kind,id)){toast('قيّمت هذه الدورة سابقًا');return}
   S._rate={kind,id,v:Object.fromEntries(SURVEY_ITEMS.map(([k])=>[k,0]))};
-  mask(`${mHead('استبيان الرضا',esc(titleOf(kind,id)))}<div class="m-b"><div class="note" style="margin-bottom:12px">هذا الاستبيان يقيس رضاك عن التجربة (المستوى الأول)، ولا علاقة له باختبار قياس التعلّم أو بنتيجتك فيه.</div><div id="rr">${rateRows()}</div><div class="field" style="margin-top:16px"><label for="rnote">ملاحظات إضافية (اختياري)</label><textarea class="inp" id="rnote" rows="3"></textarea></div></div><div class="m-f"><button class="btn sec" data-act="close">لاحقًا</button><button class="btn" data-act="submitrate">إرسال التقييم</button></div>`);
+  mask(`${mHead('استبيان الرضا',esc(titleOf(kind,id)))}<div class="m-b"><div class="note" style="margin-bottom:12px">هذا الاستبيان يقيس رضاك عن التجربة (المستوى الأول)، ولا علاقة له باختبار قياس التعلّم أو بنتيجتك فيه.</div><div id="rr">${rateRows()}</div><div class="field" style="margin-top:16px"><label for="rsug">هل فيه مادة ترشّحها تخدم هدف الدورة أو تكون أحسن من المطروحة؟ اذكرها. (اختياري)</label><textarea class="inp" id="rsug" rows="2" maxlength="800" placeholder="اسم المادة أو رابطها، وسطر عن سبب ترشيحها"></textarea><div class="small muted" style="margin-top:4px">يصل ترشيحك لإدارة التدريب بلا اسمك.</div></div><div class="field" style="margin-top:12px"><label for="rnote">ملاحظات إضافية (اختياري)</label><textarea class="inp" id="rnote" rows="3"></textarea></div></div><div class="m-f"><button class="btn sec" data-act="close">لاحقًا</button><button class="btn" data-act="submitrate">إرسال التقييم</button></div>`);
 }
 function submitRate(){
   const r=S._rate;if(!r)return;
   if(Object.values(r.v).some(v=>!v)){toast('أكمل التقييم','قيّم المحاور الخمسة قبل الإرسال');return}
   if(surveyOf(S.me,r.kind,r.id)){toast('قيّمت هذه الدورة سابقًا');return}
   if(!DB.completions.some(c=>c.userId===S.me&&c.kind===r.kind&&c.refId===r.id)){toast('التقييم متاح بعد إتمام الدورة');return}
-  DB.surveys.push(Object.assign({id:uid('sv'),userId:S.me,ref:r.kind,refId:r.id,at:TODAY(),note:fieldVal('rnote'),demo:false},r.v));commit('surveys');
+  DB.surveys.push(Object.assign({id:uid('sv'),userId:S.me,ref:r.kind,refId:r.id,at:TODAY(),note:fieldVal('rnote'),demo:false},(fieldVal('rsug')||'').trim()?{suggest:fieldVal('rsug').trim().slice(0,800)}:{},r.v));commit('surveys');
   audit('survey.submit','survey',r.id,titleOf(r.kind,r.id));
   toast('شكرًا لمشاركتك رأيك','سُجّل تقييمك في المستوى الأول من قياس الأثر');S._rate=null;closeLayer();draw();
 }
@@ -3706,7 +3706,14 @@ function impOv(){
 }
 function impL1(){
   const L=l1Stats();
-  return `<div class="card tbl-wrap"><table class="sm-t"><thead><tr><th>البرنامج</th><th>عدد الاستبيانات</th>${SURVEY_ITEMS.map(([,l])=>`<th>${l}</th>`).join('')}<th>الرضا الكلي</th></tr></thead><tbody>${L.length?L.map(r=>`<tr><td><b>${esc(titleOf(r.ref,r.rid))}</b><div class="small muted">${r.ref==='l'?'مكتبة':'دورة'}</div></td><td class="num">${r.n}${r.n<MIN_N.l1?' <span class="tag warn mini">عينة صغيرة</span>':''}</td>${r.items.map(v=>`<td class="num">${v==null?'—':num(v,2)}</td>`).join('')}<td>${r.n>=MIN_N.l1?`<b class="num">${num(r.pct,0)}%</b>`:'<span class="small muted">غير كافٍ</span>'}</td></tr>`).join(''):'<tr><td colspan="8" class="muted" style="text-align:center;padding:24px">لا استبيانات</td></tr>'}</tbody></table></div><p class="ins" style="margin-top:8px">الرضا الكلي = متوسط البنود الخمسة ÷ 5. يُعرض فقط عند ${MIN_N.l1} استبيانات فأكثر.</p>`;
+  return `<div class="card tbl-wrap"><table class="sm-t"><thead><tr><th>البرنامج</th><th>عدد الاستبيانات</th>${SURVEY_ITEMS.map(([,l])=>`<th>${l}</th>`).join('')}<th>الرضا الكلي</th></tr></thead><tbody>${L.length?L.map(r=>`<tr><td><b>${esc(titleOf(r.ref,r.rid))}</b><div class="small muted">${r.ref==='l'?'مكتبة':'دورة'}</div></td><td class="num">${r.n}${r.n<MIN_N.l1?' <span class="tag warn mini">عينة صغيرة</span>':''}</td>${r.items.map(v=>`<td class="num">${v==null?'—':num(v,2)}</td>`).join('')}<td>${r.n>=MIN_N.l1?`<b class="num">${num(r.pct,0)}%</b>`:'<span class="small muted">غير كافٍ</span>'}</td></tr>`).join(''):'<tr><td colspan="8" class="muted" style="text-align:center;padding:24px">لا استبيانات</td></tr>'}</tbody></table></div><p class="ins" style="margin-top:8px">الرضا الكلي = متوسط البنود الخمسة ÷ 5. يُعرض فقط عند ${MIN_N.l1} استبيانات فأكثر.</p>${l1Suggests()}`;
+}
+/* سؤال الاستبيان المفتوح «هل فيه مادة ترشّحها…». يُعرض بلا اسم كاتبه:
+   هكذا وُعد المتدرب، ليكتب براحته. */
+function l1Suggests(){
+  const L=DB.surveys.filter(s=>inc(s)&&String(s.suggest||'').trim()).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+  return `<div class="card pad" style="margin-top:16px"><h3>مواد رشّحها المتدربون</h3><div class="h-sub">من سؤال الاستبيان المفتوح: مادةٌ تخدم هدف الدورة أو أحسن من المطروحة. تُعرض بلا أسماء.</div>
+   <div style="margin-top:10px">${L.length?L.map(s=>`<div class="list-i"><div style="flex:1"><b style="color:var(--navy);font-weight:600">${esc(titleOf(s.ref,s.refId))}</b><div style="line-height:1.9;margin-top:2px">${esc(s.suggest)}</div><div class="small muted">${fmt(String(s.at).slice(0,10))}</div></div></div>`).join(''):'<div class="small muted">لم يرشّح أحدٌ مادةً بعد.</div>'}</div></div>`;
 }
 function impL2(){
   const L=l2Stats(),pairs=learningPairs();
@@ -4003,7 +4010,7 @@ function cmTarget(c){
   if(c.targetType==='general')return {title:'الأفكار والرؤى',trainerId:null,label:'عام'};
   return null;
 }
-function addComment(userId,type,targetId,text,anon,kind){
+function addComment(userId,type,targetId,text,anon,kind,extra){
   const u=U(userId);const tmp={targetType:type,targetId};const t=cmTarget(tmp);
   if(!u||!t)return {ok:false,msg:'الجهة المرتبطة بالتعليق غير موجودة'};
   text=String(text||'').trim();
@@ -4012,6 +4019,7 @@ function addComment(userId,type,targetId,text,anon,kind){
   if(!CM_KIND[kind])kind='comment';
   if(DB.comments.some(c=>c.userId===userId&&c.targetType===type&&c.targetId===targetId&&c.text===text))return {ok:false,msg:'هذا التعليق مُرسل مسبقًا (تكرار مرفوض)'};
   const c={id:uid('cm'),targetType:type,targetId,userId,anon:!!anon,kind,text,status:'new',at:nowISO(),replies:[],statusLog:[{at:nowISO(),by:userId,status:'new'}],demo:false};
+  if(extra)Object.assign(c,extra);
   DB.comments.push(c);commit('comments');audit('comment.add','comment',c.id,`${t.title} (${anon?'دون اسم':'باسم ظاهر'})`);
   const who=anon?'موظف (دون إظهار الاسم)':u.name;
   (t.trainerId?trainerUserOf(t.trainerId):[]).forEach(tu=>notify(tu.id,`${CM_KIND[kind]} جديد على: ${t.title}`,`${CM_KIND[kind]} جديد`,`<p>من: ${esc(who)}</p><p>${esc(text)}</p>`,'فتح التعليقات','tdash'));
@@ -4158,9 +4166,11 @@ function retakeTrack(r){
 }
 
 /* طلب الزيارة: يُقدَّم قبل التنفيذ، فتاريخه اليوم أو بعده */
+const VS_KIND={org:'زيارة جهة',expert:'زيارة خبير'};
 function validateVisitReq(f){
   const e=[];
-  if((f.org||'').trim().length<2)e.push('اسم الجهة المراد زيارتها مطلوب');
+  if(!VS_KIND[f.kind])e.push('اختر نوع الزيارة: زيارة جهة أو زيارة خبير');
+  if((f.org||'').trim().length<2)e.push(f.kind==='expert'?'اسم الخبير مطلوب':'اسم الجهة المراد زيارتها مطلوب');
   if((f.place||'').trim().length<2)e.push('موقع الزيارة مطلوب');
   if(!/^\d{4}-\d{2}-\d{2}$/.test(f.date||'')||isNaN(D(f.date)))e.push('تاريخ الزيارة المقترح غير صالح');
   else if(f.date<TODAY())e.push('الزيارة تُطلب قبل تنفيذها، فالتاريخ المقترح لا يكون في الماضي');
@@ -4208,7 +4218,7 @@ function saveVisit(userId,f,submit){
     if(DB.visits.some(x=>x.id!==f.id&&x.userId===userId&&!['rejected','returned'].includes(x.status)&&x.org.trim()===(f.org||'').trim()&&x.date===f.date))return {ok:false,msg:'لك طلب زيارة قائم للجهة نفسها في التاريخ نفسه'};
   }else if(!(f.org||'').trim())return {ok:false,msg:'اكتب اسم الجهة على الأقل لحفظ المسوّدة'};
   const rec=Object.assign(v||{id:uid('vs'),userId,status:'draft',decisions:[],at:nowISO(),demo:false},
-    {org:(f.org||'').trim(),place:(f.place||'').trim(),people:(f.people||'').trim(),date:f.date||'',goals:(f.goals||'').trim()});
+    {kind:VS_KIND[f.kind]?f.kind:null,org:(f.org||'').trim(),place:(f.place||'').trim(),people:(f.people||'').trim(),date:f.date||'',goals:(f.goals||'').trim()});
   if(!v)DB.visits.push(rec);
   if(submit){
     rec.mgrId=u.managerId;rec.reqAt=nowISO();
@@ -4474,7 +4484,7 @@ function vDevp(){
      const waitDate=v.status==='approved'&&v.date>TODAY();
      return `<article class="card pad vs-c">
       <div class="vs-h"><div><b style="color:var(--navy)">${esc(v.org)}</b>${demoTag(v)}
-       <div class="small muted">${v.place?esc(v.place)+' · ':''}${v.date?fmt(v.date):'—'}${v.durMin?' · '+minTxt(v.durMin):''}</div></div>
+       <div class="small muted">${VS_KIND[v.kind]?VS_KIND[v.kind]+' · ':''}${v.place?esc(v.place)+' · ':''}${v.date?fmt(v.date):'—'}${v.durMin?' · '+minTxt(v.durMin):''}</div></div>
        <div>${stTag(v.status)}</div></div>
       ${visitTrack(v)}
       ${d?`<div class="note ${['rejected','returned'].includes(v.status)?'warn':''}" style="margin-top:10px">${esc(d.note)}</div>`:''}
@@ -4482,7 +4492,8 @@ function vDevp(){
       <div class="vs-a">
        <button class="btn ghost sm" data-act="visit-open" data-id="${v.id}">${canEdit?'تعديل الطلب':'عرض'}</button>
        ${canReport?`<button class="btn sm" data-act="visit-report" data-id="${v.id}">ارفع التقرير والشاهد</button>`:''}
-      </div></article>`}).join(''):emptyBox('pin','لم تطلب أي زيارة ميدانية بعد.')}`;
+      </div></article>`}).join(''):emptyBox('pin','لم تطلب أي زيارة ميدانية بعد.')}
+   ${vsPeersSection()}`;
   else{const L=visibleComments();body=L.length?`<div class="card pad">${L.map(c=>cmItem(c,{showTarget:true})).join('')}</div>`:emptyBox('msg','لم ترسل تعليقات بعد. يمكنك إرسال تعليق من صفحة أي دورة مسجلة أو مادة مقروءة.')}
   return `${pg('التطوير المهني','دورات خارجية وزيارات ميدانية وتعليقاتك على المحتوى.',t==='ext'?`<button class="btn" data-act="ext-new">${ico('plus')}تسجيل دورة خارجية</button>`:t==='visits'?`<button class="btn" data-act="visit-new">${ico('plus')}طلب زيارة ميدانية</button>`:'')}${tabsHtml('devp',tabs)}${body}`;
 }
@@ -4515,7 +4526,8 @@ function visitModal(id){
   ${v&&v.status==='returned'?`<div class="note warn" style="margin:12px 0">أُعيد الطلب للتعديل: ${esc(((v.decisions||[]).filter(d=>d.action==='return').slice(-1)[0]||{}).note||'')}</div>`:''}
   ${ro?'':'<div class="note" style="margin:12px 0">الزيارة تُطلب <b>قبل</b> تنفيذها. التقرير والشاهد تُرفع بعد التنفيذ من الزرّ الذي يظهر على الطلب.</div>'}
   <div class="fgrid">
-   <div class="field"><label for="vs_org">الجهة المراد زيارتها *</label><input class="inp" id="vs_org" maxlength="150" value="${esc(e.org)}" ${dis}></div>
+   <div class="field"><label for="vs_kind">نوع الزيارة *</label><select class="inp" id="vs_kind" ${dis}><option value="">— اختر —</option>${Object.entries(VS_KIND).map(([k,l])=>`<option value="${k}" ${e.kind===k?'selected':''}>${l}</option>`).join('')}</select></div>
+   <div class="field"><label for="vs_org">الجهة أو الخبير المراد زيارته *</label><input class="inp" id="vs_org" maxlength="150" value="${esc(e.org)}" ${dis} ${ro?'':'data-act="vs-peers" autocomplete="off"'}><div id="vs_peers">${ro?'':vsPeersHint(e.org)}</div></div>
    <div class="field"><label for="vs_place">موقع الزيارة *</label><input class="inp" id="vs_place" maxlength="150" placeholder="المدينة والحي أو العنوان" value="${esc(e.place||'')}" ${dis}></div>
    <div class="field"><label for="vs_date">التاريخ المقترح *</label><input class="inp" id="vs_date" type="date" min="${TODAY()}" value="${esc(e.date)}" ${dis}></div>
    <div class="field"><label for="vs_people">من تتوقّع مقابلتهم (اختياري)</label><input class="inp" id="vs_people" maxlength="250" value="${esc(e.people||'')}" ${dis}></div>
@@ -4544,8 +4556,41 @@ function visitReportModal(id){
   </div></div>
   <div class="m-f"><button class="btn sec" data-act="close">إلغاء</button><button class="btn" data-act="vr-save">إرسال التقرير للاعتماد</button></div>`,'wide');
 }
+/* ---------- جهات زارها الزملاء ----------
+   الخادم يكشف للموظف من زيارات غيره المعتمدَ والمنفّذ والمغلق، بالجهة
+   والنوع والزائر والتاريخ وحدها (readFilter). ومن يرى الصفوف كاملة —
+   الرئيس وإدارة التدريب — يُرشَّح له هنا بالحالة نفسها. */
+const VS_SHARED_C=['approved','reported','closed'];
+const vsNorm=t=>String(t||'').trim().toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\u064B-\u0652ـ]/g,'').replace(/\s+/g,' ');
+function vsPeerOrgs(){
+  const m=new Map();
+  DB.visits.filter(v=>inc(v)&&v.userId!==S.me&&v.org&&(!('status' in v)||VS_SHARED_C.includes(v.status))).forEach(v=>{
+    const k=vsNorm(v.org);if(!m.has(k))m.set(k,{key:k,org:v.org.trim(),kind:v.kind,vis:[]});
+    const g=m.get(k);g.vis.push({userId:v.userId,date:v.date||''});if(!g.kind&&v.kind)g.kind=v.kind;
+  });
+  return [...m.values()].map(g=>(g.vis.sort((a,b)=>b.date.localeCompare(a.date)),g)).sort((a,b)=>(b.vis[0].date||'').localeCompare(a.vis[0].date||''));
+}
+const vsWho=g=>g.vis.map(x=>`${esc((U(x.userId)||{name:'زميل'}).name)}${x.date?` <span class="muted">(${fmt(x.date)})</span>`:''}`).join('، ');
+function vsPeersHint(org){
+  const q=vsNorm(org);if(q.length<3)return '';
+  const L=vsPeerOrgs().filter(g=>g.key.includes(q)||q.includes(g.key)).slice(0,3);
+  return L.length?`<div class="note" style="margin-top:8px">${L.map(g=>`<b>${esc(g.org)}</b> زارها: ${vsWho(g)}`).join('<br>')}<div class="small muted" style="margin-top:4px">اسألهم قبل زيارتك عن التواصل والترتيب.</div></div>`:'';
+}
+function vsPeersList(q){
+  const n=vsNorm(q),all=vsPeerOrgs(),L=n?all.filter(g=>g.key.includes(n)):all;
+  if(!all.length)return '<div class="small muted">ما زار زملاؤك جهةً معتمدة بعد. أول زيارة تُعتمد تظهر هنا.</div>';
+  if(!L.length)return '<div class="small muted">لا جهة بهذا الاسم في زيارات الزملاء.</div>';
+  return L.slice(0,40).map(g=>`<div class="list-i"><div style="flex:1"><b style="color:var(--navy);font-weight:600">${esc(g.org)}</b>${g.kind?` <span class="tag mini">${VS_KIND[g.kind]||''}</span>`:''}<div class="small" style="margin-top:2px">${vsWho(g)}</div></div></div>`).join('')
+    +(L.length>40?`<div class="small muted" style="margin-top:8px">وأكثر من ذلك — اكتب اسم الجهة لتضييق القائمة.</div>`:'');
+}
+function vsPeersSection(){
+  return `<section class="card pad" style="margin-top:18px"><h3>جهات زارها الزملاء</h3>
+   <div class="h-sub">تخطّط لزيارة؟ انظر من سبقك إليها واسأله. يظهر هنا اسم الجهة والزائر والتاريخ فقط.</div>
+   <input class="inp" id="vspq" type="search" placeholder="ابحث باسم الجهة أو الخبير" style="margin:12px 0" autocomplete="off">
+   <div id="vsp_l">${vsPeersList('')}</div></section>`;
+}
 function visitForm(){
-  return {id:S._vs.id,org:fieldVal('vs_org'),place:fieldVal('vs_place'),people:fieldVal('vs_people'),date:fieldVal('vs_date'),goals:fieldVal('vs_goals')};
+  return {id:S._vs.id,kind:fieldVal('vs_kind'),org:fieldVal('vs_org'),place:fieldVal('vs_place'),people:fieldVal('vs_people'),date:fieldVal('vs_date'),goals:fieldVal('vs_goals')};
 }
 function visitRepForm(){
   return {start:fieldVal('vr_start'),end:fieldVal('vr_end'),people:fieldVal('vr_people'),topics:fieldVal('vr_topics'),results:fieldVal('vr_results'),recs:fieldVal('vr_recs'),attach:S._vr.attach};
@@ -4565,7 +4610,7 @@ function vLmVisits(){
   const pendReq=mine.filter(v=>['pending_lm','submitted'].includes(v.status)).length;
   const pendRep=mine.filter(v=>v.status==='reported').length;
   const row=v=>{const live=act.includes(v.status);
-    return `<tr><td>${esc((U(v.userId)||{}).name||'')}</td><td><b style="color:var(--navy);font-weight:600">${esc(v.org)}</b>${demoTag(v)}<div class="small muted">${esc(v.place||'')}</div></td><td>${fmt(v.date)}</td><td class="num">${v.durMin?minTxt(v.durMin):'—'}</td><td>${stTag(v.status)}</td><td><button class="btn ${live?'':'ghost'} sm" data-act="lmv-open" data-id="${v.id}">${live?'مراجعة':'عرض'}</button></td></tr>`};
+    return `<tr><td>${esc((U(v.userId)||{}).name||'')}</td><td><b style="color:var(--navy);font-weight:600">${esc(v.org)}</b>${demoTag(v)}<div class="small muted">${VS_KIND[v.kind]?VS_KIND[v.kind]+' · ':''}${esc(v.place||'')}</div></td><td>${fmt(v.date)}</td><td class="num">${v.durMin?minTxt(v.durMin):'—'}</td><td>${stTag(v.status)}</td><td><button class="btn ${live?'':'ghost'} sm" data-act="lmv-open" data-id="${v.id}">${live?'مراجعة':'عرض'}</button></td></tr>`};
   return `${pg('اعتماد الزيارات الميدانية','تعتمد طلب الزيارة قبل تنفيذها، ثم تعتمد تقريرها وشاهدها بعد التنفيذ.')}
   <div class="grid g3" style="margin-bottom:16px">${kpiTile('clock','var(--sky-2)','var(--teal)',pendReq,'طلبات بانتظار اعتمادك')}${kpiTile('file','var(--sky-2)','var(--teal)',pendRep,'تقارير بانتظار اعتمادك')}${kpiTile('check','var(--sky-2)','var(--teal)',mine.filter(v=>v.status==='closed').length,'مغلقة ومعتمدة')}</div>
   ${mine.length?`<div class="card tbl-wrap"><table><thead><tr><th>الموظف</th><th>الجهة</th><th>التاريخ</th><th>المدة</th><th>الحالة</th><th></th></tr></thead><tbody>${mine.map(row).join('')}</tbody></table></div>`:emptyBox('pin','لا توجد زيارات من موظفيك.')}`;
@@ -4575,7 +4620,7 @@ function vCommVisits(){
   const all=DB.visits.filter(v=>inc(v)&&v.status!=='draft');
   const pend=all.filter(v=>v.status==='pending_comm');
   const rest=all.filter(v=>v.status!=='pending_comm').sort((a,b)=>(b.at||'').localeCompare(a.at||''));
-  const row=(v,live)=>`<tr><td>${esc((U(v.userId)||{}).name||'')}</td><td><b style="color:var(--navy);font-weight:600">${esc(v.org)}</b>${demoTag(v)}<div class="small muted">${esc(v.place||'')}</div></td><td>${fmt(v.date)}</td><td>${stTag(v.status)}</td><td><button class="btn ${live?'':'ghost'} sm" data-act="cmv-open" data-id="${v.id}">${live?'مراجعة':'عرض'}</button></td></tr>`;
+  const row=(v,live)=>`<tr><td>${esc((U(v.userId)||{}).name||'')}</td><td><b style="color:var(--navy);font-weight:600">${esc(v.org)}</b>${demoTag(v)}<div class="small muted">${VS_KIND[v.kind]?VS_KIND[v.kind]+' · ':''}${esc(v.place||'')}</div></td><td>${fmt(v.date)}</td><td>${stTag(v.status)}</td><td><button class="btn ${live?'':'ghost'} sm" data-act="cmv-open" data-id="${v.id}">${live?'مراجعة':'عرض'}</button></td></tr>`;
   return `${pg('الزيارات الميدانية — الاتصال المؤسسي','موافقتكم المبدئية تسبق اعتماد الرئيس المباشر. وتصلكم نسخة من تقرير كل زيارة بعد إغلاقها.')}
   ${commDelegCard()}
   <div class="grid g3" style="margin-bottom:16px">${kpiTile('clock','var(--sky-2)','var(--teal)',pend.length,'بانتظار موافقتكم')}${kpiTile('check','var(--sky-2)','var(--teal)',all.filter(v=>v.status==='closed').length,'مغلقة بتقاريرها')}${kpiTile('pin','var(--sky-2)','var(--teal)',all.filter(v=>['pending_lm','approved','reported'].includes(v.status)).length,'جارية')}</div>
@@ -4606,7 +4651,7 @@ function commDelegCard(){
 function visitReadOnly(v){
   const u=U(v.userId)||{};
   const reported=['reported','closed'].includes(v.status)||v.durMin;
-  return `<div class="fgrid">${[['الموظف',u.name],['الجهة',v.org],['الموقع',v.place],['التاريخ',fmt(v.date)]].map(([a,b])=>`<div class="field"><label>${a}</label><div>${esc(b||'—')}</div></div>`).join('')}
+  return `<div class="fgrid">${[['الموظف',u.name],['نوع الزيارة',VS_KIND[v.kind]],['الجهة',v.org],['الموقع',v.place],['التاريخ',fmt(v.date)]].map(([a,b])=>`<div class="field"><label>${a}</label><div>${esc(b||'—')}</div></div>`).join('')}
   <div class="field full"><label>هدف الزيارة</label><div style="line-height:1.9">${esc(v.goals||'—')}</div></div>
   ${reported?`${[['من قابل',v.people],['الوقت',v.start?`${v.start} – ${v.end}`:''],['المدة',v.durMin?minTxt(v.durMin):'']].map(([a,b])=>`<div class="field"><label>${a}</label><div>${esc(b||'—')}</div></div>`).join('')}
   ${[['المحاور',v.topics],['أبرز النتائج',v.results],['التوصيات',v.recs]].map(([a,b])=>`<div class="field full"><label>${a}</label><div style="line-height:1.9">${esc(b||'—')}</div></div>`).join('')}
@@ -5801,6 +5846,8 @@ document.addEventListener('input',e=>{
   const t=e.target,d=t.dataset||{};
   if(t.id==='q'){S.f.q=t.value;const L=filteredCourses();$('#oppn').textContent=L.length;$('#oppgrid').innerHTML=L.length?`<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${L.map(c=>oppCard(c)).join('')}</div>`:`<div class="card empty">${ico('search')}<div>لا توجد نتائج مطابقة.</div></div>`}
   else if(d.act==='vs-dur'){ACT['vs-dur']()}
+  else if(d.act==='vs-peers'){const el=document.getElementById('vs_peers');if(el)el.innerHTML=vsPeersHint(t.value)}
+  else if(t.id==='vspq'){const el=document.getElementById('vsp_l');if(el)el.innerHTML=vsPeersList(t.value)}
   else if(d.act==='vr-dur'){ACT['vr-dur']()}
   else if(t.id==='mq'){S.mf.q=t.value;draw()}
   else if(t.id==='tq'){S.tf.q=t.value;draw()}
@@ -6399,7 +6446,7 @@ function ehSay() {
 // فتحلّ محلّها زخرفةُ الهوية وثلاثُ خطواتٍ تقول له كيف يبدأ.
 function ehHero(u, h, p, certs, n) {
   const fresh = ehFresh(u, h, certs);
-  const ideas = (typeof mineIdeas === 'function' ? mineIdeas().filter(c => c.by === u.id).length : 0);
+  const ideas = (typeof mineIdeas === 'function' ? mineIdeas().filter(c => c.userId === u.id).length : 0);
   const pc = Math.min(100, Math.max(0, p)), R = 52, C = 2 * Math.PI * R;
   const stats = [
     [certs, certs === 1 ? 'شهادة' : certs === 2 ? 'شهادتان' : certs <= 10 ? 'شهادات' : 'شهادة'],
@@ -8485,6 +8532,16 @@ function mineJunk(t) {
   return null;
 }
 
+/* ثلاثة أقسام. وما كُتب قبلها كان «أفكارًا استفدتها في مسيرتك» —
+   أي تجارب — فيُحسب فيها. والرد على الأسئلة يبقى لإدارة التدريب. */
+const MINE_SECS = [
+  ['q', 'الأسئلة', 'ما الذي تسأل عنه في عملك ويعرفه زميلٌ سبقك؟'],
+  ['sug', 'المقترحات', 'ما الذي تقترح تحسينه في عمل الجمعية أو التدريب؟'],
+  ['exp', 'التجارب', 'ما الذي تعلّمته في عملك ويستحقّ أن يعرفه زملاؤك؟']
+];
+const mineSecOf = c => MINE_SECS.some(x => x[0] === c.sec) ? c.sec : 'exp';
+const mineSec = () => MINE_SECS.some(x => x[0] === S._mnSec) ? S._mnSec : 'exp';
+
 const mineIdeas = () => (typeof threadFor === 'function' ? threadFor('general', 'box') : [])
   .filter(c => !c.kind || c.kind === 'idea' || c.kind === 'comment')
   .sort((a, b) => String(b.at).localeCompare(String(a.at)));
@@ -8511,7 +8568,8 @@ function mineVein(c, i) {
 }
 
 VIEWS.ideas = function () {
-  const L = mineIdeas(), n = L.length, lit = L.filter(c => (c.replies || []).length).length;
+  const sec = mineSec(), ALL = mineIdeas(), L = ALL.filter(c => mineSecOf(c) === sec), n = L.length, lit = L.filter(c => (c.replies || []).length).length;
+  const secN = k => ALL.filter(c => mineSecOf(c) === k).length, cur = MINE_SECS.find(x => x[0] === sec);
   return `<section class="mn">
   <div class="mn-rock" aria-hidden="true"></div>
   <div class="mn-walls" aria-hidden="true"><span class="mn-w mn-wl"></span><span class="mn-w mn-wr"></span></div>
@@ -8527,20 +8585,23 @@ VIEWS.ideas = function () {
    <div class="mn-stats"><span><b class="num">${num(n)}</b> ${n === 1 ? 'عِرق' : n === 2 ? 'عِرقان' : 'عروق'}</span>${lit ? `<span class="mn-s-lit"><b class="num">${num(lit)}</b> مضيئة</span>` : ''}<span>عمق <b class="num">${num(Math.max(1, n * 3))}</b> م</span></div>
   </header>
 
+  <div class="mn-sign mn-secs" role="tablist" aria-label="أقسام المنجم">${MINE_SECS.map(([k, l]) =>
+    `<button type="button" role="tab" aria-selected="${k === sec}" class="${k === sec ? 'on' : ''}" data-act="mn-sec" data-v="${k}">${l} <span class="num">${num(secN(k))}</span></button>`).join('')}</div>
+
   <div class="mn-dig">
-   <div class="mn-dig-h"><span class="mn-pick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21 12 12"/><path d="M4 9c4-5 12-5 16 0-5-2-11-2-16 0z"/><path d="M11 11l2 2"/></svg></span>احفر فكرتك</div>
-   <textarea class="inp" id="mn_t" rows="3" maxlength="1500" placeholder="ما الذي تعلّمته في عملك ويستحقّ أن يعرفه زملاؤك؟"></textarea>
+   <div class="mn-dig-h"><span class="mn-pick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21 12 12"/><path d="M4 9c4-5 12-5 16 0-5-2-11-2-16 0z"/><path d="M11 11l2 2"/></svg></span>احفر في «${cur[1]}»</div>
+   <textarea class="inp" id="mn_t" rows="3" maxlength="1500" placeholder="${esc(cur[2])}"></textarea>
    <div class="row between wrap" style="gap:10px;margin-top:12px">
     <div class="mn-sign" role="radiogroup" aria-label="التوقيع">
-     <button type="button" class="on" data-act="mn-sign" data-v="1">باسمي</button>
-     <button type="button" data-act="mn-sign" data-v="0">بدون اسم</button></div>
+     <button type="button" class="${S._mnAnon ? '' : 'on'}" data-act="mn-sign" data-v="1">باسمي</button>
+     <button type="button" class="${S._mnAnon ? 'on' : ''}" data-act="mn-sign" data-v="0">بدون اسم</button></div>
     <button class="btn mn-go" data-act="mine-send">أودِعها المنجم</button></div>
   </div>
 
   <div class="mn-shaft">
    ${n ? L.map(mineVein).join('') : `<div class="mn-empty">
-     <b>المنجم ما زال صخرًا</b>
-     <span>أول فكرة تُكتب هنا تصير أول عِرقٍ فيه، ويراها من يأتي بعدك.</span></div>`}
+     <b>${ALL.length ? `«${cur[1]}» ما زالت صخرًا` : 'المنجم ما زال صخرًا'}</b>
+     <span>أول ما يُكتب هنا يصير أول عِرقٍ فيه، ويراه من يأتي بعدك.</span></div>`}
   </div>
   <div class="mn-bottom" aria-hidden="true"></div>
   <div class="mn-floor">${n ? 'القاع — إلى الآن' : ''}</div>
@@ -8548,14 +8609,19 @@ VIEWS.ideas = function () {
 };
 
 Object.assign(ACT, {
+  'mn-sec'(t) {
+    const keep = fieldVal('mn_t');
+    S._mnSec = t.dataset.v; draw();
+    const el = $('#mn_t'); if (el && keep) el.value = keep;
+  },
   'mn-sign'(t) {
     S._mnAnon = t.dataset.v === '0';
-    document.querySelectorAll('.mn-sign button').forEach(b => b.classList.toggle('on', b.dataset.v === t.dataset.v));
+    document.querySelectorAll('.mn-dig .mn-sign button').forEach(b => b.classList.toggle('on', b.dataset.v === t.dataset.v));
   },
   'mine-send'() {
     const t = fieldVal('mn_t'), bad = mineJunk(t);
     if (bad) { toast('ما انحفرت بعد', bad); const el = $('#mn_t'); if (el) el.focus(); return }
-    const r = addComment(S.me, 'general', 'box', t, !!S._mnAnon, 'idea');
+    const r = addComment(S.me, 'general', 'box', t, !!S._mnAnon, 'idea', { sec: mineSec() });
     if (!r.ok) { toast('تعذّر الإيداع', r.msg); return }
     toast('انحفرت فكرتك', S._mnAnon ? 'بدون اسم' : 'باسمك');
     S._mnAnon = false; draw();
@@ -8644,6 +8710,9 @@ Object.assign(ACT, {
 .mn-sign{display:flex;background:rgba(3,12,20,.7);border:1px solid rgba(157,218,229,.18);border-radius:11px;padding:3px}
 .mn-sign button{padding:7px 15px;border-radius:9px;font-size:13px;color:#9FB8C8;font-weight:700}
 .mn-sign button.on{background:rgba(222,164,112,.9);color:#2A1A0C}
+.mn-secs{position:relative;z-index:1;max-width:620px;margin:22px auto 0;justify-content:center}
+.mn-secs button{flex:1}
+.mn-secs .num{opacity:.7;font-size:12px}
 .mn-go{background:#DEA470;color:#241607;font-weight:700}
 .mn-go:hover{background:#E9B687}
 
