@@ -4002,6 +4002,9 @@ function vAdmUsers(){
 function userModal(id){
   if(!guard('user.write'))return;
   const u=id?clone(U(id)):{id:'',name:'',email:'',roles:['employee'],deptId:'',jobId:'',managerId:'',title:'',empNo:'',phone:'',nid:'',active:true,demo:false};S.ue=u;
+  /* الخادم يرفض أن يغيّر مسؤول النظام صفاتِ حسابه أو حالته بنفسه، وكانت
+     الخانات مفتوحة: يؤشّر ويحفظ فيرى «تم الحفظ» ثم «رفض الخادم». تُعطَّل. */
+  const _self=!!id&&id===S.me;
   mask(`${mHead(id?'تحرير مستخدم':'مستخدم جديد',`البريد يجب أن ينتهي بـ @${esc(DB.settings.emailDomain||'—')}`)}<div class="m-b"><div class="fgrid">
    <div class="field full"><label for="us_n">الاسم الكامل *</label><input class="inp" id="us_n" value="${esc(u.name)}"></div>
    <div class="field full"><label for="us_e">البريد الرسمي *</label><input class="inp" id="us_e" type="email" dir="ltr" value="${esc(u.email)}"></div>
@@ -4012,11 +4015,11 @@ function userModal(id){
    <div class="field"><label>القسم / الإدارة</label><select class="inp" id="us_d">${options(DB.depts.map(d=>[d.id,(d.parent?'— ':'')+d.name]),u.deptId,'—')}</select></div>
    <div class="field"><label>الوصف الوظيفي</label><select class="inp" id="us_j">${options(DB.jobs.map(j=>[j.id,j.title]),u.jobId,'—')}</select></div>
    <div class="field full"><label>الرئيس المباشر</label><select class="inp" id="us_m">${options(DB.users.filter(x=>x.id!==u.id&&x.active!==false).map(x=>[x.id,x.name]),u.managerId,'—')}</select></div>
-   <div class="field full"><label>الصفات</label><div class="row wrap" style="gap:2px 16px">${Object.entries(ROLES).map(([k,v])=>`<label class="chk"><input type="checkbox" name="us_r" value="${k}" ${u.roles.includes(k)?'checked':''}>${v}</label>`).join('')}</div></div>
+   <div class="field full"><label>الصفات</label><div class="row wrap" style="gap:2px 16px">${Object.entries(ROLES).map(([k,v])=>`<label class="chk"><input type="checkbox" name="us_r" value="${k}" ${u.roles.includes(k)?'checked':''}${_self?' disabled':''}>${v}</label>`).join('')}</div>${_self?'<span class="ins">لا تغيّر صفات حسابك ولا حالته بنفسك؛ يغيّرها مسؤول نظامٍ آخر.</span>':''}</div>
    <div class="field full"><label for="us_tr">ملف المدرب (مطلوب لصفة «مدرب»)</label><select class="inp" id="us_tr">${options(DB.trainers.map(t=>[t.id,t.name]),u.trainerId||'','—')}</select></div></div></div><div class="m-f"><button class="btn sec" data-act="close">إلغاء</button><button class="btn" data-act="user-save">${id?'حفظ':'إنشاء الحساب'}</button></div>`,'wide');
 }
-function saveUser(){
-  if(!guard('user.write'))return;const u=S.ue;const n=fieldVal('us_n'),em=fieldVal('us_e').toLowerCase(),roles=fieldChecks('us_r'),mg=fieldVal('us_m');
+async function saveUser(){
+  if(!guard('user.write'))return;const u=S.ue;const n=fieldVal('us_n'),em=fieldVal('us_e').toLowerCase(),roles=u.id&&u.id===S.me?[...u.roles]:fieldChecks('us_r'),mg=fieldVal('us_m');
   if(!n||n.length<3){toast('الاسم مطلوب');return}
   if(!emailOk(em)){toast('بريد إلكتروني غير صالح');return}
   const dom=(DB.settings.emailDomain||'').toLowerCase();if(dom&&!em.endsWith('@'+dom)){toast('البريد خارج نطاق المؤسسة','@'+dom);return}
@@ -4037,9 +4040,13 @@ function saveUser(){
   Object.assign(u,{trainerId:roles.includes('trainer')?trId:null,name:n,email:em,title:fieldVal('us_t'),deptId:fieldVal('us_d')||null,jobId:fieldVal('us_j')||null,managerId:mg||null,roles,empNo:fieldVal('us_no')||u.empNo||'QB-'+(1001+DB.users.length),phone:ph,nid});
   if(u.id){DB.users[DB.users.findIndex(x=>x.id===u.id)]=u;audit('user.update','user',u.id,u.name+' — '+roles.join(','))}
   else{u.id=uid('u');DB.users.push(u);audit('user.create','user',u.id,u.name);notify(u.id,'تم إنشاء حسابك في منصة التطوير والتدريب','مرحبًا بك',`<p>أُنشئ حسابك على البريد <b class="num">${esc(em)}</b>. ادخل بحسابك المؤسسي للاطلاع على الفرص التدريبية.</p>`,'','home')}
-  commit('users');S.ue=null;closeLayer();
-  toast('تم حفظ المستخدم', _noJob ? 'بلا وصف وظيفي — لن يرى تقييم مهاراته ولن تُحسب له فجوة' : '');
-  draw();
+  commit('users');S.ue=null;closeLayer();draw();
+  /* «تم الحفظ» كان يظهر قبل أن يردّ الخادم، فإن رفض جاء بعده «رفض الخادم
+     الحفظ» والأولى لا تزال على الشاشة. يُنتظر الردّ الآن. */
+  clearTimeout(P.t);for(let i=0;P.busy&&i<40;i++)await new Promise(r=>setTimeout(r,150));
+  await flush();
+  if(P.base.users&&P.base.users[u.id]===JSON.stringify(u))toast('تم حفظ المستخدم', _noJob ? 'بلا وصف وظيفي — لن يرى تقييم مهاراته ولن تُحسب له فجوة' : '');
+  else if(P.failed)toast('لم يصل الحفظ إلى الخادم بعد','سيُعاد إرساله تلقائيًّا');
 }
 function toggleUser(id){
   if(!guard('user.write'))return;const u=U(id);if(!u)return;
@@ -4132,7 +4139,7 @@ function vAdmData(){
   <section class="card pad"><h3>البيانات التجريبية</h3><div class="h-sub" style="margin-bottom:10px">${hasDemo()?'موجودة حاليًا وموسومة «تجريبي»':'غير موجودة'}</div><div class="row wrap" style="gap:10px">${hasDemo()?'<button class="btn sec" data-act="purge-demo">حذف التجريبية وبدء التشغيل الفعلي</button>':'<button class="btn sec" data-act="load-demo">تحميل بيانات تجريبية</button>'}</div><div class="ins" style="margin-top:8px">حذف التجريبية يُبقي ما أنشأتَه أنت فعليًا (حسابات ودورات وسجلات).</div></section></div>
   <section class="card pad" style="border-color:var(--clay,#C36F61);background:rgba(195,111,97,.04)">
    <h3 style="color:var(--clay,#C36F61)">${ico('alert')} منطقة الخطر</h3>
-   <div class="h-sub" style="margin-bottom:10px">إجراءٌ واحدٌ لا رجعة فيه. كان بجانب «حذف التجريبية وبدء التشغيل الفعلي» وبالوزن نفسه، وهما زرّان متجاوران: أحدهما يُجهّز المنصة للعمل، والآخر يمحوها. فأُفرد هنا.</div>
+   <div class="h-sub" style="margin-bottom:10px">يمحو كل البيانات ولا رجعة فيه.</div>
    <button class="btn" style="background:var(--clay,#C36F61);border-color:var(--clay,#C36F61)" data-act="reset-all">تفريغ كل البيانات</button>
    <div class="ins" style="margin-top:8px">يُحذف كل شيء عدا حسابك: المستخدمون والدورات والسجلات والشهادات. لا يُسترجَع إلا بنسخةٍ احتياطية نزّلتها قبله.</div></section>
   <section class="card pad"><h3>حجم المجموعات</h3><div class="grid g4" style="margin-top:10px">${COLS.map(c=>`<div class="rate-row" style="border:0"><span class="small muted">${c}</span><b class="num">${DB[c].length}</b></div>`).join('')}</div></section>`;
@@ -4147,13 +4154,21 @@ async function pickRestore(file){
   let d;try{d=JSON.parse(await file.text())}catch(e){toast('الملف ليس JSON صالحًا');return}
   const err=!d||d.app!=='qb-training'?'الملف ليس نسخة احتياطية من هذه المنصة':!d.settings?'بنية الملف ناقصة (settings)':(d.schemaV||0)>(DB.settings.schemaV||2)?'نسخة الملف أحدث من المنصة':COLS.find(c=>c!=='audit'&&!Array.isArray(d[c]))?'مجموعة مفقودة أو تالفة: '+COLS.find(c=>c!=='audit'&&!Array.isArray(d[c])):!(d.users||[]).some(u=>(u.roles||[]).includes('sysadmin'))?'لا يوجد مسؤول نظام في النسخة':'';
   if(err){toast('تعذّرت الاستعادة',err);return}
-  S._restore=d;confirmBox('استعادة نسخة احتياطية',`ستُستبدل كل البيانات الحالية بنسخة بتاريخ <b class="num">${esc((d.at||'').slice(0,10))}</b> تحوي <b class="num">${(d.users||[]).length}</b> مستخدمًا و<b class="num">${(d.completions||[]).length}</b> إنجازًا. لا يمكن التراجع.`,'restore-ok');
+  S._restore=d;confirmBox('استعادة نسخة احتياطية',`ستُستبدل كل البيانات الحالية بنسخة بتاريخ <b class="num">${esc((d.at||'').slice(0,10))}</b> تحوي <b class="num">${(d.users||[]).length}</b> مستخدمًا و<b class="num">${(d.completions||[]).length}</b> إنجازًا. لا يمكن التراجع.<br><span class="small muted">سجل التدقيق يبقى كما هو، وتُسجَّل فيه الاستعادة.</span>`,'restore-ok');
 }
-function doRestore(){
-  const d=S._restore;if(!d)return;
-  COLS.forEach(c=>{DB[c]=Array.isArray(d[c])?d[c]:[]});DB.settings=Object.assign(clone(SETTINGS_DEFAULT),d.settings);
-  audit('restore','data','',`${(d.users||[]).length} مستخدمًا`);saveAll();S._restore=null;closeLayer();
-  if(!U(S.me)){S.me=null;S.role=null;toast('تمت الاستعادة','سجّل الدخول من جديد');}else toast('تمت الاستعادة');draw();
+/* الاستعادة في الخادم دفعةً واحدة (/api/restore): كانت تكتب كل صفٍّ
+   بالمزامنة العادية فيرفض الخادم سجلات التدريب، وتقول الشاشة «تمت» وقد
+   رجع نصفها. الآن لا «تمت» إلا بعد ردّه، ثم تُحمَّل البيانات منه من جديد. */
+async function doRestore(btn){
+  const d=S._restore;if(!d||S._restoring)return;
+  S._restoring=true;if(btn){btn.disabled=true;btn.textContent='جارٍ الاستعادة…'}
+  let r;
+  try{r=await api('/api/restore',{method:'POST',body:JSON.stringify(d)})}
+  catch(e){S._restoring=false;closeLayer();toast('لم تتم الاستعادة',(e.body&&e.body.error)||e.message||'تعذّر الاتصال بالخادم');return}
+  S._restore=null;S._restoring=false;closeLayer();
+  if(!r.stillMe){S.me=null;S.role=null;draw();toast('تمت الاستعادة','حسابك ليس في النسخة، فسجّل الدخول بحسابٍ منها');return}
+  try{await loadAll()}catch(e){}
+  toast('تمت الاستعادة',`${num(r.written)} سجلًّا كُتب و${num(r.deleted)} حُذف`);draw();
 }
 
 /* ================= التوجيه والأحداث والإقلاع ================= */
@@ -4303,7 +4318,7 @@ const ACT={
  newuser(){userModal('')},edituser(t){userModal(t.dataset.id)},'user-save'(){saveUser()},'user-toggle'(t){toggleUser(t.dataset.id)},
  newdept(){deptModal('')},editdept(t){deptModal(t.dataset.id)},'dept-save'(){saveDept()},
  'set-save'(){saveSettings()},
- backup(){doBackup()},'restore-ok'(){doRestore()},
+ backup(){doBackup()},'restore-ok'(el){doRestore(el)},
  integrity(){S.integ=integrity().map(i=>({k:i.k,label:i.label,n:i.n,fix:!!i.fix}));S._integFix=integrity();draw();audit('integrity','data','',`${S.integ.length} مشكلة`)},
  'integrity-fix'(){if(!guard('backup'))return;let n=0;integrity().forEach(i=>{if(i.fix){i.fix();n++}});audit('integrity.fix','data','',n+' معالجة');S.integ=integrity().map(i=>({k:i.k,label:i.label,n:i.n,fix:!!i.fix}));toast('تم الإصلاح',n+' فئة');draw()},
  'purge-demo'(){if(!guard('backup'))return;confirmBox('حذف البيانات التجريبية','سيُحذف كل ما وُسم «تجريبي» (مستخدمون ودورات وسجلات). ما أنشأتَه أنت فعليًا يبقى. لا يمكن التراجع إلا باستعادة نسخة احتياطية.','purge-ok')},
