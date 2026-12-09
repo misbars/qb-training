@@ -1540,9 +1540,12 @@ section[id]{scroll-margin-top:72px}
 /* الأرقام: لوحٌ ورقيٌّ يتداخل مع ذيل البطل، بلا فواصل */
 .hm-stats{width:calc(1130 * var(--u));max-width:calc(100% - 48px);margin:calc(-90 * var(--u)) auto 0;
  min-height:calc(200 * var(--u));padding:0 calc(66 * var(--u));align-content:center;
- background:var(--sd);border:0;border-radius:max(14px,calc(18 * var(--u)));box-shadow:none}
-.hm-stat{padding:0}
-.hm-stat+.hm-stat::before{display:none}
+ background:var(--sd);border:1px solid rgba(7,44,73,.07);border-radius:max(14px,calc(18 * var(--u)));
+ box-shadow:0 calc(22 * var(--u)) calc(48 * var(--u)) rgba(7,44,73,.14),0 2px 6px rgba(7,44,73,.05)}
+/* فواصل بين الأرقام: كلُّ رقمٍ في خانته، لا أرقامٌ سابحة في لوحة */
+.hm-stat{padding:0;position:relative}
+.hm-stat+.hm-stat::before{display:block;content:"";position:absolute;inset-inline-start:0;top:14%;bottom:14%;
+ width:1px;background:rgba(7,44,73,.16)}
 .hm-stat b{font-family:var(--font);font-weight:900;font-size:max(26px,calc(64 * var(--u)));line-height:1.05;color:var(--tl)}
 .hm-stat span{margin-top:calc(14 * var(--u));font-size:max(13px,calc(23.84 * var(--u)));font-weight:400;color:var(--nv)}
 
