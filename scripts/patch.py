@@ -1520,7 +1520,7 @@ section[id]{scroll-margin-top:72px}
 .hm-shot .glow{position:absolute;inset:0;z-index:1;pointer-events:none;
  background:radial-gradient(circle at 49% 13%,rgba(255,244,214,.38),rgba(157,218,229,.16) 13%,rgba(157,218,229,0) 27%)}
 .hm-shot::after{z-index:2;background:linear-gradient(90deg,rgba(7,44,73,0) 0%,rgba(7,44,73,.55) 55%,#072C49 100%)}
-.hm-hwrap>.hm-copy{position:absolute;z-index:3;top:0;inset-inline-start:calc(80 * var(--u));width:auto;min-height:0;
+.hm-hwrap>.hm-copy{position:absolute;z-index:3;top:0;inset-inline-start:calc(35 * var(--u));width:auto;min-height:0;
  padding:calc(103 * var(--u)) 0 0;align-items:flex-start;justify-content:flex-start}
 .hm-copy h1{flex-direction:row;align-items:flex-start;gap:0;font-family:var(--hd)}
 .hm-chip{flex:none;width:calc(161 * var(--u));height:calc(249 * var(--u));max-width:none;margin:0;
@@ -1528,9 +1528,11 @@ section[id]{scroll-margin-top:72px}
  background:linear-gradient(180deg,#007A97 0%,rgba(0,122,151,0) 100%);
  font-family:var(--hd);font-weight:900;font-size:calc(49 * var(--u));line-height:1.25;color:#fff;text-align:start}
 .hm-copy h1 em{font-family:var(--hd);font-weight:900;font-size:calc(221 * var(--u));line-height:1;color:var(--sk);
- margin:calc(23 * var(--u)) 0 0;white-space:nowrap}
+ margin:calc(46 * var(--u)) 0 calc(-8 * var(--u));white-space:nowrap}
 .hm-copy p{margin:calc(11 * var(--u)) 0 0;font-size:max(14px,calc(23.84 * var(--u)));font-weight:400;color:#fff;line-height:1.55}
-.hm-copy .hm-cta,.hm-cta-band .hm-cta{margin-top:calc(30 * var(--u));min-height:max(44px,calc(54 * var(--u)));
+.hm-copy .hm-cta,.hm-cta-band .hm-cta{margin-top:calc(30 * var(--u));}
+.hm-copy .hm-cta{margin-top:calc(38 * var(--u))}
+.hm-copy .hm-cta,.hm-cta-band .hm-cta{min-height:max(44px,calc(54 * var(--u)));
  padding:0 max(14px,calc(16 * var(--u)));gap:max(8px,calc(12 * var(--u)));border-radius:max(11px,calc(14 * var(--u)));
  background:#fff;color:var(--tl);font-size:max(15px,calc(26 * var(--u)));font-weight:600;box-shadow:0 14px 30px -18px rgba(0,0,0,.5)}
 .hm-cta .i{width:max(18px,calc(27 * var(--u)));height:max(18px,calc(27 * var(--u)))}
@@ -1675,7 +1677,7 @@ section[id]{scroll-margin-top:72px}
  .hm-chip{width:auto;height:auto;padding:8px 18px 9px;border-radius:12px;background:var(--tl);
   font-size:clamp(19px,5vw,26px);line-height:1.3}
  .hm-chip br{display:none}
- .hm-copy h1 em{font-size:clamp(76px,22vw,150px);margin-top:4px;line-height:1.02}
+ .hm-copy h1 em{font-size:clamp(76px,22vw,150px);margin-top:.2em;line-height:1.02}
  .hm-copy p{font-size:clamp(15px,3.9vw,18px);max-width:34ch;margin:10px auto 0}
  .hm-copy .hm-cta{margin-top:20px;font-size:16px;min-height:48px;padding:0 20px}
  .hm-shot{position:relative;left:auto;width:100%;max-width:520px;margin:6px auto 0;aspect-ratio:700/600;
