@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الرئيسية — منصة دال (اتجاه التصميم)</title>
+<link rel="stylesheet" href="dal.css">
+<style>
+/* ===== البطل ===== */
+.eh{min-height:440px;display:flex;align-items:center}
+.eh .copy{width:58%;padding:54px 56px 96px}
+.eh .date{font-size:15px;color:var(--sk);opacity:.9}
+.eh h1{font-family:var(--hd);font-weight:900;font-size:clamp(56px,7vw,104px);line-height:1;color:var(--sk);margin:14px 0 0}
+.eh p{font-size:clamp(17px,1.5vw,21px);color:rgba(255,255,255,.9);margin-top:18px;max-width:34ch;line-height:1.6}
+.eh .cta{display:flex;align-items:center;gap:22px;margin-top:30px;flex-wrap:wrap}
+.eh .cta .lnk{color:#fff;border-color:rgba(255,255,255,.4);font-weight:500}
+
+/* ===== المسار: الدرج ===== */
+.path{display:grid;grid-template-columns:1fr auto;gap:28px 40px;align-items:center;margin-top:0}
+.path h3{font-family:var(--hd);font-weight:900;font-size:clamp(28px,3vw,40px);line-height:1.25;margin-top:8px}
+.path .next{font-size:17px;color:var(--ink-2);margin-top:6px}
+.path .next b{color:var(--nv);font-weight:700}
+.stairs{grid-column:1/-1;display:flex;align-items:flex-end;gap:10px;height:70px;margin-top:10px}
+.stairs i{flex:1;border-radius:9px 9px 3px 3px;background:rgba(0,116,151,.13);position:relative}
+.stairs i.done{background:var(--tl)}
+.stairs i.cur{background:transparent;border:2px dashed var(--tl)}
+.stairs i.cur::after{content:"التالي";position:absolute;top:-30px;right:50%;transform:translateX(50%);font-size:13px;font-weight:700;color:var(--tl);white-space:nowrap}
+.path .meta{grid-column:1/-1;display:flex;justify-content:space-between;font-size:14.5px;color:var(--ink-3);margin-top:-14px}
+
+/* ===== المطلوب ومقترح ===== */
+.cols{display:grid;grid-template-columns:1fr 380px;gap:var(--gap);margin-top:56px;align-items:start}
+.todo .card{display:flex;align-items:center;gap:18px;padding:22px 24px}
+.todo .card+.card{margin-top:14px}
+.todo h4{font-size:18px;font-weight:700;line-height:1.45}
+.todo p{font-size:15.5px;color:var(--ink-2);margin-top:2px}
+.todo .card .btn{margin-inline-start:auto}
+.todo .grow{flex:1;min-width:0}
+.visit{flex-wrap:wrap}
+.track{flex-basis:100%;display:grid;grid-template-columns:repeat(4,1fr);margin-top:8px;padding-inline-start:70px}
+.track>div{position:relative;padding-top:22px;font-size:14px;color:var(--ink-3)}
+.track>div::before{content:"";position:absolute;top:4px;right:0;width:12px;height:12px;border-radius:50%;background:var(--sd);z-index:1}
+.track>div::after{content:"";position:absolute;top:9px;right:0;left:0;height:2px;background:var(--sd)}
+.track>div:last-child::after{display:none}
+.track>div.done{color:var(--nv)}
+.track>div.done::before,.track>div.done::after{background:var(--tl)}
+.track>div.cur{color:var(--tl);font-weight:700}
+.track>div.cur::before{background:#fff;border:3px solid var(--tl);width:14px;height:14px;top:3px}
+.track b{display:block;font-weight:700}
+.track small{font-size:12.5px}
+
+.sugg .item{display:flex;gap:14px;align-items:center}
+.sugg .item img{width:84px;height:84px;border-radius:14px;object-fit:cover;flex:none}
+.sugg h4{font-size:16.5px;font-weight:700;line-height:1.45}
+.sugg p{font-size:14px;color:var(--ink-3);margin-top:3px}
+
+@media (max-width:980px){
+  .eh{min-height:0;display:block}
+  .eh .shot{position:relative;width:100%;height:210px;inset:auto}
+  .eh .shot img{object-position:50% 30%}
+  .eh .shot::after{background:linear-gradient(180deg,rgba(7,44,73,0) 30%,#072C49 100%)}
+  .eh .copy{width:auto;padding:0 22px 78px;margin-top:-30px;position:relative}
+  .eh h1{font-size:60px}
+  .eh .cta .btn{flex:1}
+  .eh .cta{gap:14px}
+  .eh .cta .lnk{margin:0 auto}
+  .path{grid-template-columns:1fr}
+  .path .btn{width:100%}
+  .stairs{height:72px;gap:6px}
+  .cols{grid-template-columns:1fr;margin-top:40px}
+  .todo .card{flex-wrap:wrap;padding:18px}
+  .todo .card .btn{width:100%;margin:4px 0 0}
+  .track{padding:0}
+  .track>div{font-size:12.5px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+ <aside class="side">
+  <a class="brand" href="#"><img src="../public/dal.svg" alt=""><b>منصة دال</b></a>
+  <nav class="nav">
+   <a class="on" href="#"><svg class="i"><use href="icons.svg#home"/></svg>الرئيسية</a>
+   <a href="#"><svg class="i"><use href="icons.svg#book"/></svg>تعلّم</a>
+   <a href="#"><svg class="i"><use href="icons.svg#award"/></svg>سجلي</a>
+   <a href="#"><svg class="i"><use href="icons.svg#spark"/></svg>منجم الأفكار</a>
+   <a href="#"><svg class="i"><use href="icons.svg#user"/></svg>حسابي<span class="badge">3</span></a>
+  </nav>
+  <div class="side-foot"><span class="saved">محفوظ في الخادم · 05:24 م</span><span class="sig">Powered by Abdulrahman Alomar</span></div>
+ </aside>
+
+ <div class="main">
+  <header class="top">
+   <a class="m-brand" href="#"><img src="../public/dal.svg" alt=""><b>منصة دال</b></a>
+   <label class="search"><svg class="i"><use href="icons.svg#search"/></svg><input placeholder="ابحث عن دورة أو مدرب…"></label>
+   <span class="demo">بيانات تجريبية</span>
+   <button class="icon-btn" aria-label="الإشعارات"><svg class="i"><use href="icons.svg#bell"/></svg><span class="dot">3</span></button>
+   <div class="me"><div><b>تجربة ١</b><small>test1@qb.org.sa</small></div><span class="av">ت١</span></div>
+  </header>
+
+  <main class="page">
+   <section class="hero eh">
+    <div class="shot"><img src="../public/img/hero-stairs.jpg" alt=""></div>
+    <div class="copy">
+     <span class="date">الأربعاء · 29 جمادى الآخرة 1448هـ</span>
+     <h1>هلا تجربة</h1>
+     <p>تجاوزت مستهدف العام. وما بعد المستهدف يُحسب لك لا عليك.</p>
+     <div class="cta">
+      <a class="btn btn-w" href="#">ادخل دورة جديدة<svg class="i"><use href="icons.svg#left"/></svg></a>
+      <a class="lnk" href="#">أو سجّل إنجازًا خارجيًّا</a>
+     </div>
+    </div>
+   </section>
+   <div class="stats" style="--n:4">
+    <div class="stat hero-n"><b>40</b><span>ساعة هذا العام</span></div>
+    <div class="stat"><b>100%</b><span>من مستهدفك</span></div>
+    <div class="stat"><b>4</b><span>شهادات</span></div>
+    <div class="stat"><b>0</b><span>أفكار في المنجم</span></div>
+   </div>
+
+   <div class="orn"><i></i>من علّم غيره ما تعلّم ثبت عنده.<i></i></div>
+
+   <section class="paper path">
+    <div>
+     <span class="eyebrow">مسار الجمعية</span>
+     <h3>مسار التمثّل بالقرآن</h3>
+     <p class="next">التالي: <b>أوصاف القرآن في القرآن</b></p>
+    </div>
+    <a class="btn btn-p" href="#">ابدأ المسار<svg class="i"><use href="icons.svg#left"/></svg></a>
+    <div class="stairs" aria-label="0 من 7 محاور">
+     <i class="cur" style="height:22%"></i><i style="height:33%"></i><i style="height:44%"></i><i style="height:56%"></i><i style="height:67%"></i><i style="height:80%"></i><i style="height:100%"></i>
+    </div>
+    <div class="meta"><span>0 من 7 محاور</span><span>الشهادة في آخر درجة</span></div>
+   </section>
+
+   <div class="cols">
+    <section class="todo">
+     <div class="sec-h"><h2>المطلوب منك</h2><small>4 أمور</small></div>
+     <div class="card visit">
+      <span class="badge-ic"><svg class="i"><use href="icons.svg#pin"/></svg></span>
+      <div class="grow"><h4>أغلق زيارتك لـ «جمعية تحفيظ القرآن بعنيزة»</h4><p>ارفع التقرير والشاهد ليعتمدهما رئيسك</p></div>
+      <a class="btn btn-p btn-s" href="#"><svg class="i"><use href="icons.svg#upload"/></svg>ارفع التقرير</a>
+      <div class="track">
+       <div class="done"><b>قدّمتَها</b></div>
+       <div class="done"><b>رئيسك</b><small>نفّذ الزيارة</small></div>
+       <div class="cur"><b>التقرير والشاهد</b><small>منذ 56 يومًا</small></div>
+       <div><b>مغلقة</b></div>
+      </div>
+     </div>
+     <div class="card">
+      <span class="badge-ic"><svg class="i"><use href="icons.svg#smile"/></svg></span>
+      <div class="grow"><h4>رأيك في «السلامة المهنية والإسعافات الأولية»</h4><p>دقيقتان منك تصنعان دورةً أفضل لمن بعدك</p></div>
+      <a class="btn btn-o btn-s" href="#">شارك رأيك</a>
+     </div>
+     <div class="card">
+      <span class="badge-ic"><svg class="i"><use href="icons.svg#smile"/></svg></span>
+      <div class="grow"><h4>رأيك في «الحوكمة المؤسسية — المستوى الأول»</h4><p>دقيقتان منك تصنعان دورةً أفضل لمن بعدك</p></div>
+      <a class="btn btn-o btn-s" href="#">شارك رأيك</a>
+     </div>
+     <div class="card">
+      <span class="badge-ic"><svg class="i"><use href="icons.svg#target"/></svg></span>
+      <div class="grow"><h4>اعرف أين أنت</h4><p>مهارة لم تقِسها بعد — وحين تقيسها نقترح عليك ما يسدّ نقصك بالضبط</p></div>
+      <a class="btn btn-o btn-s" href="#">قِس مهاراتك</a>
+     </div>
+    </section>
+
+    <aside class="sugg">
+     <div class="sec-h"><h2>مقترح لك</h2><a href="#">كل الدورات</a></div>
+     <div class="card dl" style="padding-block:6px">
+      <a class="item" href="#"><img src="../public/img/gal-2.jpg" alt=""><div><h4>إتقان أحكام التجويد التطبيقي للمعلمين</h4><p>السبت 14 نوفمبر · حضوري · 6 ساعات</p></div></a>
+      <a class="item" href="#"><img src="../public/img/gal-3.jpg" alt=""><div><h4>أساليب تدريس الحلقات الحديثة</h4><p>السبت 21 نوفمبر · عن بُعد · 8 ساعات</p></div></a>
+      <a class="item" href="#"><img src="../public/img/gal-1.jpg" alt=""><div><h4>القيادة الإشرافية لرؤساء الأقسام</h4><p>السبت 28 نوفمبر · حضوري · 12 ساعة</p></div></a>
+     </div>
+    </aside>
+   </div>
+  </main>
+ </div>
+</div>
+<nav class="tabbar">
+ <a class="on" href="#"><svg class="i"><use href="icons.svg#home"/></svg>الرئيسية</a>
+ <a href="#"><svg class="i"><use href="icons.svg#book"/></svg>تعلّم</a>
+ <a href="#"><svg class="i"><use href="icons.svg#award"/></svg>سجلي</a>
+ <a href="#"><svg class="i"><use href="icons.svg#spark"/></svg>المنجم</a>
+ <a href="#"><svg class="i"><use href="icons.svg#user"/></svg>حسابي</a>
+</nav>
+</body>
+</html>
