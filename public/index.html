@@ -8851,7 +8851,7 @@ empTabsHtml = function () {
         const rated = c.id && DB.enrolls.some(e => e.courseId === c.id && (e.selfPre || e.selfPost));
         out.closest('.field').insertAdjacentHTML('afterend', `<div class="field full"><label for="cs_self">بطاقة التقييم القبلي والبعدي (اختياري — من ${N(SC_MIN)} إلى ${N(SC_MAX)} عبارات، سطر لكل عبارة)</label>
           <textarea class="inp" id="cs_self" rows="3" placeholder="أستطيع أن أكتب مقصد سورةٍ بلغةٍ يفهمها الطالب">${esc(scItems(c).join('\n'))}</textarea>
-          <div class="small muted" style="margin-top:4px;line-height:1.8">يقيّم المتدرب نفسه على كل عبارة من 1 إلى 5 عند التسجيل وبعد اعتماد إتمامه، ويظهر الفرق في قياس الأثر ← التعلّم. اكتبها بصوت المتدرب: «أستطيع…».${rated ? ' <b>قيّم عليها متدربون</b>: تعديلها لا يمسّ تقييماتهم السابقة، والبعدي يُسأل عن عبارات القبلي.' : ''}</div></div>`);
+          <div class="small muted" style="margin-top:4px;line-height:1.8">يقيّم المتدرب نفسه على كل عبارة من 1 إلى 5 عند التسجيل وبعد اعتماد إتمامه، ويظهر الفرق في قياس الأثر ← التعلّم. اكتبها بصوت المتدرب، مثل: «أكتب بصيغةٍ احترافية».${rated ? ' <b>قيّم عليها متدربون</b>: تعديلها لا يمسّ تقييماتهم السابقة، والبعدي يُسأل عن عبارات القبلي.' : ''}</div></div>`);
       }
       return r;
     };
