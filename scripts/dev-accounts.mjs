@@ -15,25 +15,34 @@ if (extra.length) { console.error('وسيطٌ غير معروف:', extra.join(' 
 
 export const LOCAL_PASSWORD = 'dal-local';
 
-// الصفة ← الحساب. «مدير الجمعية» ليس في البذرة فيُنشأ هنا.
+// الصفة ← الحساب. لا أسماء أشخاص: «تجربة ١» إلى «تجربة ٦»، وبريدها test1…test6.
+// وتبقى على صفوف البذرة نفسها ليرى الرئيسُ فريقًا والمدربُ برامج؛ نغيّر
+// الاسم والبريد وحدهما. و«مدير الجمعية» ليس في البذرة فيُنشأ هنا.
 const ACCOUNTS = [
-  ['الموظف',          'u_fahad',      'fahad.alotaibi@qb.org.sa'],
-  ['الرئيس المباشر',  'u_abdulaziz',  'abdulaziz.alsubaie@qb.org.sa'],
-  ['المدرب',          'u_trainer1',   'abdulrahman.alshathri@qb.org.sa'],
-  ['إدارة التدريب',   'u_noura',      'noura.alrashed@qb.org.sa'],
-  ['مدير الجمعية',    'u_gm',         'gm@qb.org.sa'],
-  ['مسؤول النظام',    'u_admin',      'admin@qb.org.sa'],
-];
-const GM = { id: 'u_gm', name: 'مدير الجمعية (حساب تجريبي)', email: 'gm@qb.org.sa', roles: ['gm'],
+  ['الموظف',          'u_fahad',      1],
+  ['الرئيس المباشر',  'u_abdulaziz',  2],
+  ['المدرب',          'u_trainer1',   3],
+  ['إدارة التدريب',   'u_noura',      4],
+  ['مدير الجمعية',    'u_gm',         5],
+  ['مسؤول النظام',    'u_admin',      6],
+].map(([label, id, n]) => [label, id, `test${n}@qb.org.sa`, 'تجربة ' + '٠١٢٣٤٥٦٧٨٩'[n]]);
+const GM = { id: 'u_gm', name: 'تجربة ٥', email: 'test5@qb.org.sa', roles: ['gm'],
   deptId: null, jobId: null, managerId: null, title: 'مدير الجمعية', empNo: 'GM-001', active: true, demo: true };
 
 const q = s => "'" + String(s).replace(/'/g, "''") + "'";
 const at = new Date().toISOString();
+// كل تعديلٍ يأخذ رقم تسلسلٍ جديدًا كما يفعل الخادم، فتلتقطه المزامنة
+const bump = `UPDATE meta SET v = CAST(v AS INTEGER) + 1 WHERE k='seq';`;
+const cur = `(SELECT CAST(v AS INTEGER) FROM meta WHERE k='seq')`;
 const sql = [
-  // رقمُ التسلسل يتقدّم مع الصف كما يفعل الخادم، فتلتقطه المزامنة
   `UPDATE meta SET v = CAST(v AS INTEGER) + 1 WHERE k='seq' AND NOT EXISTS (SELECT 1 FROM rows WHERE col='users' AND id='u_gm');`,
-  `INSERT OR IGNORE INTO rows(col,id,data,ver,seq,deleted,at,by) VALUES('users','u_gm',${q(JSON.stringify(GM))},1,(SELECT CAST(v AS INTEGER) FROM meta WHERE k='seq'),0,${q(at)},'dev-accounts');`,
+  `INSERT OR IGNORE INTO rows(col,id,data,ver,seq,deleted,at,by) VALUES('users','u_gm',${q(JSON.stringify(GM))},1,${cur},0,${q(at)},'dev-accounts');`,
 ];
+const rename = (col, id, set) => sql.push(bump,
+  `UPDATE rows SET data=json_set(data,${set}), ver=ver+1, seq=${cur}, at=${q(at)}, by='dev-accounts' WHERE col=${q(col)} AND id=${q(id)};`);
+for (const [, id, email, name] of ACCOUNTS) rename('users', id, `'$.name',${q(name)},'$.email',${q(email)}`);
+// والمدرب يظهر للموظفين في قائمة المدربين باسمه هناك أيضًا
+rename('trainers', 't1', `'$.name',${q('تجربة ٣')},'$.email','test3@qb.org.sa'`);
 const out = [];
 for (const [label, id, email] of ACCOUNTS) {
   const pw = STAGING ? 'Qb-' + crypto.randomBytes(5).toString('hex') : LOCAL_PASSWORD;
