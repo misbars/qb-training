@@ -897,8 +897,31 @@ function hmCount(){
       b.textContent=hmNum(Math.round(n*e));if(k<1)requestAnimationFrame(f)};
     b.textContent=hmNum(0);requestAnimationFrame(f)});
 }
+/* الأسئلة تنفتح وتنطوي بانسياب بدل القفز: نحرّك ارتفاع الصندوق بين حاليه */
+function hmAcc(){
+  document.querySelectorAll('.hm-acc details').forEach(d=>{
+    if(d._acc)return;d._acc=1;
+    const s=d.querySelector('summary'),p=d.querySelector('p');
+    s.addEventListener('click',e=>{
+      if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+      e.preventDefault();
+      const from=d.offsetHeight,opening=!d.open||d._shut;
+      if(d._an){d._an.cancel();d._an=null}
+      if(d._fd){d._fd.cancel();d._fd=null}
+      d._shut=!opening;d.classList.toggle('shut',!opening);
+      if(opening)d.open=true;
+      const to=opening?d.offsetHeight:s.offsetHeight+(d.offsetHeight-d.clientHeight);
+      const an=d.animate({height:[from+'px',to+'px']},{duration:opening?320:260,easing:'cubic-bezier(.4,0,.2,1)'});
+      d._fd=p.animate({opacity:opening?[0,1]:[1,0],transform:opening?['translateY(-6px)','none']:['none','translateY(-4px)']},
+        {duration:opening?300:180,delay:opening?60:0,easing:'ease-out',fill:'both'});
+      d._an=an;
+      an.onfinish=()=>{d._an=null;if(d._fd){d._fd.cancel();d._fd=null}
+        if(!opening){d.open=false;d._shut=false;d.classList.remove('shut')}};
+    });
+  });
+}
 function attachHome(){
-  hmCount();
+  hmCount();hmAcc();
   if(HMIO){HMIO.disconnect();HMIO=null}
   const els=document.querySelectorAll('.hm-rv');
   if(!els.length)return;
@@ -1400,6 +1423,7 @@ h=h.replace(_m14,r"""/* ===== الشاشة الرئيسية العامة ===== *
 .hm-acc summary svg{flex:none;width:18px;height:18px;stroke:var(--teal);fill:none;stroke-width:2.1;
  stroke-linecap:round;stroke-linejoin:round;transition:transform .22s ease}
 .hm-acc details[open] summary svg{transform:rotate(180deg)}
+.hm-acc details.shut summary svg{transform:none}
 .hm-acc details[open] summary{background:#fff}
 .hm-acc p{margin:0;padding:0 17px 16px;font-size:13.5px;line-height:1.85;color:var(--ink-2);background:#fff}
 
