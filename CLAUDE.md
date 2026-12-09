@@ -33,12 +33,20 @@ python3 scripts/patch.py scripts/original.html public/index.html
 و`routes = []` فيها **إلزامي** — بدونه تُورَث نطاقات الإنتاج ويسحبها
 نشرُ التجربة.
 
+## محادثات الصفات
+
+العمل مقسومٌ على محادثةٍ لكل صفة ومحادثةٍ عامة. **إن بدأت محادثتك باسم
+صفة، فاقرأ `docs/الصفات/README.md` ثم ملف صفتك قبل أي شيء.** محادثة الصفة
+تبني وتفحص محليًّا وتسلّم فرعها، ولا تنشر شيئًا، ولا حتى على التجربة.
+والمحادثة العامة وحدها تدمج وتنشر.
+
 ## التشغيل محليًا
 
 ```
 rm -rf .wrangler/state
 npx wrangler d1 migrations apply qb-training-db --local
 npx wrangler dev --port 8787 --local
+node scripts/dev-accounts.mjs   # حسابٌ لكل صفة، كلمة المرور dal-local
 ```
 
 Playwright و Chromium مثبّتان — لا تُعِد تثبيتهما.
