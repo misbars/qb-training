@@ -1020,6 +1020,13 @@ section[id]{scroll-margin-top:72px}
   height:auto;border-radius:0;overflow:hidden}
  .hm-shot img.fg{left:1.15%;height:100%;width:97.7%;bottom:0}
  .hm-shot::after{background:linear-gradient(180deg,#072C49 0%,rgba(7,44,73,0) 30%,rgba(7,44,73,0) 70%,rgba(7,44,73,.55) 100%)}
+ /* الصورة تذوب في البطاقة: لا حوافّ مستطيلة، ولا يظهر طرفُ الدرج المقصوص أسفلها */
+ .hm-shot{max-width:none;width:calc(100% + 24px);margin:0 -12px -44px;aspect-ratio:700/560;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 16%,#000 84%,transparent 100%),linear-gradient(180deg,transparent 0,#000 14%,#000 66%,transparent 90%);
+  -webkit-mask-composite:source-in;
+  mask-image:linear-gradient(90deg,transparent 0,#000 16%,#000 84%,transparent 100%),linear-gradient(180deg,transparent 0,#000 14%,#000 66%,transparent 90%);
+  mask-composite:intersect}
+ .hm-shot::after{display:none}
  .hm-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 8px;max-width:calc(100% - 44px);
   margin-top:-48px;padding:20px 12px;min-height:0}
  .hm-stat b{font-size:clamp(30px,8vw,44px)}
@@ -1068,6 +1075,7 @@ section[id]{scroll-margin-top:72px}
  .hm-foot::after{width:100%;height:1px;margin-top:10px;opacity:.25}
 }
 @media(min-width:900px) and (max-width:1199px){.hm-copy h1{gap:14px}}
+html:has(.hm),body:has(.hm){background:#fff}
 @media(max-width:899px){.hm-stats>.hm-stat:last-child:nth-child(odd){grid-column:1/-1}}
 @media(max-width:560px){
  .hm-nav{display:none}
