@@ -170,7 +170,18 @@ async function readCtx(ses, S) {
     const t = users.find(u => u.id === uid), ap = effective();
     return !(t && t.managerId && ap.length === 1 && ap[0].id === t.managerId);
   };
-  return { team: () => teamIds, commOn: () => commOn, commOnFor, isComm: () => isComm, sameUnit, salt: await vSecret(S) };
+  /* برامج المدرب: ما أُسند إلى ملفه (trainerId) من دورات مسجلة ومواد
+     ومقروءة ودورات حضورية، ودروسُ دوراته المسجلة (التقدّم يُسجَّل بالدرس).
+     عليها وحدها تُفتح له سجلاتُ متدربيه وتعليقاتهم في rules.js. */
+  let tprog = null;
+  if (ses.role === 'trainer' && ses.user.trainerId) {
+    const tid = ses.user.trainerId, mine = rs => rs.filter(r => r && r.trainerId === tid);
+    const libs = mine(await S.all('libs'));
+    tprog = { lib: new Set(libs.map(l => l.id)), reading: new Set(mine(await S.all('readings')).map(r => r.id)),
+      course: new Set(mine(await S.all('courses')).map(c => c.id)),
+      lesson: new Set(libs.flatMap(l => (l.modules || []).flatMap(m => (m.lessons || []).map(x => x.id)))) };
+  }
+  return { team: () => teamIds, commOn: () => commOn, commOnFor, isComm: () => isComm, sameUnit, tprog, salt: await vSecret(S) };
 }
 
 async function snapshot(ses, S) {
