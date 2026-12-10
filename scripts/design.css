@@ -291,6 +291,7 @@ html.side-off .nav-h::after{display:none}
   .app .eh-stats span:nth-child(2){grid-column:2;grid-row:2}
   .app .eh-stats span:nth-child(1)::before{display:none}
   .app .eh-stats span{font-size:14px}
+  .app .eh-num>span{font-size:14px}
   .app .eh-cta{gap:12px}
   /* لوحة إدارة التدريب: لوح الأرقام ٢×٢ */
   .app .hero:has(+ .grid.g4){padding-bottom:80px}
