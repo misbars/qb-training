@@ -1,0 +1,230 @@
+[test1 1440] بعد الدخول: {"dg":1,"h":"أهلًا بك يا تجربة","line":"هنا تدريبك في مكانٍ واحد: مسارك ودوراتك وساعاتك وشهاداتك.","pts":0,"btns":["ابدأ الجولة","لاحقًا"],"role":"employee","view":"home","sw":1440,"tip":""}
+[test1 1440] بعد «لاحقًا»: dg= 0
+[test1 1440] بعد إعادة التحميل: dg= 0
+[test1 1440] «ابدأ الجولة»:
+[test1 1440]   السابق من 2 ← 1 من 4 employee/home «هنا تبدأ»
+[test1 1440]   1 من 4 نقاط=4/0 employee/home «هنا تبدأ» زر=«التالي» spot=true coverEl=false coverTab=false out=false sw=1440
+[test1 1440]   2 من 4 نقاط=4/1 employee/track «مسارك» زر=«التالي» spot=true coverEl=false coverTab=false out=false sw=1440
+[test1 1440]   3 من 4 نقاط=4/2 employee/record «سجلي» زر=«التالي» spot=true coverEl=false coverTab=false out=false sw=1440
+[test1 1440]   4 من 4 نقاط=4/3 employee/home «جاهز» زر=«ابدأ درسي» spot=true coverEl=false coverTab=false out=false sw=1440
+[test1 1440]   بعد النهاية: {"open":false,"dim":false,"view":"employee/player"}
+[test1 1440] «تخطّ» عند 2 من 4 ← أُغلقت: true
+[test1 1440] إعادة من قائمة الحساب ← بدأت من 1 من 4
+[test1 1440]   Esc أوقفها: true
+[test1 1440] نصيحة حسابي: ظهرت «ملفك ومهاراتك وإشعاراتك. ومن قائمة حسابك أعلى الصفحة تعيد الجولة التعريفية.»
+[test1 1440] من «ملفي» ← بدأت من 1 من 4
+[test1 1440] نصيحة المكتبة: ظهرت 1440
+[test1 1440]   «فهمت» ← بقيت؟ false
+[test1 1440]   بعد إعادة التحميل ← عادت؟ false
+[test1 1440] نصيحة المنجم: ظهرت
+[test1 1440]   غادرتُ ثم رجعت ← عادت؟ false
+[test1 1440]   حسابي بعد مغادرتها ← عادت؟ false
+[test1 1440]   المنجم بعد إعادة التحميل ← عادت؟ false
+[test1 1440] أخطاء الصفحة: لا شيء
+[test1 390] بعد الدخول: {"dg":1,"h":"أهلًا بك يا تجربة","line":"هنا تدريبك في مكانٍ واحد: مسارك ودوراتك وساعاتك وشهاداتك.","pts":0,"btns":["ابدأ الجولة","لاحقًا"],"role":"employee","view":"home","sw":390,"tip":""}
+[test1 390] بعد «لاحقًا»: dg= 0
+[test1 390] بعد إعادة التحميل: dg= 0
+[test1 390] «ابدأ الجولة»:
+[test1 390]   السابق من 2 ← 1 من 4 employee/home «هنا تبدأ»
+[test1 390]   1 من 4 نقاط=4/0 employee/home «هنا تبدأ» زر=«التالي» spot=true coverEl=false coverTab=false out=false sw=390
+[test1 390]   2 من 4 نقاط=4/1 employee/track «مسارك» زر=«التالي» spot=true coverEl=false coverTab=false out=false sw=390
+[test1 390]   3 من 4 نقاط=4/2 employee/record «سجلي» زر=«التالي» spot=true coverEl=false coverTab=false out=false sw=390
+[test1 390]   4 من 4 نقاط=4/3 employee/home «جاهز» زر=«ابدأ درسي» spot=true coverEl=false coverTab=false out=false sw=390
+[test1 390]   بعد النهاية: {"open":false,"dim":false,"view":"employee/player"}
+[test1 390] «تخطّ» عند 2 من 4 ← أُغلقت: true
+[test1 390] إعادة من قائمة الحساب ← بدأت من 1 من 4
+[test1 390]   Esc أوقفها: true
+[test1 390] نصيحة حسابي: ظهرت «ملفك ومهاراتك وإشعاراتك. ومن قائمة حسابك أعلى الصفحة تعيد الجولة التعريفية.»
+[test1 390] من «ملفي» ← بدأت من 1 من 4
+[test1 390] نصيحة المكتبة: ظهرت 390
+[test1 390]   «فهمت» ← بقيت؟ false
+[test1 390]   بعد إعادة التحميل ← عادت؟ false
+[test1 390] نصيحة المنجم: ظهرت
+[test1 390]   غادرتُ ثم رجعت ← عادت؟ false
+[test1 390]   حسابي بعد مغادرتها ← عادت؟ false
+[test1 390]   المنجم بعد إعادة التحميل ← عادت؟ false
+[test1 390] أخطاء الصفحة: لا شيء
+[test2 1440] بعد الدخول: {"dg":1,"h":"أهلًا بك يا تجربة","line":"هنا تدريبك في مكانٍ واحد: مسارك ودوراتك وساعاتك وشهاداتك.","pts":0,"btns":["ابدأ الجولة","لاحقًا"],"role":"employee","view":"home","sw":1440,"tip":""}
+[test2 1440] بعد «لاحقًا»: dg= 0
+[test2 1440] بعد إعادة التحميل: dg= 0
+[test2 1440] «ابدأ الجولة»:
+[test2 1440]   السابق من 2 ← 1 من 4 employee/home «هنا تبدأ»
+[test2 1440]   1 من 4 نقاط=4/0 employee/home «هنا تبدأ» زر=«التالي» spot=true coverEl=false coverTab=false out=false sw=1440
+[test2 1440]   2 من 4 نقاط=4/1 employee/track «مسارك» زر=«التالي» spot=true coverEl=false coverTab=false out=false sw=1440
+[test2 1440]   3 من 4 نقاط=4/2 employee/record «سجلي» زر=«التالي» spot=true coverEl=false coverTab=false out=false sw=1440
+[test2 1440]   4 من 4 نقاط=4/3 employee/home «جاهز» زر=«ابدأ درسي» spot=true coverEl=false coverTab=false out=false sw=1440
+[test2 1440]   بعد النهاية: {"open":false,"dim":false,"view":"employee/track"}
+[test2 1440] «تخطّ» عند 2 من 4 ← أُغلقت: true
+[test2 1440] إعادة من قائمة الحساب ← بدأت من 1 من 4
+[test2 1440]   Esc أوقفها: true
+[test2 1440] نصيحة حسابي: ظهرت «ملفك ومهاراتك وإشعاراتك. ومن قائمة حسابك أعلى الصفحة تعيد الجولة التعريفية.»
+[test2 1440] من «ملفي» ← بدأت من 1 من 4
+[test2 1440] نصيحة المكتبة: ظهرت 1440
+[test2 1440]   «فهمت» ← بقيت؟ false
+[test2 1440]   بعد إعادة التحميل ← عادت؟ false
+[test2 1440] نصيحة المنجم: ظهرت
+[test2 1440]   غادرتُ ثم رجعت ← عادت؟ false
+[test2 1440]   حسابي بعد مغادرتها ← عادت؟ false
+[test2 1440]   المنجم بعد إعادة التحميل ← عادت؟ false
+[test2 1440] بعد التحويل إلى linemgr : {"dg":1,"h":"أهلًا بك يا تجربة","line":"هنا فريقك: أين وصل كل واحد، وما الذي ينتظر اعتمادك.","pts":0,"btns":["ابدأ الجولة","لاحقًا"],"role":"linemgr","view":"team","sw":1440,"tip":""}
+[test2 1440]   السابق من 2 ← 1 من 3 linemgr/team «فريقك»
+[test2 1440]   1 من 3 نقاط=3/0 linemgr/team «فريقك» زر=«التالي» spot=true coverEl=false coverTab=false out=false sw=1440
+[test2 1440]   2 من 3 نقاط=3/1 linemgr/team «ما تتابعه لهم» زر=«التالي» spot=true coverEl=false coverTab=false out=false sw=1440
+[test2 1440]   3 من 3 نقاط=3/2 linemgr/lmvisits «ما ينتظر اعتمادك» زر=«تمّ» spot=true coverEl=false coverTab=false out=false sw=1440
+[test2 1440]   بعد النهاية: {"open":false,"dim":false,"view":"linemgr/lmvisits"}
+[test2 1440] بعد إعادة التحميل: dg= 0
+[test2 1440] أخطاء الصفحة: لا شيء
+[test2 390] بعد الدخول: {"dg":1,"h":"أهلًا بك يا تجربة","line":"هنا تدريبك في مكانٍ واحد: مسارك ودوراتك وساعاتك وشهاداتك.","pts":0,"btns":["ابدأ الجولة","لاحقًا"],"role":"employee","view":"home","sw":390,"tip":""}
+[test2 390] بعد «لاحقًا»: dg= 0
+[test2 390] بعد إعادة التحميل: dg= 0
+[test2 390] «ابدأ الجولة»:
+[test2 390]   السابق من 2 ← 1 من 4 employee/home «هنا تبدأ»
+[test2 390]   1 من 4 نقاط=4/0 employee/home «هنا تبدأ» زر=«التالي» spot=true coverEl=false coverTab=false out=false sw=390
+[test2 390]   2 من 4 نقاط=4/1 employee/track «مسارك» زر=«التالي» spot=true coverEl=false coverTab=false out=false sw=390
+[test2 390]   3 من 4 نقاط=4/2 employee/record «سجلي» زر=«التالي» spot=true coverEl=false coverTab=false out=false sw=390
+[test2 390]   4 من 4 نقاط=4/3 employee/home «جاهز» زر=«ابدأ درسي» spot=true coverEl=false coverTab=false out=false sw=390
+[test2 390]   بعد النهاية: {"open":false,"dim":false,"view":"employee/track"}
+[test2 390] «تخطّ» عند 2 من 4 ← أُغلقت: true
+[test2 390] إعادة من قائمة الحساب ← بدأت من 1 من 4
+[test2 390]   Esc أوقفها: true
+[test2 390] نصيحة حسابي: ظهرت «ملفك ومهاراتك وإشعاراتك. ومن قائمة حسابك أعلى الصفحة تعيد الجولة التعريفية.»
+[test2 390] من «ملفي» ← بدأت من 1 من 4
+[test2 390] نصيحة المكتبة: ظهرت 390
+[test2 390]   «فهمت» ← بقيت؟ false
+[test2 390]   بعد إعادة التحميل ← عادت؟ false
+[test2 390] نصيحة المنجم: ظهرت
+[test2 390]   غادرتُ ثم رجعت ← عادت؟ false
+[test2 390]   حسابي بعد مغادرتها ← عادت؟ false
+[test2 390]   المنجم بعد إعادة التحميل ← عادت؟ false
+[test2 390] بعد التحويل إلى linemgr : {"dg":1,"h":"أهلًا بك يا تجربة","line":"هنا فريقك: أين وصل كل واحد، وما الذي ينتظر اعتمادك.","pts":0,"btns":["ابدأ الجولة","لاحقًا"],"role":"linemgr","view":"team","sw":390,"tip":""}
+[test2 390]   السابق من 2 ← 1 من 3 linemgr/team «فريقك»
+[test2 390]   1 من 3 نقاط=3/0 linemgr/team «فريقك» زر=«التالي» spot=true coverEl=false coverTab=false out=false sw=390
+[test2 390]   2 من 3 نقاط=3/1 linemgr/team «ما تتابعه لهم» زر=«التالي» spot=true coverEl=false coverTab=false out=false sw=390
+[test2 390]   3 من 3 نقاط=3/2 linemgr/lmvisits «ما ينتظر اعتمادك» زر=«تمّ» spot=true coverEl=false coverTab=false out=false sw=390
+[test2 390]   بعد النهاية: {"open":false,"dim":false,"view":"linemgr/lmvisits"}
+[test2 390] بعد إعادة التحميل: dg= 0
+[test2 390] أخطاء الصفحة: لا شيء
+[test3 1440] بعد الدخول: {"dg":1,"h":"أهلًا بك يا تجربة","line":"هنا برامجك التدريبية ومتدربوك في مكانٍ واحد.","pts":3,"btns":["ابدأ"],"role":"trainer","view":"tdash","sw":1440,"tip":""}
+[test3 1440] بعد «ابدأ»: dg= 0
+[test3 1440] بعد إعادة التحميل: dg= 0
+[test3 1440] أخطاء الصفحة: لا شيء
+[test3 390] بعد الدخول: {"dg":1,"h":"أهلًا بك يا تجربة","line":"هنا برامجك التدريبية ومتدربوك في مكانٍ واحد.","pts":3,"btns":["ابدأ"],"role":"trainer","view":"tdash","sw":390,"tip":""}
+[test3 390] بعد «ابدأ»: dg= 0
+[test3 390] بعد إعادة التحميل: dg= 0
+[test3 390] أخطاء الصفحة: لا شيء
+[test4 1440] بعد الدخول: {"dg":1,"h":"أهلًا بك يا تجربة","line":"هنا تدريبك في مكانٍ واحد: مسارك ودوراتك وساعاتك وشهاداتك.","pts":0,"btns":["ابدأ الجولة","لاحقًا"],"role":"employee","view":"home","sw":1440,"tip":""}
+[test4 1440] بعد «لاحقًا»: dg= 0
+[test4 1440] بعد إعادة التحميل: dg= 0
+[test4 1440] «ابدأ الجولة»:
+[test4 1440]   السابق من 2 ← 1 من 4 employee/home «هنا تبدأ»
+[test4 1440]   1 من 4 نقاط=4/0 employee/home «هنا تبدأ» زر=«التالي» spot=true coverEl=false coverTab=false out=false sw=1440
+[test4 1440]   2 من 4 نقاط=4/1 employee/track «مسارك» زر=«التالي» spot=true coverEl=false coverTab=false out=false sw=1440
+[test4 1440]   3 من 4 نقاط=4/2 employee/record «سجلي» زر=«التالي» spot=true coverEl=false coverTab=false out=false sw=1440
+[test4 1440]   4 من 4 نقاط=4/3 employee/home «جاهز» زر=«ابدأ درسي» spot=true coverEl=false coverTab=false out=false sw=1440
+[test4 1440]   بعد النهاية: {"open":false,"dim":false,"view":"employee/track"}
+[test4 1440] «تخطّ» عند 2 من 4 ← أُغلقت: true
+[test4 1440] إعادة من قائمة الحساب ← بدأت من 1 من 4
+[test4 1440]   Esc أوقفها: true
+[test4 1440] نصيحة حسابي: ظهرت «ملفك ومهاراتك وإشعاراتك. ومن قائمة حسابك أعلى الصفحة تعيد الجولة التعريفية.»
+[test4 1440] من «ملفي» ← بدأت من 1 من 4
+[test4 1440] نصيحة المكتبة: ظهرت 1440
+[test4 1440]   «فهمت» ← بقيت؟ false
+[test4 1440]   بعد إعادة التحميل ← عادت؟ false
+[test4 1440] نصيحة المنجم: ظهرت
+[test4 1440]   غادرتُ ثم رجعت ← عادت؟ false
+[test4 1440]   حسابي بعد مغادرتها ← عادت؟ false
+[test4 1440]   المنجم بعد إعادة التحميل ← عادت؟ false
+[test4 1440] بعد التحويل إلى trainmgr:dash : {"dg":1,"h":"أهلًا بك يا تجربة","line":"هنا إدارة التدريب: الطلبات والمحتوى والمتدربون والتقارير.","pts":3,"btns":["ابدأ"],"role":"trainmgr","view":"dash","sw":1440,"tip":""}
+[test4 1440] بعد إعادة التحميل: dg= 0
+[test4 1440] أخطاء الصفحة: لا شيء
+[test4 390] بعد الدخول: {"dg":1,"h":"أهلًا بك يا تجربة","line":"هنا تدريبك في مكانٍ واحد: مسارك ودوراتك وساعاتك وشهاداتك.","pts":0,"btns":["ابدأ الجولة","لاحقًا"],"role":"employee","view":"home","sw":390,"tip":""}
+[test4 390] بعد «لاحقًا»: dg= 0
+[test4 390] بعد إعادة التحميل: dg= 0
+[test4 390] «ابدأ الجولة»:
+[test4 390]   السابق من 2 ← 1 من 4 employee/home «هنا تبدأ»
+[test4 390]   1 من 4 نقاط=4/0 employee/home «هنا تبدأ» زر=«التالي» spot=true coverEl=false coverTab=false out=false sw=390
+[test4 390]   2 من 4 نقاط=4/1 employee/track «مسارك» زر=«التالي» spot=true coverEl=false coverTab=false out=false sw=390
+[test4 390]   3 من 4 نقاط=4/2 employee/record «سجلي» زر=«التالي» spot=true coverEl=false coverTab=false out=false sw=390
+[test4 390]   4 من 4 نقاط=4/3 employee/home «جاهز» زر=«ابدأ درسي» spot=true coverEl=false coverTab=false out=false sw=390
+[test4 390]   بعد النهاية: {"open":false,"dim":false,"view":"employee/track"}
+[test4 390] «تخطّ» عند 2 من 4 ← أُغلقت: true
+[test4 390] إعادة من قائمة الحساب ← بدأت من 1 من 4
+[test4 390]   Esc أوقفها: true
+[test4 390] نصيحة حسابي: ظهرت «ملفك ومهاراتك وإشعاراتك. ومن قائمة حسابك أعلى الصفحة تعيد الجولة التعريفية.»
+[test4 390] من «ملفي» ← بدأت من 1 من 4
+[test4 390] نصيحة المكتبة: ظهرت 390
+[test4 390]   «فهمت» ← بقيت؟ false
+[test4 390]   بعد إعادة التحميل ← عادت؟ false
+[test4 390] نصيحة المنجم: ظهرت
+[test4 390]   غادرتُ ثم رجعت ← عادت؟ false
+[test4 390]   حسابي بعد مغادرتها ← عادت؟ false
+[test4 390]   المنجم بعد إعادة التحميل ← عادت؟ false
+[test4 390] بعد التحويل إلى trainmgr:dash : {"dg":1,"h":"أهلًا بك يا تجربة","line":"هنا إدارة التدريب: الطلبات والمحتوى والمتدربون والتقارير.","pts":3,"btns":["ابدأ"],"role":"trainmgr","view":"dash","sw":390,"tip":""}
+[test4 390] بعد إعادة التحميل: dg= 0
+[test4 390] أخطاء الصفحة: لا شيء
+[test5 1440] بعد الدخول: {"dg":1,"h":"أهلًا بك يا تجربة","line":"هنا صورة التدريب في الجمعية كلها، للاطلاع والمتابعة.","pts":3,"btns":["ابدأ"],"role":"gm","view":"dash","sw":1440,"tip":""}
+[test5 1440] بعد «ابدأ»: dg= 0
+[test5 1440] بعد إعادة التحميل: dg= 0
+[test5 1440] أخطاء الصفحة: لا شيء
+[test5 390] بعد الدخول: {"dg":1,"h":"أهلًا بك يا تجربة","line":"هنا صورة التدريب في الجمعية كلها، للاطلاع والمتابعة.","pts":3,"btns":["ابدأ"],"role":"gm","view":"dash","sw":390,"tip":""}
+[test5 390] بعد «ابدأ»: dg= 0
+[test5 390] بعد إعادة التحميل: dg= 0
+[test5 390] أخطاء الصفحة: لا شيء
+[test6 1440] بعد الدخول: {"dg":1,"h":"أهلًا بك يا تجربة","line":"هنا إدارة المنصة نفسها: من يدخل، وبأي صفة، وكيف تُضبط.","pts":3,"btns":["ابدأ"],"role":"sysadmin","view":"adm-users","sw":1440,"tip":""}
+[test6 1440] بعد «ابدأ»: dg= 0
+[test6 1440] بعد إعادة التحميل: dg= 0
+[test6 1440] أخطاء الصفحة: لا شيء
+[test6 390] بعد الدخول: {"dg":1,"h":"أهلًا بك يا تجربة","line":"هنا إدارة المنصة نفسها: من يدخل، وبأي صفة، وكيف تُضبط.","pts":3,"btns":["ابدأ"],"role":"sysadmin","view":"adm-users","sw":390,"tip":""}
+[test6 390] بعد «ابدأ»: dg= 0
+[test6 390] بعد إعادة التحميل: dg= 0
+[test6 390] أخطاء الصفحة: لا شيء
+[test7 1440] بعد الدخول: {"dg":1,"h":"أهلًا بك يا تجربة","line":"هنا تدريبك في مكانٍ واحد: مسارك ودوراتك وساعاتك وشهاداتك.","pts":0,"btns":["ابدأ الجولة","لاحقًا"],"role":"employee","view":"home","sw":1440,"tip":""}
+[test7 1440] بعد «لاحقًا»: dg= 0
+[test7 1440] بعد إعادة التحميل: dg= 0
+[test7 1440] «ابدأ الجولة»:
+[test7 1440]   السابق من 2 ← 1 من 4 employee/home «هنا تبدأ»
+[test7 1440]   1 من 4 نقاط=4/0 employee/home «هنا تبدأ» زر=«التالي» spot=true coverEl=false coverTab=false out=false sw=1440
+[test7 1440]   2 من 4 نقاط=4/1 employee/track «مسارك» زر=«التالي» spot=true coverEl=false coverTab=false out=false sw=1440
+[test7 1440]   3 من 4 نقاط=4/2 employee/record «سجلي» زر=«التالي» spot=true coverEl=false coverTab=false out=false sw=1440
+[test7 1440]   4 من 4 نقاط=4/3 employee/home «جاهز» زر=«ابدأ درسي» spot=true coverEl=false coverTab=false out=false sw=1440
+[test7 1440]   بعد النهاية: {"open":false,"dim":false,"view":"employee/player"}
+[test7 1440] «تخطّ» عند 2 من 4 ← أُغلقت: true
+[test7 1440] إعادة من قائمة الحساب ← بدأت من 1 من 4
+[test7 1440]   Esc أوقفها: true
+[test7 1440] نصيحة حسابي: ظهرت «ملفك ومهاراتك وإشعاراتك. ومن قائمة حسابك أعلى الصفحة تعيد الجولة التعريفية.»
+[test7 1440] من «ملفي» ← بدأت من 1 من 4
+[test7 1440] نصيحة المكتبة: ظهرت 1440
+[test7 1440]   «فهمت» ← بقيت؟ false
+[test7 1440]   بعد إعادة التحميل ← عادت؟ false
+[test7 1440] نصيحة المنجم: ظهرت
+[test7 1440]   غادرتُ ثم رجعت ← عادت؟ false
+[test7 1440]   حسابي بعد مغادرتها ← عادت؟ false
+[test7 1440]   المنجم بعد إعادة التحميل ← عادت؟ false
+[test7 1440] بعد التحويل إلى commvisits : {"dg":1,"h":"أهلًا بك يا تجربة","line":"هنا موافقتك المبدئية على الزيارات الميدانية، قبل اعتماد الرئيس المباشر.","pts":3,"btns":["ابدأ"],"role":"commvisits","view":"commvisits","sw":1440,"tip":""}
+[test7 1440] بعد إعادة التحميل: dg= 0
+[test7 1440] أخطاء الصفحة: لا شيء
+[test7 390] بعد الدخول: {"dg":1,"h":"أهلًا بك يا تجربة","line":"هنا تدريبك في مكانٍ واحد: مسارك ودوراتك وساعاتك وشهاداتك.","pts":0,"btns":["ابدأ الجولة","لاحقًا"],"role":"employee","view":"home","sw":390,"tip":""}
+[test7 390] بعد «لاحقًا»: dg= 0
+[test7 390] بعد إعادة التحميل: dg= 0
+[test7 390] «ابدأ الجولة»:
+[test7 390]   السابق من 2 ← 1 من 4 employee/home «هنا تبدأ»
+[test7 390]   1 من 4 نقاط=4/0 employee/home «هنا تبدأ» زر=«التالي» spot=true coverEl=false coverTab=false out=false sw=390
+[test7 390]   2 من 4 نقاط=4/1 employee/track «مسارك» زر=«التالي» spot=true coverEl=false coverTab=false out=false sw=390
+[test7 390]   3 من 4 نقاط=4/2 employee/record «سجلي» زر=«التالي» spot=true coverEl=false coverTab=false out=false sw=390
+[test7 390]   4 من 4 نقاط=4/3 employee/home «جاهز» زر=«ابدأ درسي» spot=true coverEl=false coverTab=false out=false sw=390
+[test7 390]   بعد النهاية: {"open":false,"dim":false,"view":"employee/player"}
+[test7 390] «تخطّ» عند 2 من 4 ← أُغلقت: true
+[test7 390] إعادة من قائمة الحساب ← بدأت من 1 من 4
+[test7 390]   Esc أوقفها: true
+[test7 390] نصيحة حسابي: ظهرت «ملفك ومهاراتك وإشعاراتك. ومن قائمة حسابك أعلى الصفحة تعيد الجولة التعريفية.»
+[test7 390] من «ملفي» ← بدأت من 1 من 4
+[test7 390] نصيحة المكتبة: ظهرت 390
+[test7 390]   «فهمت» ← بقيت؟ false
+[test7 390]   بعد إعادة التحميل ← عادت؟ false
+[test7 390] نصيحة المنجم: ظهرت
+[test7 390]   غادرتُ ثم رجعت ← عادت؟ false
+[test7 390]   حسابي بعد مغادرتها ← عادت؟ false
+[test7 390]   المنجم بعد إعادة التحميل ← عادت؟ false
+[test7 390] بعد التحويل إلى commvisits : {"dg":1,"h":"أهلًا بك يا تجربة","line":"هنا موافقتك المبدئية على الزيارات الميدانية، قبل اعتماد الرئيس المباشر.","pts":3,"btns":["ابدأ"],"role":"commvisits","view":"commvisits","sw":390,"tip":""}
+[test7 390] بعد إعادة التحميل: dg= 0
+[test7 390] أخطاء الصفحة: لا شيء
