@@ -119,40 +119,8 @@ h = h[:a] + PERSIST + h[b:]
 
 # 2) الدخول الحقيقي + الخروج + الإقلاع
 OVR = r"""
-/* ================= الدخول الحقيقي (خادم) ================= */
-function loginView(){
-  if(S.booting)return `<div class="lg-boot"><div class="d"><i></i><i></i><i></i></div><div>جارٍ الاتصال بالخادم…</div></div>`;
-  const trainer=S.portal==='trainer';
-  let hij='';
-  try{hij=new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date())}catch(e){}
-  return `<div class="login lg2">
- <div class="lg-bg">
-  <span class="lg-aur a"></span><span class="lg-aur b"></span>
-  <span class="lg-mesh"></span>
-  <span class="lg-rose two"></span>
-  <span class="lg-grain"></span><span class="lg-band"></span>
- </div>
- <main class="lg-wrap">
-  <header class="lg-head">
-   <div class="lg-logo">
-    <img src="/dal.svg?v=2" alt="شعار منصة دال">
-    <h1 class="dal-w"><b>منصة دال</b> <span>تعلّم مستمر</span></h1>
-   </div>
-   ${hij?`<span class="lg-date"><i></i>${esc(hij)}</span>`:''}
-  </header>
-
-  <form class="lg-card" id="lg_form" novalidate>
-   <div class="field"><label for="lg_email">البريد الرسمي</label><input class="inp" id="lg_email" type="email" dir="ltr" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="name@qb.org.sa" autocomplete="username"></div>
-   <div class="field"><label for="lg_pw">كلمة المرور</label><div class="pw-wrap"><input class="inp" id="lg_pw" type="password" dir="ltr" enterkeyhint="go" autocomplete="current-password"><button type="button" class="pw-eye" data-act="pw-eye" aria-label="إظهار كلمة المرور" aria-pressed="false">${ico('eye')}<svg class="i eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.2A9.6 9.6 0 0 1 12 5c5 0 9 4.5 10 7-.4 1-1.5 2.6-3.1 4M6.1 6.3C4 7.8 2.4 9.9 2 12c1 2.5 5 7 10 7 1.7 0 3.2-.5 4.5-1.2"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></div></div>
-   <p class="lg-err" id="lg_err" role="alert"></p>
-   <button class="lg-go" type="submit" id="lg_btn"><span class="t">تسجيل الدخول</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg></button>
-   <button type="button" class="lg-help" data-act="lg-help">نسيت كلمة المرور؟</button>
-   <p class="lg-hint">الموظفون والمدربون يدخلون من هنا بالبريد الرسمي نفسه.</p>
-  </form>
-
-  <footer class="lg-foot"><b>الجمعية الخيرية لتحفيظ القرآن الكريم ببريدة</b>إدارة التطوير والتدريب · جميع الحقوق محفوظة ${new Date().getFullYear()}<span class="sig">Powered by Abdulrahman Alomar</span></footer>
- </main></div>`;
-}
+/* ================= الدخول الحقيقي (خادم) =================
+   الشاشة نفسها في login.js وlogin.css؛ هنا المنطق وحده. */
 Object.assign(ACT,{
   async 'login-email'(){
     const em=fieldVal('lg_email').toLowerCase(),pw=($('#lg_pw')||{}).value||'',err=$('#lg_err'),btn=$('#lg_btn');
@@ -171,7 +139,7 @@ Object.assign(ACT,{
       if(S.portal==='trainer'&&!r.user.roles.includes('trainer')){await api('/api/logout');fail('هذه البوابة للمدربين فقط');btn.disabled=false;lab.textContent=lab0;return}
       S.role=ROLE_PRI.find(x=>r.user.roles.includes(x));
       S.mustChange=!!r.mustChange;await loadAll();
-      const lg=document.querySelector('.lg2');
+      const lg=document.querySelector('.dl-login');
       if(lg&&!matchMedia('(prefers-reduced-motion: reduce)').matches){lg.classList.add('out');await new Promise(r2=>setTimeout(r2,240))}
       doLogin(r.user.id);if(S.mustChange)askPwChange(true);
     // شاشة الدخول أول ما يُرى، فلا يصحّ أن يقف من انقطعت شبكته أمام
@@ -193,7 +161,7 @@ Object.assign(ACT,{
   async logout(){audit('logout','session','');detachPlayer();await flush();try{await api('/api/logout')}catch(e){}S.me=null;S.role=null;P.loaded=false;COLS.forEach(c=>DB[c]=[]);draw()},
 });
 document.addEventListener('submit',e=>{if(e.target&&e.target.id==='lg_form'){e.preventDefault();ACT['login-email']()}});
-"""+"".join(open(os.path.join(os.path.dirname(__file__),n),encoding="utf-8").read()+"\n" for n in ("client-extra.js","reports.js","employee.js","guides.js","quran.js","tracks.js","nav.js","navpill.js","admplus.js","tour.js","mine.js","selfcard.js","design.js"))+r"""
+"""+"".join(open(os.path.join(os.path.dirname(__file__),n),encoding="utf-8").read()+"\n" for n in ("client-extra.js","reports.js","employee.js","guides.js","quran.js","tracks.js","nav.js","navpill.js","admplus.js","tour.js","mine.js","selfcard.js","design.js","login.js"))+r"""
 """
 boot_a = h.index('(async function boot(){')
 boot_b = h.index('})();', boot_a) + len('})();')
@@ -643,180 +611,10 @@ html:has(.login),body:has(.login){background:var(--sand-2)}
  .login.out .login-art{opacity:.45;transition:opacity .26s ease-in}
  .login.out .login-art .brand-l img{transform:scale(.94);transition:transform .26s ease-in}
 }
-/* ===== شاشة الدخول: نهار، وزخرفة الهوية =====
-   الألوان من دليل الهوية ص١٤: نيلي #072C49 · غامق #007497 · فاتح #9DDAE5 · بني #ECE6DD */
-.lg2{
- --lg-ink:#072C49; --lg-mut:#6D8394; --lg-acc:#007497; --lg-acc-2:#005B78; --lg-acc-3:#9DDAE5;
- --lg-edge:rgba(7,44,73,.1);
- position:relative;min-height:100vh;min-height:100dvh;overflow:hidden;color:var(--lg-ink);
- background:var(--sand-2);
- display:flex;flex-direction:column;
-}
-.lg-bg{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.lg-bg::before{content:"";position:absolute;inset:0;
- background:radial-gradient(130% 78% at 50% -8%,#FFFFFF 0%,#FBF9F5 32%,#F4EFE7 66%,#ECE6DD 100%)}
-/* هالتان ضوئيتان */
-.lg-aur{position:absolute;border-radius:50%;filter:blur(70px)}
-.lg-aur.a{width:62vmin;height:62vmin;background:var(--sky);opacity:.45;top:-18%;inset-inline-start:-18%}
-.lg-aur.b{width:46vmin;height:46vmin;background:var(--sand);opacity:.6;bottom:-14%;inset-inline-end:-16%}
-/* زخرفة الهوية: واحدة كبيرة خلف الشعار، وشبكة خافتة تغطي الخلفية */
-.lg-rose{position:absolute;background:url("/brand-motif-l.svg") center/contain no-repeat;opacity:.1}
-.lg-rose.two{width:min(66vw,300px);aspect-ratio:84/96;bottom:-12%;inset-inline-start:-18%;opacity:.055}
-.lg-mesh{position:absolute;inset:0;background:url("/brand-mesh-l.svg") 0 0/172px;opacity:.06}
-.lg-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(124% 82% at 50% 36%,transparent 54%,rgba(7,44,73,.09) 100%)}
-/* حُبيبات تكسر نعومة التدرّج */
-.lg-grain{position:absolute;inset:0;opacity:.035;mix-blend-mode:multiply;
- background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
-/* شريط زخرفي أعلى الصفحة */
-.lg-band{position:absolute;top:0;inset-inline:0;height:40px;
- background:url("/brand-band-l.svg") center/auto 40px repeat-x;opacity:.26;
- border-bottom:1px solid rgba(7,44,73,.07);
- -webkit-mask-image:linear-gradient(to left,transparent,#000 14%,#000 86%,transparent);
- mask-image:linear-gradient(to left,transparent,#000 14%,#000 86%,transparent)}
-
-.lg-wrap{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(18px,4vh,34px);
- width:100%;max-width:440px;margin:0 auto;
- padding:calc(40px + env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-left,0px)) calc(26px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-right,0px))}
-
-/* ===== الترويسة ===== */
-.lg-head{text-align:center;display:flex;flex-direction:column;align-items:center}
-.dal-w{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin:0}
-.dal-w b{font-family:'Noto Kufi Arabic','Readex Pro',Tahoma,sans-serif;font-size:40px;font-weight:700;line-height:1;color:#007497;letter-spacing:-1px;white-space:nowrap}
-.dal-w span{font-family:'Noto Kufi Arabic','Readex Pro',Tahoma,sans-serif;font-size:14px;font-weight:400;color:#007497;letter-spacing:.5px}
-.lg-logo{position:relative;display:flex;flex-direction:row;align-items:center;gap:16px;margin-bottom:6px}
-.lg-logo img{height:76px;width:auto;transform:translateY(-9.8%)}
-/* شعار الجمعية في الرأسين الداكنين: العلامة بيضاء بحجم مناسب */
+/* بقيّةٌ من أنماط الدخول القديمة يستعملها غيرها: شعار الرؤوس الداكنة،
+   والتوقيع في تذييل الواجهة التعريفية. الشاشة نفسها في login.css. */
 .logo-w.dal{height:30px!important;width:auto}
-.lg-date{margin-top:18px;display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--lg-mut);
- border:1px solid rgba(0,116,151,.22);border-radius:99px;padding:5px 14px;background:rgba(255,255,255,.65)}
-.lg-date i{width:5px;height:5px;background:var(--lg-acc);transform:rotate(45deg);flex:none}
-
-/* ===== البطاقة الزجاجية ===== */
-.lg-card{position:relative;width:100%;border-radius:20px;padding:18px;overflow:hidden;
- background:linear-gradient(165deg,rgba(255,255,255,.95),rgba(255,255,255,.8));
- border:1px solid var(--lg-edge);
- box-shadow:0 22px 52px -34px rgba(7,44,73,.42),inset 0 1px 0 rgba(255,255,255,.9);
- -webkit-backdrop-filter:blur(14px) saturate(130%);backdrop-filter:blur(14px) saturate(130%)}
-.lg-card::before{content:"";position:absolute;inset:0;border-radius:20px;pointer-events:none;
- background:linear-gradient(140deg,rgba(255,255,255,.8),transparent 44%)}
-.lg-card>*{position:relative}
-
-/* مفتاح البوابة */
-
-.lg-card .field{display:grid;gap:7px;margin-bottom:13px}
-.lg-card .field label{font-size:13px;font-weight:600;color:var(--lg-mut);transition:color .2s}
-.lg-card .field:focus-within label{color:var(--lg-acc)}
-.lg-card .inp{width:100%;min-height:50px;padding:10px 14px;border-radius:12px;color:var(--lg-ink);
- background:#fff;border:1px solid rgba(7,44,73,.14);
- transition:border-color .2s,box-shadow .25s,background .2s}
-.lg-card .inp::placeholder{color:rgba(109,131,148,.6)}
-.lg-card .inp:focus{outline:2px solid transparent;border-color:var(--lg-acc);
- box-shadow:0 0 0 4px rgba(0,116,151,.13)}
-.lg-card .inp.bad{border-color:#C36F61!important;box-shadow:0 0 0 4px rgba(195,111,97,.16)!important}
-.lg-card .inp:-webkit-autofill{-webkit-text-fill-color:var(--lg-ink);-webkit-box-shadow:0 0 0 1000px #fff inset;caret-color:var(--lg-ink)}
-.lg-card .pw-eye{color:var(--lg-mut)}
-.lg-card .pw-eye:hover,.lg-card .pw-wrap.show .pw-eye{color:var(--lg-acc);background:rgba(7,44,73,.05)}
-
-.lg-err{display:none;margin:0 0 12px;font-size:13.5px;line-height:1.6;color:#A4473A;
- background:rgba(195,111,97,.1);border:1px solid rgba(195,111,97,.32);border-radius:11px;padding:10px 13px}
-.lg-err.on{display:block}
-
-.lg-go{position:relative;width:100%;min-height:52px;border-radius:13px;overflow:hidden;
- display:flex;align-items:center;justify-content:center;gap:10px;
- font-size:16px;font-weight:700;color:#fff;
- background:linear-gradient(135deg,#0E8FB5 0%,var(--lg-acc) 52%,var(--lg-acc-2) 100%);
- box-shadow:inset 0 1px 0 rgba(255,255,255,.22);
- transition:transform .14s cubic-bezier(.4,0,.2,1),filter .2s}
-.lg-go:hover{filter:brightness(1.06)}
-.lg-go:active{transform:scale(.985)}
-.lg-go .i{width:19px;height:19px;stroke-width:2.1}
-.lg-go[disabled]{opacity:1}
-
-.lg-hint{margin:14px 0 0;text-align:center;font-size:12px;line-height:1.7;color:var(--ink-3)}
-.lg-help{display:block;margin:15px auto 2px;font-size:13.5px;color:var(--lg-mut);font-weight:500;
- text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(0,116,151,.35);transition:color .2s}
-.lg-help:hover{color:var(--lg-acc)}
-
-.lg-foot{text-align:center;font-size:11.5px;line-height:1.9;color:var(--ink-3)}
-/* التوقيع في سطر الحقوق وحده: لاتينيٌّ فيُعزل اتجاهه، وأخفتُ من اسم
-   الجمعية فلا ينازعه */
-.sig{display:block;direction:ltr;unicode-bidi:isolate;margin-top:3px;font-size:10.5px;letter-spacing:.02em;opacity:.72}
-.lg-foot b{display:block;font-weight:600;color:var(--ink-2);font-size:12.5px}
-
-/* شاشة الإقلاع بنفس الجو */
-.lg-boot{min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:var(--sand-2);color:var(--ink-3);gap:14px}
-.lg-boot .d{display:flex;gap:6px}
-.lg-boot .d i{width:7px;height:7px;border-radius:50%;background:var(--teal,#007497);opacity:.4}
-
-/* شاشات أقصر: نختصر الترويسة */
-@media(max-height:760px){
- .lg-wrap{gap:16px;padding-top:calc(26px + env(safe-area-inset-top,0px))}
- .lg-logo{gap:12px}.lg-logo img{height:62px}.dal-w b{font-size:30px}.dal-w span{font-size:12px}
- .lg-date{margin-top:10px}
-}
-@media(max-height:680px){
- .lg-date{display:none}
- .lg-foot{font-size:11px;line-height:1.75}.lg-foot b{font-size:11.5px}
- .lg-logo{gap:10px}.lg-logo img{height:54px}.dal-w b{font-size:27px}.dal-w span{font-size:11px}
-}
-@media(max-height:620px){
- .lg-wrap{gap:12px;padding-top:calc(16px + env(safe-area-inset-top,0px))}
- .lg-logo{gap:9px}.lg-logo img{height:46px}.dal-w b{font-size:23px}.dal-w span{font-size:10px}
- .lg-card{padding:15px}
- .lg-card .field{margin-bottom:11px;gap:5px}
- .lg-card .inp{min-height:46px}
- .lg-go{min-height:48px}.lg-help{margin-top:11px}
-}
-@media(min-width:901px){
- .lg-wrap{max-width:470px;gap:30px}
- .lg-card{padding:24px}
- }
-
-@media(prefers-reduced-motion:no-preference){
- @keyframes lgRose{from{transform:rotate(0)}to{transform:rotate(360deg)}}
- @keyframes lgRose2{from{transform:rotate(360deg)}to{transform:rotate(0)}}
- @keyframes lgMesh{from{background-position:0 0}to{background-position:168px 97px}}
- @keyframes lgAurA{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(16%,13%,0) scale(1.2)}}
- @keyframes lgAurB{0%{transform:translate3d(0,0,0) scale(1.12)}100%{transform:translate3d(-14%,-16%,0) scale(1)}}
- @keyframes lgSpin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
- @keyframes lgDraw{from{stroke-dashoffset:470}to{stroke-dashoffset:0}}
- @keyframes lgPop{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
- @keyframes lgUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
- @keyframes lgCard{from{opacity:0;transform:translateY(34px) scale(.98)}to{opacity:1;transform:none}}
- @keyframes lgSheen{0%{transform:translateX(-130%);opacity:1}92%{opacity:1}100%{transform:translateX(130%);opacity:0}}
- @keyframes lgSweep{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
- @keyframes lgErr{0%{opacity:0;transform:translateY(-8px)}60%{opacity:1;transform:translateY(0)}70%{transform:translateX(5px)}80%{transform:translateX(-4px)}90%{transform:translateX(2px)}100%{transform:none}}
- @keyframes lgDot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-5px)}}
-
-  .lg-rose.two{animation:lgRose2 190s linear infinite}
- .lg-mesh{animation:lgMesh 70s linear infinite}
- .lg-aur.a{animation:lgAurA 20s ease-in-out infinite alternate}
- .lg-aur.b{animation:lgAurB 26s ease-in-out infinite alternate}
-
- .lg-logo{animation:lgPop .8s cubic-bezier(.2,.9,.3,1.25) both}
- .lg-date{animation:lgUp .7s cubic-bezier(.22,.8,.3,1) .22s both}
- .lg-card{animation:lgCard .74s cubic-bezier(.2,.8,.25,1) .42s both}
- .lg-foot{animation:lgUp .7s cubic-bezier(.22,.8,.3,1) .5s both}
- .lg-card .field,.lg-go,.lg-help{animation:lgUp .5s cubic-bezier(.22,.8,.3,1) both}
- .lg-card .field:nth-of-type(1){animation-delay:.64s}
- .lg-card .field:nth-of-type(2){animation-delay:.7s}
- .lg-go{animation-delay:.76s}
- .lg-help{animation-delay:.82s}
- .lg-err.on{animation:lgErr .52s cubic-bezier(.3,.8,.3,1) both}
- /* بريق يمرّ على البطاقة مرة */
- .lg-card::after{content:"";position:absolute;inset:0;border-radius:20px;overflow:hidden;pointer-events:none;
-  background:linear-gradient(104deg,transparent 42%,rgba(157,218,229,.3) 50%,transparent 58%);
-  animation:lgSheen 1.9s cubic-bezier(.4,0,.2,1) 1s 1 both}
- .lg-go[disabled]::after{content:"";position:absolute;inset:0;
-  background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:lgSweep 1s linear infinite}
- .lg-boot .d i{animation:lgDot 1.1s ease-in-out infinite}
- .lg-boot .d i:nth-child(2){animation-delay:.14s}
- .lg-boot .d i:nth-child(3){animation-delay:.28s}
- /* انسحاب المشهد عند النجاح */
- .lg2.out .lg-card{opacity:0;transform:translateY(20px) scale(.985);transition:opacity .3s ease-in,transform .3s ease-in}
- .lg2.out .lg-head{opacity:0;transform:translateY(-14px);transition:opacity .3s ease-in .04s,transform .3s ease-in .04s}
- .lg2.out .lg-bg{opacity:.5;transition:opacity .3s ease-in}
-}
+.sig{display:block;direction:ltr;unicode-bidi:isolate;margin-top:3px;font-size:10.5px;opacity:.72}
 /* ===== شاشة الموظف ===== */""",1)
 
 # 12) قائمة موحّدة حسب الصلاحيات
@@ -1093,12 +891,6 @@ function hmPath(){
 }
 """+_lv,1)
 
-# زرّ الرجوع من الدخول إلى الرئيسية
-_lgw='<main class="lg-wrap">'
-assert _lgw in h
-h=h.replace(_lgw,r"""<button class="lg-back" data-act="to-home"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>الرئيسية</button>
- """+_lgw,1)
-
 # البوّابة: الرئيسية قبل الدخول
 _dr="$('#root').innerHTML=S.me&&U(S.me)?shell():loginView();"
 assert _dr in h, 'draw root'
@@ -1353,14 +1145,6 @@ h=h.replace(_m14,r"""/* ===== الشاشة الرئيسية العامة ===== *
  .hm-stat span{font-size:11px}
 }
 
-/* رجوع من الدخول */
-.lg-back{position:absolute;z-index:3;top:calc(14px + env(safe-area-inset-top,0px));
- inset-inline-start:max(14px,env(safe-area-inset-left,0px));
- display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 13px;border-radius:10px;
- font-size:13.5px;font-weight:600;color:var(--lg-acc,#007497);background:rgba(255,255,255,.72);
- border:1px solid rgba(7,44,73,.09);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.lg-back:hover{background:#fff}
-.lg-back .i{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 
 @media(max-width:860px){
  .hm-hwrap{grid-template-columns:1fr;gap:10px;text-align:center;padding-block:34px 84px}
@@ -1572,7 +1356,7 @@ section[id]{scroll-margin-top:72px}
 .hm-stat+.hm-stat::before{display:block;content:"";position:absolute;inset-inline-start:0;top:14%;bottom:14%;
  width:1px;background:rgba(7,44,73,.16)}
 .hm-stat b{font-family:var(--font);font-weight:900;font-size:max(26px,calc(64 * var(--u)));line-height:1.05;color:var(--tl)}
-.hm-stat span{margin-top:calc(14 * var(--u));font-size:max(13px,calc(23.84 * var(--u)));font-weight:400;color:var(--nv)}
+.hm-stat span{margin-top:calc(14 * var(--u));font-size:max(13px,calc(23.84 * var(--u)));font-weight:400;color:var(--nv);word-spacing:.2em}
 
 /* المعرض: خمس صور، أعلاها في الوسط وأقصرها على الطرفين */
 .hm-gal{grid-template-columns:repeat(5,calc(220 * var(--u)));gap:calc(32 * var(--u));align-items:end;
@@ -1842,6 +1626,11 @@ if _parts and _sh.which('node'):
 _dcss = open(os.path.join(os.path.dirname(__file__), 'design.css'), encoding='utf-8').read()
 _bi = h.rfind('</body>'); assert _bi > 0, 'design.css: </body>'
 h = h[:_bi] + '<style id="dal-design">\n' + _dcss + '</style>\n' + h[_bi:]
+
+# شاشة الدخول (أُعيد تشكيلها من الصفر): بعد design.css فلا يعلوها شيء
+_lcss = open(os.path.join(os.path.dirname(__file__), 'login.css'), encoding='utf-8').read()
+_bi = h.rfind('</body>'); assert _bi > 0, 'login.css: </body>'
+h = h[:_bi] + '<style id="dal-login">\n' + _lcss + '</style>\n' + h[_bi:]
 
 open(dst, 'w', encoding='utf-8').write(h)
 print('ok', len(h))
