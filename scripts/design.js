@@ -114,6 +114,11 @@ empTabsHtml = function () {
       if (e.dataset.dlLat) return; e.dataset.dlLat = '1';
       [...e.childNodes].forEach(n => { if (n.nodeType === 3 && /[A-Za-z0-9._-]+@[A-Za-z0-9.-]+|\b[A-Z]{2,}-[A-Z0-9-]*\d/.test(n.textContent)) { const sp = document.createElement('span'); sp.className = 'dl-latin'; sp.dir = 'ltr'; sp.textContent = n.textContent; n.replaceWith(sp) } });
     });
+    // التاريخ «26 سبتمبر 2026» لا يُكسر على سطرين
+    document.querySelectorAll('#view td, #view .small, #view span').forEach(e => {
+      if (e.dataset.dlNw || e.children.length) return; e.dataset.dlNw = '1';
+      if (/^\s*\d{1,2} [\u0621-\u064A]+ \d{4}\s*$/.test(e.textContent)) e.classList.add('dl-nw');
+    });
     // «المزيد» يُضاء حين تكون الشاشة المفتوحة من خارج الشريط
     const bar = document.querySelector('.dl-tabbar');
     if (bar) { const more = bar.querySelector('[data-act="navopen"]'); if (more) more.classList.toggle('on', !bar.querySelector('button.on[data-act="nav"]')) }
