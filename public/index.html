@@ -9159,37 +9159,35 @@ empTabsHtml = function () {
 .app{background:#fff}
 .main{background:#fff}
 
-/* القائمة الجانبية: ورقية، بلا زخرفة، والنشط كحلي بنصٍّ أبيض */
-.side{background:var(--pp);color:var(--navy)}
+/* القائمة الجانبية: كحلية بلا نقش، والعنصر النشط أبيض (اختيار صاحب المشروع 2026-12-10) */
+.side{background:var(--navy);color:#fff}
 .side .pattern{display:none}
 .side .brand{padding:28px 22px 22px}
-.side .brand img.dal{content:url(/dal.svg);filter:none;height:50px}
-.side .brand div b{color:var(--teal);font-weight:800;font-size:17px}
-.side .brand div span{color:var(--ink-3)}
+.side .brand img.dal{content:url(/dal-white.svg);filter:none;height:50px}
+.side .brand div b{color:#fff;font-weight:800;font-size:17px}
+.side .brand div span{color:rgba(255,255,255,.6)}
 .nav{padding:4px 14px}
-.nav-h,.nav-g{display:flex;align-items:center;gap:10px;color:var(--wm-d);font-weight:700;font-size:13px;letter-spacing:0;padding:20px 12px 8px}
-.nav-h::after,.nav-g::after{content:"";flex:1;height:1px;background:var(--hair)}
-.nav button{color:var(--navy);font-size:15.5px;font-weight:500;padding:12px 14px;border-radius:13px;min-height:48px}
-.nav button .i{color:var(--teal)}
-.nav button:hover{background:rgba(7,44,73,.05);color:var(--navy)}
-.nav button.on{color:#fff;font-weight:700}
-.nav button.on .i{color:var(--sky)}
-.nav>.ui-pill{background:var(--navy);border-radius:13px}
+.nav-h,.nav-g{display:flex;align-items:center;gap:10px;color:var(--gold);font-weight:700;font-size:13px;letter-spacing:0;padding:20px 12px 8px}
+.nav-h::after,.nav-g::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.14)}
+.nav button{color:rgba(255,255,255,.86);font-size:15.5px;font-weight:500;padding:12px 14px;border-radius:13px;min-height:48px}
+.nav button .i{color:var(--sky)}
+.nav button:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav button.on{color:var(--navy);font-weight:700}
+.nav button.on .i{color:var(--teal)}
+.nav>.ui-pill{background:#fff;border-radius:13px;box-shadow:0 8px 20px -12px rgba(0,0,0,.5)}
 .nav>.ui-pill:before{display:none}
-.nav .badge{background:var(--gold);color:var(--navy);font-weight:800}
-.nav button.on .badge{background:var(--sky)}
-.side-foot{border-top:1px solid var(--hair);color:var(--ink-3)}
-.side-foot .save-st,.side-foot .save-st *{color:var(--ink-3)}
-.side .switch-l{color:var(--ink-3)}
+.side-foot{border-top:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.55)}
+.side-foot .save-st,.side-foot .save-st *{color:rgba(255,255,255,.55)}
+.side .switch-l{color:rgba(255,255,255,.55)}
 html.side-off .nav-h::after{display:none}
-/* «منجم الأفكار» كبقية البنود، ويميّزه لون أيقونته الدافئ وحده */
-.nav button[data-v="ideas"],.nav button[data-v="ideas"]:not(.on){color:var(--navy);background:transparent}
-.nav button[data-v="ideas"] svg{stroke:var(--wm-d)}
-.nav button[data-v="ideas"].on{background:transparent;color:#fff}
-.nav button[data-v="ideas"].on svg{stroke:var(--gold)}
+/* «منجم الأفكار» كبقية البنود، يميّزه لون أيقونته الدافئ وحده */
+.nav button[data-v="ideas"],.nav button[data-v="ideas"]:not(.on){color:rgba(255,255,255,.86);background:transparent}
+.nav button[data-v="ideas"] svg{stroke:var(--gold)}
+.nav button[data-v="ideas"].on{background:transparent;color:var(--navy)}
+.nav button[data-v="ideas"].on svg{stroke:var(--wm-d)}
 .emp-tabs.dl-tabbar button[data-v="ideas"]{color:rgba(255,255,255,.72)}
 .emp-tabs.dl-tabbar button[data-v="ideas"].on{color:#fff}
-@media(min-width:901px){.app{background:linear-gradient(270deg,var(--pp) var(--sidew,268px),#fff var(--sidew,268px))}}
+@media(min-width:901px){.app{background:linear-gradient(270deg,var(--navy) var(--sidew,268px),#fff var(--sidew,268px))}}
 
 /* الشريط العلوي: أبيض، والحقول والأزرار ورقية بلا حدود */
 .top{background:rgba(255,255,255,.9);border-bottom:0;padding:16px 40px;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
@@ -9437,7 +9435,7 @@ html.side-off .nav-h::after{display:none}
 
 /* ================= الجوال ================= */
 @media(max-width:900px){
-  .side{background:var(--pp)}
+  .side{background:var(--navy)}
   .top{padding:10px 16px}
   .top::before{content:"";flex:none;width:36px;height:36px;background:url(/dal.svg) center/contain no-repeat}
   /* «بيانات تجريبية» سطرٌ واحد في الجوال: الشارة وحدها (وزرّ الإخفاء لمن له) */
@@ -9489,6 +9487,7 @@ html.side-off .nav-h::after{display:none}
   #trrep td[colspan]::before{content:none}
   /* الشريط السفلي يحلّ محلّ زر القائمة */
   .hamb{display:none!important}
+  .app:has(.side.open) .dl-tabbar{display:none}
   .emp-tabs.dl-tabbar{display:grid;position:fixed;top:auto;inset-inline:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:40;
     padding:7px;gap:2px;background:var(--navy);border-radius:20px;box-shadow:0 18px 40px -14px rgba(7,44,73,.6)}
   .emp-tabs.dl-tabbar>.ui-pill{display:none}
@@ -9539,7 +9538,7 @@ html.side-off .nav-h::after{display:none}
 
 /* شارات العدد: لونٌ واحد (المرجاني للتنبيه)، وفي القائمة عند الحافة */
 .app .badge,.app .icon-btn .dot,.app .nav .badge,.emp-tabs .badge{background:var(--clay)!important;color:#fff!important}
-.app .nav button.on .badge{background:var(--sky)!important;color:var(--navy)!important}
+.app .nav button.on .badge{background:var(--clay)!important;color:#fff!important}
 .app .nav button>span:not(.badge){flex:1;min-width:0}
 .app .nav .badge{margin-inline-start:auto}
 
@@ -9565,6 +9564,13 @@ html.side-off .nav-h::after{display:none}
 .app h3.sec-h{font-family:var(--hd);font-weight:900;font-size:clamp(22px,2vw,28px);margin:32px 2px 14px!important;color:var(--navy)}
 .app .btn[data-act="rb-export"],.app .btn[data-act="tr-export"]{background:var(--pp);color:var(--navy)}
 .app b + .tag,.app b + .tag.demo,.app td .tag.demo,.app .num + .tag{margin-inline-start:8px}
+/* غلاف التقرير: بلا خلفيةٍ ورقية ملاصقة، والحاشية بهامش */
+.app #rbrep{background:transparent!important}
+.app #rbrep>.ins{padding:0 4px;margin-top:4px}
+/* دليل التشغيل: عمودان متساويان */
+.app .grid.g-12:has(> .card > ol){grid-template-columns:1fr 1fr}
+/* كيركباتريك: ورقيٌّ بلا إطار في اللوحة وفي شاشة الأثر معًا */
+.app .card.pad:has(> div > .kv-val){background:var(--pp);border:0;box-shadow:none}
 .dl-date{display:block;font-size:13px;color:var(--ink-3);margin-top:4px}
 .app .kpi-c .v{font-family:var(--font);font-weight:900}
 /* صناديق «سجلي» و«حسابي» السماوية الصغيرة */
@@ -9625,7 +9631,7 @@ html.side-off .nav-h::after{display:none}
 .app .mail .empty,.app .mail-l .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:200px}
 
 /* التوقيع ثابتٌ تحت حالة الحفظ */
-.side-foot::after{content:"Powered by Abdulrahman Alomar";display:block;direction:ltr;text-align:right;font-size:11px;color:var(--ink-3);margin-top:4px;word-spacing:normal}
+.side-foot::after{content:"Powered by Abdulrahman Alomar";display:block;direction:ltr;text-align:right;font-size:11px;color:rgba(255,255,255,.55);margin-top:4px;word-spacing:normal}
 html.side-off .side-foot::after{display:none}
 
 /* التبويبات: صفٌّ واحدٌ يتمرّر أفقيًّا مع تلاشٍ عند الحافة، بشكلٍ واحد (تسطير) */
@@ -9671,6 +9677,7 @@ html.side-off .side-foot::after{display:none}
   .app .grid:has(> .kpi):not(.hero + .grid),.app .grid:has(> .kpi-c){grid-template-columns:1fr 1fr!important}
   .app .grid:has(> .kpi):not(.hero + .grid)>.kpi:nth-child(odd)::before,.app .grid:has(> .kpi-c)>.kpi-c:nth-child(odd)::before{display:none}
   .app .grid.g4:has(> .rate-row){grid-template-columns:1fr 1fr!important}
+  .app .grid.g-12:has(> .card > ol){grid-template-columns:1fr}
   /* في الجوال: شهرٌ بعد شهر بحجمٍ يُقرأ (11px فعليًّا)، بلا قصٍّ ولا تراكب */
   .app .chart text.mo{font-size:25px}
   .app .chart text.mo:nth-of-type(even){display:none}
