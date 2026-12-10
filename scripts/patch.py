@@ -19,7 +19,7 @@ async function api(path,opts={}){
   const _auth=(_me&&_me.roles&&_pri.find(r=>_me.roles.includes(r)))||S.role||'';
   const r=await fetch(path,{credentials:'same-origin',...opts,headers:{'Content-Type':'application/json','X-Role':_auth,...(opts.headers||{})}});
   const j=await r.json().catch(()=>({}));
-  if(r.status===401&&!['/api/login','/api/me'].includes(path)&&S.me){S.me=null;S.role=null;closeLayer();draw();toast('انتهت الجلسة','سجّل الدخول من جديد')}
+  if(r.status===401&&!['/api/login','/api/me'].includes(path)&&S.me){S.me=null;S.role=null;S.um=false;S.dd=false;S.umenu=null;closeLayer();draw();toast('انتهت الجلسة','سجّل الدخول من جديد')}
   if(!r.ok)throw Object.assign(new Error(j.error||('HTTP '+r.status)),{status:r.status,body:j});
   return j;
 }
@@ -158,7 +158,9 @@ Object.assign(ACT,{
   // التدريب لا تملك user.write أصلًا فلا تستطيع إصدار كلمة مرور.
   'lg-help'(){toast('كلمة المرور يصدرها مسؤول النظام','راسله على admin@qb.org.sa من بريدك الرسمي — هذا الزرّ لا يرسل طلبًا نيابةً عنك')},
   login(){},
-  async logout(){audit('logout','session','');detachPlayer();await flush();try{await api('/api/logout')}catch(e){}S.me=null;S.role=null;P.loaded=false;COLS.forEach(c=>DB[c]=[]);draw()},
+  // الخروج يكون من قائمة الحساب، فتبقى S.um مفتوحةً بعده، وأول نقرةٍ في شاشة
+  // الدخول تُغلقها بإعادة رسمٍ يمسح ما كُتب ويبتلع النقرة. فتُصفَّر القوائم هنا.
+  async logout(){audit('logout','session','');detachPlayer();await flush();try{await api('/api/logout')}catch(e){}S.me=null;S.role=null;S.um=false;S.dd=false;S.umenu=null;P.loaded=false;COLS.forEach(c=>DB[c]=[]);draw()},
 });
 document.addEventListener('submit',e=>{if(e.target&&e.target.id==='lg_form'){e.preventDefault();ACT['login-email']()}});
 """+"".join(open(os.path.join(os.path.dirname(__file__),n),encoding="utf-8").read()+"\n" for n in ("client-extra.js","reports.js","employee.js","guides.js","quran.js","tracks.js","nav.js","navpill.js","admplus.js","tour.js","mine.js","selfcard.js","design.js","login.js"))+r"""

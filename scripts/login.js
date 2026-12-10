@@ -37,3 +37,14 @@ function loginView(){
  </main>
 </div>`;
 }
+
+/* رابط ‎#trainers أو ‎#login يُفتح في تبويبٍ قائم (يتغيّر الوسم بلا إعادة تحميل):
+   الإقلاع وحده كان يقرؤه، فتبقى البوابة على حالها. لا أثر له بعد الدخول. */
+window.addEventListener('hashchange',()=>{
+  if(S.me||S.booting)return;
+  const h=location.hash;
+  if(h==='#trainers'){S.portal='trainer';S.gate='login'}
+  else if(h==='#login'){S.portal='staff';S.gate='login'}
+  else return;
+  draw();window.scrollTo({top:0});
+});
