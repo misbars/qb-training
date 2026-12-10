@@ -145,8 +145,8 @@ async function shoot(p, name, vw, report, label, errs) {
       const res = await p.request.post(BASE + '/api/login', { data: { email: u + '@qb.org.sa', password: PASS } });
       if (!res.ok()) { console.log(u, 'تعذّر الدخول', res.status()); await c.close(); continue }
       await p.goto(BASE + '/'); await p.waitForTimeout(1200);
-      // الترحيب والجولة (scripts/tour.js) يُطويان لكل صفة، وإلا غطّى الترحيبُ اللقطات
-      await p.evaluate(() => { try { ['employee', 'linemgr', 'comm', 'trainer', 'trainmgr', 'gm', 'sysadmin'].forEach(r => localStorage.setItem('dal.guide.v2.' + ME().id + '.' + r, '1')) } catch (e) { } }); await p.reload(); await p.waitForTimeout(1200);
+      // الترحيب (scripts/tour.js) يُطوى لكل صفة، ونصائح أول زيارة كذلك، وإلا غطّت اللقطات
+      await p.evaluate(() => { try { ['employee', 'linemgr', 'comm', 'trainer', 'trainmgr', 'gm', 'sysadmin', 'tip.library', 'tip.ideas', 'tip.account'].forEach(r => localStorage.setItem('dal.guide.v2.' + ME().id + '.' + r, '1')) } catch (e) { } }); await p.reload(); await p.waitForTimeout(1200);
       const items = await p.evaluate(() => { const o = []; navSections(ME()).forEach(s => s.items.forEach(([k, l]) => o.push([s.role, k, l]))); return o });
       let i = 0;
       for (const [r, k, l] of items) {

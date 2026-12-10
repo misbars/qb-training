@@ -706,9 +706,7 @@ html.side-off .side-foot::after{display:none}
  background:radial-gradient(circle,rgba(157,218,229,.55) 0,rgba(157,218,229,.22) 46%,rgba(157,218,229,0) 70%)}
 .dg-mark img{width:40px;height:auto;display:block}
 .dg-card h2{font-family:var(--hd);font-weight:900;font-size:26px;line-height:1.35;color:var(--navy);text-align:center;margin:0;word-spacing:.05em}
-.dg-ask h2{text-align:start;padding-inline-end:40px}
 .dg-line{margin:10px 0 0;font-size:15.5px;line-height:1.8;color:#3D5568;text-align:center}
-.dg-ask .dg-line{text-align:start;font-size:14.5px}
 .dg-pts{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:4px}
 .dg-pts li{display:flex;gap:12px;align-items:flex-start;padding:10px 4px;border-top:1px solid var(--hair-2)}
 .dg-pts li:first-child{border-top:0}
@@ -719,18 +717,17 @@ html.side-off .side-foot::after{display:none}
 .dg-f{display:flex;align-items:center;gap:12px;margin-top:20px;flex-wrap:wrap}
 #dg .btn,#dgt .btn{border-radius:13px;min-height:46px;padding:0 22px;font-weight:700;font-size:15px;word-spacing:inherit}
 #dg .dg-welcome .dg-f .btn{flex:1}
+.dg-short{width:min(420px,calc(100vw - 32px))}
+.dg-short .dg-f{margin-top:24px}
+/* نصيحة أول زيارة: بطاقةٌ هادئة تحت عنوان الشاشة، بلا تخفيتٍ ولا حركة */
+.app .dg-tip{display:flex;align-items:center;gap:12px;margin:0 0 18px;padding:12px 14px;border-radius:15px;
+ background:#fff;border:1px solid var(--hair);box-shadow:var(--card-sh)}
+.app .dg-tip p{flex:1;min-width:0;margin:0;font-size:14.5px;line-height:1.75;color:var(--navy)}
+.app .dg-tip .dg-ic{width:34px;height:34px}
+.app .dg-tip .dg-link{flex:none}
 #dg .btn:focus-visible,#dgt .btn:focus-visible,.dg-link:focus-visible{outline:2px solid var(--teal);outline-offset:2px;box-shadow:none}
 .dg-link{font:inherit;font-size:14.5px;font-weight:700;color:var(--teal);padding:10px 8px;border-radius:10px;word-spacing:inherit}
 .dg-link:hover{background:var(--sky-3,#EAF6F8)}
-.dg-list{display:grid;gap:10px;margin-top:18px}
-.dg-tour{display:flex;align-items:center;gap:12px;width:100%;text-align:start;padding:14px;border-radius:15px;
- background:#fff;border:1.5px solid var(--hair);font:inherit;color:var(--navy);word-spacing:inherit;transition:border-color .15s,background .15s}
-.dg-tour:hover,.dg-tour:focus-visible{border-color:var(--teal);background:#F6FBFC;outline:0}
-.dg-tt{flex:1;min-width:0}
-.dg-tt b{display:block;font-size:15.5px;font-weight:700;line-height:1.5;word-spacing:.28em}
-.dg-tt small{display:block;font-size:13.5px;line-height:1.6;color:#5B6B7B;margin-top:2px}
-.dg-n{flex:none;font-size:13px;color:#5B6B7B;white-space:nowrap}
-
 /* الجولة: العنصر مُضاء، وما سواه مُخفَّتٌ بظلٍّ واسع حوله */
 #dgt .dgt-catch{position:absolute;inset:0}
 #dgt.dgt-nospot .dgt-catch{background:rgba(7,44,73,.26)}
@@ -749,7 +746,10 @@ html.side-off .side-foot::after{display:none}
 .dgt-top{display:flex;align-items:center;gap:10px;justify-content:space-between}
 .dgt-n{font-size:13px;font-weight:700;color:var(--teal);background:var(--sky-3,#EAF6F8);border-radius:8px;padding:3px 9px;white-space:nowrap}
 .dgt-n bdi{font-family:"Huwiya",system-ui,sans-serif}
-.dgt-k{font-size:13px;color:#5B6B7B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.dgt-dots{display:flex;gap:6px;align-items:center}
+.dgt-dots i{width:7px;height:7px;border-radius:50%;background:var(--hair)}
+.dgt-dots i.done{background:rgba(0,116,151,.4)}
+.dgt-dots i.on{width:20px;border-radius:4px;background:var(--teal)}
 .dgt-card h3{font-family:var(--hd);font-weight:900;font-size:20px;line-height:1.4;margin:12px 0 0;color:var(--navy);word-spacing:.05em}
 .dgt-card p{margin:6px 0 0;font-size:14.5px;line-height:1.8;color:#3D5568}
 .dgt-again{display:block;margin-top:8px;padding-top:8px;border-top:1px solid var(--hair-2);font-size:13.5px;color:#5B6B7B}
