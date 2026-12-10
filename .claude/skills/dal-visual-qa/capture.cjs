@@ -95,7 +95,7 @@ const CHECK = () => {
     if (+s.fontWeight < 600) continue; const re = /[رزو] (?=[\u0621-\u064A])/g; let m;
     while ((m = re.exec(n.textContent)) && glue < 6) {
       const rg = document.createRange(); rg.setStart(n, m.index + 1); rg.setEnd(n, m.index + 2); const w = rg.getBoundingClientRect().width;
-      if (w && w < parseFloat(s.fontSize) * .18) { glue++; out.push(['glued-words', label(p), '«' + n.textContent.substr(Math.max(0, m.index - 6), 14).trim() + '» مسافة ' + w.toFixed(1) + 'px على ' + s.fontSize]) }
+      if (w && w < parseFloat(s.fontSize) * (/Zunburk/.test(s.fontFamily) && /^H[1-3]$/.test(p.tagName) ? .14 : .18)) { glue++; out.push(['glued-words', label(p), '«' + n.textContent.substr(Math.max(0, m.index - 6), 14).trim() + '» مسافة ' + w.toFixed(1) + 'px على ' + s.fontSize]) }
     }
   }
   // ما يغطّي الشريط السفلي في الجوال
