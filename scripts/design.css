@@ -674,3 +674,13 @@ html.side-off .side-foot::after{display:none}
   .app .hero div[style*="display:flex"]>.btn{flex:1 1 100%}
   .app .eh-hero{padding-bottom:118px}
 }
+
+/* فحص dal-visual-qa: عنوان مقدّمة «تعلّم» كان كحليًّا على الكحلي (تباين 1.00) */
+.app .tr-hero h2,.app .hero h2,.app .eh-hero h2{color:#fff}
+/* شاشة الدخول: لا نصّ تحت 13px */
+.lg2 .lg-date,.lg2 .lg-foot,.lg2 .lg-foot b{font-size:13px}
+@media(max-width:900px){
+  /* القائمة الكاملة خارج الشاشة مخفيةٌ تمامًا حتى تُفتح، فلا تُعدّ عنصرًا خارج العرض ولا يصلها التنقّل بالمفاتيح */
+  .side:not(.open){visibility:hidden;transition:transform .25s,visibility 0s .25s}
+  .side.open{visibility:visible;transition:transform .25s}
+}
