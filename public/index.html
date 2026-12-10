@@ -8178,166 +8178,367 @@ view = function () {
   return _viewTm.apply(this, arguments);
 };
 
-/* ================= المرشد: يطلب فعلًا وينتظره ================= */
-// الجولة الأولى كانت شرائح: التالي، التالي، ثم «تمّت» — يمرّ عليها المستخدم
-// ولا يتعلّم شيئًا. وهذي تطلب منه أن يضغط بنفسه، وتبقى حتى يضغط، ثم تنتقل.
-// ولا تُظلم الشاشة ولا تحجب النقر، لأن المقصود أن ينقر هو.
-// والموضع محفوظ في متصفّحه لا في القاعدة، فالموظف لا يكتب في حسابه.
+/* ================= الترحيب والجولات التعريفية ================= */
+// كان المرشد يفاجئ الداخل بأمرٍ قبل أي تعريف: «اضغط تعلّم»، وينتظر حتى
+// يضغط. والآن: ترحيبٌ هادئ أول دخولٍ بكل صفة، ثم سؤال «وين تبي تاخذ
+// جولة؟». والجولة تشرح ولا تأمر: كل محطة تقول ما هذا العنصر ولماذا يهمّ،
+// والانتقال بـ«التالي» و«السابق»، والجولة هي التي تنقل بين الشاشات.
+// الموضع محفوظ في متصفّحه لا في القاعدة، فالموظف لا يكتب في حسابه.
+// المفتاح لكل مستخدمٍ ولكل صفة: dal.guide.v2.<id>.<الصفة> = 1
 
-const COACH_KEY = 'dal.coach.v1.';
-const coachAt = () => { try { const v = localStorage.getItem(COACH_KEY + S.me); return v === null ? 0 : +v } catch (e) { return 99 } };
-const coachPut = i => { try { localStorage.setItem(COACH_KEY + S.me, String(i)) } catch (e) { } };
+const GUIDE_KEY = 'dal.guide.v2.';
+// «الاعتماد المبدئي للزيارات» علمٌ لا صفة: صاحبه موظف، فيُعرَّف بشاشته
+const guideRole = () => S.view === 'commvisits' ? 'comm' : S.role;
+const guideSeen = r => { try { return localStorage.getItem(GUIDE_KEY + S.me + '.' + r) === '1' } catch (e) { return true } };
+const guideMark = r => { try { localStorage.setItem(GUIDE_KEY + S.me + '.' + r, '1'); localStorage.removeItem('dal.coach.v1.' + S.me) } catch (e) { } };
+const guideFirst = u => (String((u && u.name) || '').trim().split(/\s+/).find(w => !/\.$/.test(w)) || '');
+const guideHasTrack = () => typeof myTracks === 'function' && (myTracks(S.me) || []).length > 0;
 
-function coachMissions() {
-  // الشرط كان «له صفة موظف»، لا «يعمل بها الآن». فرئيسُ القسم يفتح
-  // «فريقي» فيطارده مرشدُ الموظف: «اضغط تعلّم — فيه مسارك ودوراتك».
-  // المرشد يشرح مساحة الموظف، فلا يتبعه إلى مساحةٍ أخرى.
-  const u = ME(); if (!u || !u.roles.includes('employee') || S.role !== 'employee') return [];
-  const grp = () => EMP_GROUP_OF[S.view];
-  // لا مسار لكل موظف: الشؤون المالية والموارد البشرية بلا مسارٍ مبنيّ.
-  // وكانت خطوات المسار تُعرض عليهم فيقف المرشد عند بابٍ لا يُفتح.
-  const hasTrack = typeof myTracks === 'function' && (myTracks(S.me) || []).length > 0;
-  const m = [
-    { sel: '[data-v="learn"]', say: 'اضغط «تعلّم»', why: 'فيه مسارك ودوراتك والمكتبة.', done: () => grp() === 'learn' },
-    ...(hasTrack ? [
-    { sel: '[data-v="track"]', say: 'افتح «مساري التدريبي»', why: 'مسارٌ واحد يخصّك، مرتّب على مسمّاك الوظيفي.', done: () => S.view === 'track' },
-    { sel: '.tr-ax', say: 'افتح أول محور', why: 'المحور هو وحدة التدريب هنا، لا الدورة.', done: () => S.view === 'track' && S.trackAxis != null },
-    /* مسارٌ محاضراتُه هنا لا دوراتٍ خارجية: خطوتان، ولا `.tr-step-hero` فيه */
-    (((TRACK.axes || [])[0] || {}).c
-      ? { sel: '.tr-step-hero', say: 'هذي خطوات المحور الثلاث', why: '<b>دورة</b> تعرف بها · <b>حلقة</b> تقتنع بها · <b>بطاقة تطبيق</b> تكتب فيها ماذا طبّقت في عملك — وهي التي يطّلع عليها رئيسك.', hold: true }
-      : { sel: '.tr-step', say: 'هذي خطوتا المحور', why: '<b>محاضرة</b> تسمعها هنا · <b>بطاقة تطبيق</b> تكتب فيها ما نقلته إلى عملك — وهي التي يطّلع عليها رئيسك.', hold: true })] : [
-    { sel: '[data-v="library"]', say: 'افتح «الدورات المسجّلة والمواد»', why: 'دوراتٌ تشاهدها متى شئت، ولك فيها شهادة.', done: () => S.view === 'library' || S.view === 'player' }]),
-    { sel: '[data-v="myrec"]', say: 'اضغط «سجلي»', why: 'ساعاتك وشهاداتك وزياراتك، مجموعة في مكان واحد.', done: () => grp() === 'myrec' },
-    { sel: '[data-v="ideas"]', say: 'افتح «منجم الأفكار»', why: 'دوّن فكرةً أو ملاحظةً تعلّمتها في عملك — باسمك أو بدونه — فتبقى لمن بعدك.', done: () => S.view === 'ideas' },
-    { sel: '[data-v="account"]', say: 'اضغط «حسابي»', why: 'ملفك ومهاراتك وإشعاراتك.', done: () => grp() === 'account' }
-  ];
-  if (u.roles.includes('linemgr'))
-    m.push({ sel: '[data-v="team"]', say: 'اضغط «فريقي»', why: 'أين وصل كل واحد من فريقك، وما الذي ينتظر اعتمادك.', done: () => S.role === 'linemgr' && S.view === 'team' });
-  return m;
-}
-
-function coachPick(sel) {
-  return [...document.querySelectorAll(sel)].find(e => {
-    const r = e.getBoundingClientRect();
-    return r.width > 4 && r.height > 4 && r.right > 0 && r.left < innerWidth;
-  }) || null;
-}
-function coachHide() { const e = document.getElementById('coach'); if (e) e.remove() }
-
-function coachRender(m, i, just) {
-  const st = m[i];
-  let host = document.getElementById('coach');
-  if (!host) { host = document.createElement('div'); host.id = 'coach'; document.body.appendChild(host) }
-  const tgt = coachPick(st.sel);
-  const r = tgt ? tgt.getBoundingClientRect() : null;
-  const ring = r ? `<span class="coach-ring" style="top:${r.top - 5}px;left:${r.left - 5}px;width:${r.width + 10}px;height:${r.height + 10}px"></span>` : '';
-  // المطلوب ليس على الشاشة أصلًا: لا يُطلب من أحدٍ ضغط ما لا يراه،
-  // فيُعرض مخرجٌ لهذه الخطوة وحدها بدل أن تحبس الجولة
-  host.innerHTML = `${ring}
-  <div class="coach-bar${just ? ' coach-just' : ''}">
-   <span class="coach-n">${num(i + 1)}<i>/</i>${num(m.length)}</span>
-   <div class="coach-t"><b>${st.say}</b><span>${st.why}</span></div>
-   ${st.hold ? '<button class="btn sm" data-act="coach-ok">فهمت</button>'
-    : tgt ? '<span class="coach-wait" aria-hidden="true"></span>'
-    : '<button class="coach-skip" data-act="coach-ok">تخطّ</button>'}
-   <button class="coach-x" data-act="coach-off" aria-label="إخفاء المرشد">${ico('x')}</button>
-  </div>`;
-}
-
-let _coachLast = -1, _coachBring = -1, _coachBringTill = 0;
-/* جلبُ المطلوب إلى الشاشة: الطلب بلا رؤية المطلوب لا ينفع. ولا يكفي
-   تمريرٌ واحد — go() يُرجع التمرير إلى الأعلى، ورسمةٌ لاحقة من المزامنة
-   تُفرغ الصفحة فيُقصّ التمرير. فيُعاد حتى يستقرّ المطلوب في الشاشة.
-   ويسقط فورًا إذا مرّر المستخدم بنفسه: الجولة تعين ولا تنازع. */
-function coachBring(m, i) {
-  if (_coachBring !== i) return;
-  // الوصول لا يُقاس بلحظة: أثناء التمرير الناعم يبدو المطلوب داخل الشاشة
-  // ثم تُعيده رسمةٌ لاحقة إلى أسفلها. فنُلحّ مدّةً قصيرة ثم نكفّ.
-  if (Date.now() > _coachBringTill) { _coachBring = -1; return }
-  const t = coachPick(m[i].sel);
-  if (t) {
-    const r = t.getBoundingClientRect();
-    if (r.top < 8 || r.bottom > innerHeight - 110)
-      try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }) } catch (e) { t.scrollIntoView() }
-  }
-  setTimeout(() => { if (_coachBring === i) try { coachTick() } catch (e) { } }, 420);
-}
-['wheel', 'touchmove', 'keydown'].forEach(e => addEventListener(e, () => { _coachBring = -1 }, { passive: true }));
-
-function coachTick() {
-  // نافذةٌ منبثقة مفتوحة: المرشد يعلو عليها ويضيء زرًّا خلفها، فيُخفى
-  // حتى تُغلق — ولا يتقدّم في أثنائها لأن المستخدم في شغلٍ آخر
-  if (document.querySelector('#layer .mask')) return coachHide();
-  const m = coachMissions();
-  if (!m.length) return coachHide();
-  let i = coachAt();
-  if (i >= m.length) return coachHide();
-  while (i < m.length && m[i].done && m[i].done()) i++;
-  if (i !== coachAt()) coachPut(i);
-  if (i >= m.length) { coachHide(); _coachLast = -1; toast('خلصت الجولة', 'تقدر تعيدها من «حسابي ← ملفي»'); return }
-  const just = _coachLast !== -1 && _coachLast !== i;
-  const fresh = _coachLast !== i;
-  _coachLast = i;
-  coachRender(m, i, just);
-  // الحلقة قد تُرسم تحت الطيّة فيقرأ الطلب ولا يرى المطلوب. تُجلب مرّةً
-  // عند دخول الخطوة لا في كل نبضة، حتى لا تنازع المستخدم في تمريره.
-  if (fresh) { _coachBring = i; _coachBringTill = Date.now() + 2600 }
-  coachBring(m, i);
-}
-
-Object.assign(ACT, {
-  'coach-ok'() { coachPut(coachAt() + 1); coachTick() },
-  'coach-off'() { coachPut(99); coachHide() },
-  'coach-again'() { coachPut(0); _coachLast = -1; _coachBring = -1; S.role = 'employee'; S.view = 'home'; draw() }
-});
-
-const _drawCoach = draw;
-draw = function () { _drawCoach.apply(this, arguments); try { coachTick() } catch (e) { } };
-addEventListener('resize', () => { if (document.getElementById('coach')) coachTick() });
-// فتح نافذةٍ منبثقة لا يستدعي draw، فلا يَعلم المرشد أنها فُتحت فوقه
-(() => {
-  const go = () => {
-    const lay = document.getElementById('layer'); if (!lay) return setTimeout(go, 300);
-    new MutationObserver(() => { try { coachTick() } catch (e) { } }).observe(lay, { childList: true, subtree: true });
-  };
-  go();
-})();
-addEventListener('scroll', () => { if (document.getElementById('coach')) coachTick() }, { passive: true });
-
-/* زرّ الإعادة في «ملفي» */
-const _vProfileCoach = VIEWS.profile;
-VIEWS.profile = function () {
-  return `${_vProfileCoach.apply(this, arguments)}
-  <div class="card pad" style="margin-top:16px"><h3>المرشد</h3>
-   <p class="small muted" style="margin:6px 0 10px">يمشي معك في أقسام المنصة، وينتظر عند كل خطوة حتى تجرّبها بنفسك.</p>
-   <button class="btn sec" data-act="coach-again">${ico('spark')} شغّل المرشد من جديد</button></div>`;
+/* ---------- الترحيب: سطرٌ لما هي المنصة لهذه الصفة، وثلاث نقاط من شاشاتها ---------- */
+const GUIDE_WELCOME = {
+  employee: () => ({
+    line: 'هنا تدريبك في مكانٍ واحد: مسارك ودوراتك وساعاتك وشهاداتك.',
+    pts: [['home', 'الرئيسية', 'ما المطلوب منك الآن، ورصيد ساعاتك هذا العام.'],
+      ['book', 'تعلّم', guideHasTrack() ? 'مسارك التدريبي، والدورات المسجّلة والحضورية.' : 'الدورات المسجّلة والحضورية، ودوراتك.'],
+      ['award', 'سجلي', 'ساعاتك وشهاداتك، والدورات الخارجية والزيارات.']]
+  }),
+  linemgr: () => ({
+    line: 'هنا فريقك: أين وصل كل واحد، وما الذي ينتظر اعتمادك.',
+    pts: [['users', 'فريقي', 'طلبات التسجيل، وتقييم كفايات فريقك، والترشيح وتقييم الأثر.'],
+      ['pin', 'اعتماد الزيارات', 'تعتمد الزيارة قبل تنفيذها، ثم تقريرها وشاهدها بعده.'],
+      ['flag', 'بطاقات فريقي', 'ما كتبه فريقك أنه طبّقه في عمله من مساره.']]
+  }),
+  comm: () => ({
+    line: 'هنا موافقتك المبدئية على الزيارات الميدانية، قبل اعتماد الرئيس المباشر.',
+    pts: [['pin', 'ما ينتظر موافقتك', 'الزيارات التي قدّمها الموظفون وتنتظر رأيك.'],
+      ['user', 'تفويض الاعتماد', 'تفوّض زميلًا بالموافقة عنك حتى تاريخٍ تحدّده.'],
+      ['file', 'التقارير', 'تصلك نسخةٌ من تقرير كل زيارة بعد إغلاقها.']]
+  }),
+  trainer: () => ({
+    line: 'هنا برامجك التدريبية ومتدربوك في مكانٍ واحد.',
+    pts: [['layers', 'برامجي', 'البرامج التي تقدّمها في الجمعية.'],
+      ['users', 'المتدربون', 'من سجّل في برامجك.'],
+      ['msg', 'التعليقات والاستفسارات', 'أسئلة المتدربين على دوراتك وموادك، تردّ عليها من هنا.']]
+  }),
+  trainmgr: () => ({
+    line: 'هنا إدارة التدريب: الطلبات والمحتوى والمتدربون والتقارير.',
+    pts: [['chart', 'لوحة التحكم', 'الساعات المعتمدة، وما يحتاج انتباهك.'],
+      ['inbox', 'الطلبات والمتابعة', 'الدورات الخارجية، وشهادات المسار، وطلبات الإعادة.'],
+      ['layers', 'المحتوى', 'الدورات والمكتبة والمسارات والخطط.']]
+  }),
+  gm: () => ({
+    line: 'هنا صورة التدريب في الجمعية كلها، للاطلاع والمتابعة.',
+    pts: [['chart', 'لوحة التحكم', 'الساعات المعتمدة شهريًّا، وما يحتاج انتباهك.'],
+      ['users', 'إنجاز المتدربين', 'أين وصل كل موظف، ومعه تحليل الاحتياج.'],
+      ['trend', 'قياس الأثر والتقارير', 'أثر التدريب ومؤشراته.']]
+  }),
+  sysadmin: () => ({
+    line: 'هنا إدارة المنصة نفسها: من يدخل، وبأي صفة، وكيف تُضبط.',
+    pts: [['users', 'المستخدمون والصلاحيات', 'الحسابات وصفاتها.'],
+      ['layers', 'الهيكل والإعدادات', 'الإدارات والأقسام، وضبط المنصة.'],
+      ['shield', 'سجل التدقيق والنسخ الاحتياطي', 'من غيّر ماذا ومتى، ونسخ البيانات.']]
+  })
 };
 
-(() => {
-  const st = document.createElement('style'); st.textContent = `
-#coach{position:fixed;inset:0;z-index:118;pointer-events:none}
-.coach-ring{position:fixed;border-radius:12px;outline:3px solid var(--teal);box-shadow:0 0 0 5px rgba(0,116,151,.16);
- pointer-events:none;transition:top .25s,left .25s,width .25s,height .25s;animation:coachPulse 1.9s ease-in-out infinite}
-@keyframes coachPulse{0%,100%{box-shadow:0 0 0 5px rgba(0,116,151,.16)}50%{box-shadow:0 0 0 11px rgba(0,116,151,.05)}}
-.coach-bar{position:fixed;inset-inline:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));margin-inline:auto;max-width:520px;
- display:flex;align-items:center;gap:12px;background:var(--navy);color:#fff;border-radius:16px;padding:12px 14px;
- box-shadow:0 10px 34px rgba(7,44,73,.34);pointer-events:auto}
-.coach-n{flex:0 0 auto;background:rgba(157,218,229,.16);color:var(--sky);border-radius:10px;padding:6px 9px;font-size:13px;font-weight:700}
-.coach-n i{opacity:.5;font-style:normal;margin:0 1px}
-.coach-t{flex:1;min-width:0}
-.coach-t b{display:block;font-size:14.5px;font-weight:700;line-height:1.5}
-.coach-t span{display:block;font-size:12px;color:#BFD7E3;line-height:1.7;margin-top:2px}
-.coach-t span b{display:inline;font-size:inherit;color:var(--sky)}
-.coach-wait{flex:0 0 auto;width:9px;height:9px;border-radius:50%;background:var(--sky);animation:coachBlink 1.2s infinite}
-@keyframes coachBlink{0%,100%{opacity:1}50%{opacity:.25}}
-.coach-skip{flex:0 0 auto;color:var(--sky);font-size:13px;font-weight:700;padding:6px 10px;border-radius:9px;background:rgba(157,218,229,.14)}
-.coach-x{flex:0 0 auto;color:#8FB0C4;padding:4px}
-.coach-x svg{width:16px;height:16px}
-.coach-just{animation:coachPop .45s}
-@keyframes coachPop{from{transform:translateY(8px);opacity:.4}to{transform:none;opacity:1}}
-@media(prefers-reduced-motion:reduce){.coach-ring,.coach-wait,.coach-just{animation:none}}
-`; document.head.appendChild(st)
-})();
+/* ---------- الجولات ----------
+   كل محطة: to() تنقل إلى شاشتها، وel() تجد عنصرها (أول مرئيٍّ من القائمة)،
+   وt عنوانها وd سطرها. والجولة لا تطلب نقرةً لتتقدّم. */
+const gNav = (r, v) => ACT.nav({ dataset: { r, v } });
+const gGo = v => { const [r, x] = v.includes(':') ? v.split(':') : [null, v]; if (S.view !== x || (r && S.role !== r)) go(v) };
+const gVis = e => { if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 && r.right > 0 && r.left < innerWidth };
+const gPick = (...sels) => { for (const s of sels) { const e = [...document.querySelectorAll(s)].find(gVis); if (e) return e } return null };
+const gCard = h => [...document.querySelectorAll('main .card h3')].filter(gVis).find(x => x.textContent.trim().startsWith(h));
+const gNavEl = v => gPick(`.dl-tabbar [data-act="nav"][data-v="${v}"]`, `.side [data-act="nav"][data-v="${v}"]`, `[data-act="nav"][data-v="${v}"]`);
+const gHead = () => gPick('main .page-h', 'main h1');
+// المحور الذي تفتحه الجولة: «التالي» على الخريطة إن ظهر، وإلا الأول. ويُحفظ
+// لأن «السابق» من داخل المحور يرجع إلى شاشةٍ ليست فيها الخريطة.
+const gTrackNext = () => { const nx = document.querySelector('.tr-ax.is-next'), a = TRACK.axes || []; if (nx) G.trN = nx.dataset.n; return G.trN || (a[0] ? String(a[0].n) : null) };
+
+const GUIDE_TOURS = {
+  employee: () => [
+    {
+      id: 'quick', title: 'جولة سريعة على المنصة', sub: 'أقسام المنصة وما في كل قسم', ic: 'home',
+      steps: [
+        { to: () => gNav('employee', 'home'), el: () => gPick('.eh-num', '.eh-hero'), t: 'رصيدك هذا العام', d: 'ساعاتك المعتمدة هذا العام. وبجانبها مستهدفك وشهاداتك.' },
+        { to: () => gNav('employee', 'home'), el: () => gPick('.emp-tasks .eh-sec', '.emp-tasks'), t: 'المطلوب منك', d: 'ما ينتظرك الآن: رأيٌ في دورة، أو مهارةٌ تقيسها، أو تقرير زيارة. ابدأ يومك من هنا.' },
+        { to: () => gNav('employee', 'learn'), el: () => gNavEl('learn') || gPick('.emp-sub'), t: 'تعلّم', d: guideHasTrack() ? 'مسارك التدريبي، والدورات المسجّلة تشاهدها متى شئت، والدورات الحضورية تسجّل فيها.' : 'الدورات المسجّلة تشاهدها متى شئت، والدورات الحضورية تسجّل فيها.' },
+        { to: () => gNav('employee', 'myrec'), el: () => gNavEl('myrec') || gPick('.emp-sub'), t: 'سجلي', d: 'ساعاتك وشهاداتك، والدورات الخارجية والزيارات الميدانية التي قدّمتها.' },
+        { to: () => gNav('employee', 'ideas'), el: () => gNavEl('ideas') || gHead(), t: 'منجم الأفكار', d: 'تدوّن فكرةً أو ملاحظةً تعلّمتها في عملك، باسمك أو بدونه، فتبقى لمن بعدك.' },
+        { to: () => gNav('employee', 'account'), el: () => gNavEl('account') || gPick('.emp-sub', 'main .page-h'), t: 'حسابي', d: 'ملفك ومهاراتك وإشعاراتك.' }
+      ]
+    },
+    guideHasTrack() ? {
+      id: 'track', title: 'كيف أبدأ مساري التدريبي', sub: 'المحاور وخطواتها وبطاقة التطبيق', ic: 'flag',
+      steps: [
+        { to: () => { S.trackAxis = null; gNav('employee', 'learn'); gGo('track') }, el: () => gPick('.tr-hero'), t: 'مسارك التدريبي', d: 'مسارٌ واحد يخصّك. وهنا ترى كم محورًا أكملت منه، وكم بطاقة تطبيقٍ أرسلت.' },
+        { to: () => { S.trackAxis = null; gGo('track') }, el: () => gPick('.tr-ax.is-next', '.tr-ax'), t: 'المحاور', d: 'المحور هو وحدة التدريب هنا، لا الدورة. تفتح المحور فتجد خطواته.' },
+        {
+          to: () => { const n = gTrackNext(); S.trackAxis = n; S._trPlay = null; gGo('track'); draw() }, el: () => gPick('.tr-step-hero', '.tr-step'), t: 'خطوات المحور',
+          d: ((TRACK.axes || [])[0] || {}).c ? 'دورةٌ تعرف بها، وحلقةٌ تقتنع بها، ثم بطاقة تطبيق.' : 'محاضرةٌ تسمعها هنا، ثم بطاقة تطبيق.'
+        },
+        { to: () => { }, el: () => [...document.querySelectorAll('.tr-step')].filter(gVis).slice(-1)[0] || null, t: 'بطاقة التطبيق', d: 'تكتب فيها ما نقلته إلى عملك. ويطّلع عليها رئيسك المباشر.' }
+      ]
+    } : {
+      id: 'lib', title: 'كيف أبدأ دورة', sub: 'الدورات المسجّلة ودوراتك', ic: 'video',
+      steps: [
+        { to: () => { gNav('employee', 'learn'); gGo('library') }, el: () => gPick('.lib-grid .card', 'main .page-h'), t: 'الدورات المسجّلة', d: 'دوراتٌ تشاهدها متى شئت. تسجّل في الدورة ثم تبدأ، ولك فيها شهادة.' },
+        { to: () => gGo('my-learning'), el: () => gHead(), t: 'دوراتي', d: 'الدورات التي سجّلت فيها، وأين وصلت في كل واحدة.' },
+        { to: () => gGo('opportunities'), el: () => gHead(), t: 'الدورات الحضورية', d: 'دوراتٌ لها موعدٌ ومكان، تسجّل فيها من هنا.' }
+      ]
+    },
+    {
+      id: 'rec', title: 'وين ساعاتي وشهاداتي', sub: 'رصيدك، وسجل أنشطتك، وما تضيفه من خارج المنصة', ic: 'award',
+      steps: [
+        { to: () => gNav('employee', 'home'), el: () => gPick('.eh-num', '.eh-hero'), t: 'على الرئيسية', d: 'الرقم الكبير هو ساعاتك المعتمدة هذا العام.' },
+        { to: () => { gNav('employee', 'myrec'); gGo('record') }, el: () => { const h = gCard('الرصيد السنوي'); return h ? h.closest('.card') : gHead() }, t: 'الرصيد السنوي', d: 'ساعاتك من مستهدف العام، وكم منها من الدورات والمكتبة، وعدد شهاداتك.' },
+        { to: () => gGo('record'), el: () => { const h = gCard('سجل الأنشطة'); return h ? h.closest('.card') : null }, t: 'سجل الأنشطة الموحّد', d: 'كل نشاطٍ معتمد أو مكتمل، بساعاته وتاريخه.' },
+        { to: () => gGo('devp'), el: () => gPick('main .page-h'), t: 'الدورات الخارجية والزيارات', d: 'دورةٌ حضرتها خارج الجمعية أو زيارةٌ ميدانية؟ تسجّلها هنا، وتُحتسب بعد أن يعتمدها مدير التدريب.' }
+      ]
+    }
+  ],
+  linemgr: () => [
+    {
+      id: 'team', title: 'جولة سريعة على فريقي', sub: 'شاشات الرئيس المباشر الأربع', ic: 'users',
+      steps: [
+        { to: () => gGo('linemgr:team'), el: () => gNavEl('team') || gHead(), t: 'فريقي', d: 'موظفوك المباشرون، وأين وصل كل واحد منهم.' },
+        { to: () => gGo('linemgr:team'), el: () => gPick('main .tabs'), t: 'أربعة تبويبات', d: 'الطلبات، وتقييم الكفايات، والترشيح، وتقييم الأثر. والرقم بجانب التبويب هو ما ينتظرك فيه.' },
+        { to: () => gGo('linemgr:lmvisits'), el: () => gNavEl('lmvisits') || gHead(), t: 'اعتماد الزيارات', d: 'تعتمد طلب الزيارة قبل تنفيذها، ثم تعتمد تقريرها وشاهدها بعد التنفيذ.' },
+        { to: () => gGo('linemgr:track'), el: () => gNavEl('track') || gHead(), t: 'بطاقات فريقي', d: 'بطاقات التطبيق التي أرسلها فريقك من مسارهم، تطّلع عليها هنا.' },
+        { to: () => gGo('linemgr:reports'), el: () => gNavEl('reports') || gHead(), t: 'تقارير إدارتي', d: 'تقارير الإنجاز التدريبي لقسمك، لأي فترة، وتصدّرها.' }
+      ]
+    },
+    {
+      id: 'approve', title: 'كيف أعتمد طلبات فريقي', sub: 'الطلبات والتقييم والزيارات', ic: 'check',
+      steps: [
+        { to: () => { S.tab.team = 'req'; gGo('linemgr:team'); draw() }, el: () => gPick('main .tabs [data-v="req"]', 'main .tabs'), t: 'الطلبات', d: 'دورةٌ طلبها أحد فريقك تنتظر موافقتك هنا قبل أن يُسجَّل فيها.' },
+        { to: () => { S.tab.team = 'assess'; gGo('linemgr:team'); draw() }, el: () => gPick('main .grid > .card', 'main .tabs [data-v="assess"]'), t: 'تقييم الكفايات', d: 'لكل موظفٍ بطاقة: تقييمه لنفسه وتقييمك في كل كفاية. ومن قيّم نفسه يظهر عليه «ينتظرك».' },
+        { to: () => gGo('linemgr:lmvisits'), el: () => gPick('main .grid.g3', 'main .page-h'), t: 'الزيارات', d: 'ما ينتظر اعتمادك من طلبات الزيارات وتقاريرها، وتفتح كل زيارة من الجدول تحتها.' },
+        { to: () => gNav('employee', 'home'), el: () => gPick('.emp-tasks .eh-sec', '.emp-tasks'), t: 'وعلى رئيسيتك', d: 'كل ما ينتظر اعتمادك يظهر أيضًا في «المطلوب منك» على رئيسيتك.' }
+      ]
+    }
+  ]
+};
+const guideTours = r => (GUIDE_TOURS[r] ? GUIDE_TOURS[r]() : []).filter(Boolean);
+
+/* ---------- الحالة ---------- */
+const G = { w: null, tour: null, i: 0, role: null, back: null, raf: 0, enter: false, trN: null };
+
+function gDim(on) { document.documentElement.classList.toggle('dg-on', !!on) }
+function gClose() { const e = document.getElementById('dg'); if (e) e.remove(); G.w = null; gDim(!!G.tour) }
+
+/* ---------- الترحيب وقائمة الجولات ---------- */
+function guideOpen(stage, r) {
+  r = r || guideRole();
+  const f = GUIDE_WELCOME[r]; if (!f) return;
+  const u = ME(); if (!u) return;
+  S.um = false; S.dd = false;
+  const tours = guideTours(r), c = f();
+  G.w = { stage, r }; G.back = document.activeElement;
+  let el = document.getElementById('dg');
+  if (!el) { el = document.createElement('div'); el.id = 'dg'; document.body.appendChild(el) }
+  const head = stage === 'welcome'
+    ? `<div class="dg-mark" aria-hidden="true"><img src="/dal-navy.svg" alt=""></div>
+       <h2 id="dg-t">أهلًا بك يا ${esc(guideFirst(u))}</h2>
+       <p class="dg-line">${c.line}</p>
+       <ul class="dg-pts">${c.pts.map(([i, b, s]) => `<li><span class="dg-ic">${ico(i)}</span><div><b>${b}</b><span>${s}</span></div></li>`).join('')}</ul>
+       <div class="dg-f">${tours.length
+        ? `<button class="btn" data-act="dg-ask">التالي</button><button class="dg-link" data-act="dg-off">ليس الآن</button>`
+        : `<button class="btn" data-act="dg-off">ابدأ</button>`}</div>`
+    : `<h2 id="dg-t">وين تبي تاخذ جولة؟</h2>
+       <p class="dg-line">جولاتٌ قصيرة، تتنقّل فيها بـ«التالي» و«السابق»، والجولة هي التي تفتح لك الشاشات.</p>
+       <div class="dg-list">${tours.map((t, k) => `<button class="dg-tour" data-act="dg-tour" data-k="${k}"><span class="dg-ic">${ico(t.ic)}</span><span class="dg-tt"><b>${t.title}</b><small>${t.sub}</small></span><span class="dg-n">${t.steps.length} محطات</span></button>`).join('')}</div>
+       <div class="dg-f"><button class="dg-link" data-act="dg-off">ليس الآن</button></div>`;
+  el.innerHTML = `<div class="dg-scrim" data-act="dg-off"></div>
+   <section class="dg-card dg-${stage}" role="dialog" aria-modal="true" aria-labelledby="dg-t">
+    <button class="dg-x" data-act="dg-off" aria-label="ليس الآن">${ico('x')}</button>${head}</section>`;
+  gDim(true); gPlaceSheet();
+  const fb = el.querySelector('.dg-tour, .btn'); if (fb) try { fb.focus({ preventScroll: true }) } catch (e) { }
+}
+// في الجوال: اللوح فوق الشريط السفلي لا تحته
+function gPlaceSheet() {
+  const tb = document.querySelector('.dl-tabbar'), r = tb && gVis(tb) ? tb.getBoundingClientRect() : null;
+  document.documentElement.style.setProperty('--dg-bot', r ? Math.max(8, innerHeight - r.top + 10) + 'px' : '12px');
+}
+
+/* ---------- الجولة ---------- */
+function tourStart(r, k) {
+  const t = guideTours(r)[k]; if (!t) return;
+  guideMark(G.w ? G.w.r : r); gClose();
+  G.tour = t; G.role = r; G.i = 0; G.enter = true; G.trN = null; gDim(true);
+  tourStep(0);
+}
+function tourEnd(skipped) {
+  const e = document.getElementById('dgt'); if (e) e.remove();
+  G.tour = null; gDim(false);
+  toast(skipped ? 'أوقفت الجولة' : 'خلصت الجولة', 'تقدر تعيدها من قائمة حسابك ← «جولة تعريفية»');
+}
+function tourStep(i) {
+  const t = G.tour; if (!t) return;
+  G.i = Math.max(0, Math.min(i, t.steps.length - 1));
+  const st = t.steps[G.i];
+  try { st.to() } catch (e) { }
+  // الشاشة تُرسم ثم يُطلب عنصرها، ثم يُجلب إلى الشاشة مرّةً واحدة
+  setTimeout(() => {
+    if (!G.tour) return;
+    tourRender(); G.enter = false;
+  }, 90);
+}
+function gSheet() { return innerWidth <= 900 }
+const gFixed = tg => !!(tg && (tg.closest('.dl-tabbar,.side,.topbar') || getComputedStyle(tg).position === 'fixed'));
+// المساحة الظاهرة للعنصر: بين الشريط العلوي واللوح في الجوال، وبين الشريط
+// العلوي ومكان البطاقة تحته على الكمبيوتر
+function gArea(card) {
+  const top = 76;
+  if (gSheet()) return { top, bot: card.offsetTop - 14 };
+  return { top, bot: innerHeight - card.offsetHeight - 40 };
+}
+// يُجلب العنصر إلى تلك المساحة مرّةً واحدة عند دخول المحطة، بلا تمريرٍ ناعم
+function gBring(tg, card) {
+  if (!tg || gFixed(tg)) return;
+  const r = tg.getBoundingClientRect(), A = gArea(card);
+  if (!gSheet() && r.left > innerWidth * .6) return; // بجانبه متّسع للبطاقة
+  if (r.top >= A.top && r.bottom <= A.bot) return;
+  const want = r.height > A.bot - A.top ? r.top - A.top : r.top - (A.top + (A.bot - A.top - r.height) / 2);
+  scrollBy({ top: want, behavior: 'instant' });
+}
+function tourRender() {
+  const t = G.tour; if (!t) return;
+  const n = t.steps.length, st = t.steps[G.i], last = G.i === n - 1;
+  let host = document.getElementById('dgt');
+  if (!host) { host = document.createElement('div'); host.id = 'dgt'; document.body.appendChild(host) }
+  host.innerHTML = `<div class="dgt-catch"></div><span class="dgt-spot"></span>
+   <section class="dgt-card${G.enter ? ' dgt-in' : ''}${gSheet() ? ' dgt-sheet' : ''}" role="dialog" aria-modal="true" aria-labelledby="dgt-t" aria-describedby="dgt-d">
+    <span class="dgt-arw" aria-hidden="true"></span>
+    <div class="dgt-top"><span class="dgt-n"><bdi>${G.i + 1}</bdi> من <bdi>${n}</bdi></span><span class="dgt-k">${t.title}</span></div>
+    <h3 id="dgt-t">${st.t}</h3>
+    <p id="dgt-d">${st.d}${last ? `<span class="dgt-again">وتقدر تعيدها متى شئت من قائمة حسابك ← «جولة تعريفية».</span>` : ''}</p>
+    <div class="dgt-f">
+     <button class="btn" data-act="dgt-next">${last ? 'تمّ' : 'التالي'}</button>
+     ${G.i ? '<button class="btn sec" data-act="dgt-prev">السابق</button>' : ''}
+     ${last ? '' : '<button class="dg-link" data-act="dgt-skip">تخطّ الجولة</button>'}
+    </div></section>`;
+  gPlaceSheet();
+  gBring(st.el(), host.querySelector('.dgt-card'));
+  tourPlace();
+  const b = host.querySelector('[data-act="dgt-next"]'); if (b) try { b.focus({ preventScroll: true }) } catch (e) { }
+}
+function tourPlace() {
+  const host = document.getElementById('dgt'); if (!host || !G.tour) return;
+  const st = G.tour.steps[G.i], tg = st.el();
+  const spot = host.querySelector('.dgt-spot'), card = host.querySelector('.dgt-card'), arw = host.querySelector('.dgt-arw');
+  const sheet = gSheet();
+  gPlaceSheet();
+  card.classList.toggle('dgt-sheet', sheet);
+  // المقاسات من التخطيط لا من الشاشة: حركة الدخول تُزيح البطاقة لحظةً فتكذب
+  const W = card.offsetWidth, H = card.offsetHeight, gap = 18, m = 12;
+  const raw = tg ? tg.getBoundingClientRect() : null;
+  const fits = raw ? {
+    left: raw.left - gap - W >= m, right: raw.right + gap + W <= innerWidth - m,
+    below: raw.bottom + gap + H <= innerHeight - m, above: raw.top - gap - H >= m
+  } : {};
+  // لا يُضاء ما تحت البطاقة: يُقصّ العنصر الطويل إلى جزئه الظاهر فوقها.
+  // وما في الشريط السفلي يبقى كاملًا، فاللوح فوقه لا عليه.
+  let lim = innerHeight - 8;
+  if (raw && !gFixed(tg)) {
+    if (sheet) lim = card.offsetTop - 14;
+    else if (!(raw.left > innerWidth * .6 && fits.left) && !fits.below && !fits.above) lim = innerHeight - m - H - gap - 8;
+  }
+  let r = null;
+  if (raw) {
+    const top = Math.max(raw.top, 6), bot = Math.min(raw.bottom, lim);
+    if (bot - top >= 12) r = { top, bottom: bot, left: raw.left, right: raw.right, width: raw.width, height: bot - top };
+  }
+  if (r) {
+    const p = 8;
+    Object.assign(spot.style, { display: 'block', top: (r.top - p) + 'px', left: (r.left - p) + 'px', width: (r.width + 2 * p) + 'px', height: (r.height + 2 * p) + 'px' });
+  } else spot.style.display = 'none';
+  host.classList.toggle('dgt-nospot', !r);
+  if (sheet) { card.style.top = card.style.left = ''; arw.style.display = 'none'; card.dataset.side = ''; return }
+  // على الكمبيوتر: البطاقة بجانب العنصر، والسهم يشير إليه
+  let x, y, side;
+  if (!r) { x = (innerWidth - W) / 2; y = (innerHeight - H) / 2; side = '' }
+  else {
+    const cy = (r.top + r.bottom) / 2, cx = (r.left + r.right) / 2;
+    const below = r.bottom + gap + H <= innerHeight - m, above = r.top - gap - H >= m;
+    side = r.left > innerWidth * .6 && fits.left ? 'left' : below ? 'below' : above ? 'above' : fits.left ? 'left' : fits.right ? 'right' : 'below';
+    if (side === 'left' || side === 'right') {
+      x = side === 'left' ? r.left - gap - W : r.right + gap;
+      y = Math.max(m, Math.min(cy - H / 2, innerHeight - H - m));
+      Object.assign(arw.style, { display: 'block', top: Math.max(16, Math.min(cy - y, H - 16)) + 'px', left: '' });
+    } else {
+      y = side === 'below' ? r.bottom + gap : r.top - gap - H;
+      y = Math.max(m, Math.min(y, innerHeight - H - m));
+      x = Math.max(m, Math.min(cx - W / 2, innerWidth - W - m));
+      Object.assign(arw.style, { display: 'block', left: Math.max(18, Math.min(cx - x, W - 18)) + 'px', top: '' });
+    }
+  }
+  card.dataset.side = side; if (!side) arw.style.display = 'none';
+  card.style.left = Math.round(x) + 'px'; card.style.top = Math.round(y) + 'px';
+}
+const gReplace = () => { if (G.raf) return; G.raf = requestAnimationFrame(() => { G.raf = 0; if (G.tour) tourPlace(); else if (G.w) gPlaceSheet() }) };
+addEventListener('resize', gReplace); addEventListener('scroll', gReplace, { passive: true });
+
+Object.assign(ACT, {
+  'dg-ask'() { guideOpen('ask', G.w ? G.w.r : guideRole()) },
+  'dg-off'() { if (G.w) guideMark(G.w.r); const b = G.back; gClose(); if (b && b.focus) try { b.focus({ preventScroll: true }) } catch (e) { } },
+  'dg-tour'(t) { tourStart(G.w ? G.w.r : guideRole(), +t.dataset.k) },
+  'dgt-next'() { if (!G.tour) return; if (G.i >= G.tour.steps.length - 1) tourEnd(false); else tourStep(G.i + 1) },
+  'dgt-prev'() { if (G.tour && G.i > 0) tourStep(G.i - 1) },
+  'dgt-skip'() { tourEnd(true) },
+  // من قائمة الحساب ومن «ملفي»: قائمة جولات الصفة الحالية، أو ترحيبها إن لم تكن لها جولات
+  'guide-menu'() {
+    S.um = false; S.dd = false; draw();
+    const r = guideRole(), base = r === 'comm' ? 'employee' : r;
+    if (guideTours(r).length) guideOpen('ask', r); else if (r === 'comm' && guideTours(base).length) guideOpen('ask', base); else guideOpen('welcome', r);
+  },
+  'coach-again'() { ACT['guide-menu']() }
+});
+
+// المفاتيح: Esc = «ليس الآن» أو إيقاف الجولة، والسهمان للتنقّل (اليسار هو التالي في العربية)
+addEventListener('keydown', e => {
+  if (G.tour) {
+    if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); tourEnd(true) }
+    else if (e.key === 'ArrowLeft' && !e.target.matches('input,textarea,select')) { e.preventDefault(); ACT['dgt-next']() }
+    else if (e.key === 'ArrowRight' && !e.target.matches('input,textarea,select')) { e.preventDefault(); ACT['dgt-prev']() }
+  } else if (G.w && e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); ACT['dg-off']() }
+}, true);
+
+/* ---------- متى يظهر الترحيب ----------
+   بعد كل رسم: مستخدمٌ داخل، ولا نافذة مفتوحة، ولا جولة جارية، ولم يرَ
+   ترحيب هذه الصفة من قبل. ويُمهَل قليلًا حتى تستقرّ الشاشة خلفه. */
+let _gT = 0;
+function guideTick() {
+  if (G.tour) { gReplace(); return }
+  if (G.w || _gT) return;
+  if (!S.me || !ME() || !GUIDE_WELCOME[guideRole()] || guideSeen(guideRole())) return;
+  _gT = setTimeout(() => {
+    _gT = 0;
+    if (G.w || G.tour || !S.me || !ME() || document.querySelector('#layer .mask')) return;
+    const r = guideRole(); if (GUIDE_WELCOME[r] && !guideSeen(r)) guideOpen('welcome', r);
+  }, 650);
+}
+const _drawGuide = draw;
+draw = function () { _drawGuide.apply(this, arguments); try { guideTick() } catch (e) { } };
+// خروجٌ والجولة أو الترحيب مفتوح: لا يبقى شيءٌ منهما فوق شاشة الدخول
+const _logoutGuide = ACT.logout;
+if (_logoutGuide) ACT.logout = function () { if (G.tour) { const e = document.getElementById('dgt'); if (e) e.remove(); G.tour = null } gClose(); gDim(false); return _logoutGuide.apply(this, arguments) };
+
+/* «جولة تعريفية» في قائمة الحساب، قبل تسجيل الخروج */
+const _umenuGuide = umenuHtml;
+umenuHtml = function (u) {
+  const h = _umenuGuide.apply(this, arguments);
+  if (!GUIDE_WELCOME[guideRole()]) return h;
+  return h.replace('<button class="um-i um-out"', `<button class="um-i" role="menuitem" data-act="guide-menu">${ico('spark')}جولة تعريفية</button><button class="um-i um-out"`);
+};
+
+/* وفي «ملفي» زرٌّ يفتح المكان نفسه */
+const _vProfileGuide = VIEWS.profile;
+VIEWS.profile = function () {
+  return `${_vProfileGuide.apply(this, arguments)}
+  <div class="card pad" style="margin-top:16px"><h3>جولة تعريفية</h3>
+   <p class="small muted" style="margin:6px 0 10px">جولاتٌ قصيرة على أقسام المنصة، تجدها أيضًا في قائمة حسابك أعلى الصفحة.</p>
+   <button class="btn sec" data-act="guide-menu">${ico('spark')} اختر جولة</button></div>`;
+};
 
 /* ================= منجم الأفكار ================= */
 // فكرة مسؤول الجمعية: مكانٌ يدخله الموظف فيجد نفسه في منجمٍ حقيقي —
@@ -9683,6 +9884,87 @@ html.side-off .side-foot::after{display:none}
   .app .tl-i .row,.app .tl-i>div{flex-wrap:wrap;min-width:0}
   .app .tl{padding-inline-start:26px}
 }
+
+/* ===== الترحيب والجولات التعريفية (scripts/tour.js) =====
+   بطاقةٌ بيضاء ونصٌّ كحلي وزرٌّ تركوازي. الخلفية تُخفَّت بكحليٍّ شفيف لا بالأسود.
+   حركةٌ واحدة عند الدخول ثم سكون: لا نبض ولا وميض. */
+#dg,#dgt{position:fixed;inset:0;z-index:140;word-spacing:.12em;color:var(--navy);font-family:inherit}
+#dg .dg-scrim{position:absolute;inset:0;background:rgba(7,44,73,.26)}
+.dg-card{position:absolute;inset-inline:0;margin-inline:auto;top:50%;transform:translateY(-50%);width:min(460px,calc(100vw - 32px));
+ max-height:calc(100vh - 48px);overflow:auto;background:#fff;border-radius:22px;padding:30px 28px 22px;
+ box-shadow:0 30px 70px -30px rgba(7,44,73,.55),0 0 0 1px var(--hair-2);animation:dgIn .32s ease-out both}
+@keyframes dgIn{from{opacity:0;transform:translateY(calc(-50% + 10px))}to{opacity:1;transform:translateY(-50%)}}
+.dg-x{position:absolute;top:14px;inset-inline-end:14px;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:#5B6B7B}
+.dg-x:hover{background:var(--pp);color:var(--navy)}
+.dg-x svg{width:18px;height:18px}
+.dg-mark{width:84px;height:84px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;
+ background:radial-gradient(circle,rgba(157,218,229,.55) 0,rgba(157,218,229,.22) 46%,rgba(157,218,229,0) 70%)}
+.dg-mark img{width:40px;height:auto;display:block}
+.dg-card h2{font-family:var(--hd);font-weight:900;font-size:26px;line-height:1.35;color:var(--navy);text-align:center;margin:0;word-spacing:.05em}
+.dg-ask h2{text-align:start;padding-inline-end:40px}
+.dg-line{margin:10px 0 0;font-size:15.5px;line-height:1.8;color:#3D5568;text-align:center}
+.dg-ask .dg-line{text-align:start;font-size:14.5px}
+.dg-pts{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:4px}
+.dg-pts li{display:flex;gap:12px;align-items:flex-start;padding:10px 4px;border-top:1px solid var(--hair-2)}
+.dg-pts li:first-child{border-top:0}
+.dg-ic{flex:none;width:38px;height:38px;border-radius:11px;background:var(--sky-3,#EAF6F8);color:var(--teal);display:grid;place-items:center}
+.dg-ic svg{width:19px;height:19px}
+.dg-pts b{display:block;font-size:15px;font-weight:700;line-height:1.5;word-spacing:.28em}
+.dg-pts li span:not(.dg-ic){display:block;font-size:14px;line-height:1.7;color:#5B6B7B}
+.dg-f{display:flex;align-items:center;gap:12px;margin-top:20px;flex-wrap:wrap}
+#dg .btn,#dgt .btn{border-radius:13px;min-height:46px;padding:0 22px;font-weight:700;font-size:15px;word-spacing:inherit}
+#dg .dg-welcome .dg-f .btn{flex:1}
+#dg .btn:focus-visible,#dgt .btn:focus-visible,.dg-link:focus-visible{outline:2px solid var(--teal);outline-offset:2px;box-shadow:none}
+.dg-link{font:inherit;font-size:14.5px;font-weight:700;color:var(--teal);padding:10px 8px;border-radius:10px;word-spacing:inherit}
+.dg-link:hover{background:var(--sky-3,#EAF6F8)}
+.dg-list{display:grid;gap:10px;margin-top:18px}
+.dg-tour{display:flex;align-items:center;gap:12px;width:100%;text-align:start;padding:14px;border-radius:15px;
+ background:#fff;border:1.5px solid var(--hair);font:inherit;color:var(--navy);word-spacing:inherit;transition:border-color .15s,background .15s}
+.dg-tour:hover,.dg-tour:focus-visible{border-color:var(--teal);background:#F6FBFC;outline:0}
+.dg-tt{flex:1;min-width:0}
+.dg-tt b{display:block;font-size:15.5px;font-weight:700;line-height:1.5;word-spacing:.28em}
+.dg-tt small{display:block;font-size:13.5px;line-height:1.6;color:#5B6B7B;margin-top:2px}
+.dg-n{flex:none;font-size:13px;color:#5B6B7B;white-space:nowrap}
+
+/* الجولة: العنصر مُضاء، وما سواه مُخفَّتٌ بظلٍّ واسع حوله */
+#dgt .dgt-catch{position:absolute;inset:0}
+#dgt.dgt-nospot .dgt-catch{background:rgba(7,44,73,.26)}
+.dgt-spot{position:absolute;display:none;border-radius:14px;pointer-events:none;
+ box-shadow:0 0 0 2px var(--teal),0 0 0 6px rgba(157,218,229,.55),0 0 0 200vmax rgba(7,44,73,.26);
+ transition:top .28s ease,left .28s ease,width .28s ease,height .28s ease}
+.dgt-card{position:absolute;width:340px;background:#fff;border-radius:18px;padding:18px 20px 16px;
+ box-shadow:0 24px 54px -22px rgba(7,44,73,.55),0 0 0 1px var(--hair-2)}
+.dgt-in{animation:dgtIn .28s ease-out both}
+@keyframes dgtIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.dgt-arw{position:absolute;width:14px;height:14px;background:#fff;transform:rotate(45deg);box-shadow:0 0 0 1px var(--hair-2);clip-path:polygon(0 0,100% 0,0 100%)}
+.dgt-card[data-side="left"] .dgt-arw{right:-7px;margin-top:-7px;transform:rotate(135deg)}
+.dgt-card[data-side="right"] .dgt-arw{left:-7px;margin-top:-7px;transform:rotate(-45deg)}
+.dgt-card[data-side="below"] .dgt-arw{top:-7px!important;margin-left:-7px;transform:rotate(45deg)}
+.dgt-card[data-side="above"] .dgt-arw{bottom:-7px;top:auto!important;margin-left:-7px;transform:rotate(-135deg)}
+.dgt-top{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.dgt-n{font-size:13px;font-weight:700;color:var(--teal);background:var(--sky-3,#EAF6F8);border-radius:8px;padding:3px 9px;white-space:nowrap}
+.dgt-n bdi{font-family:"Huwiya",system-ui,sans-serif}
+.dgt-k{font-size:13px;color:#5B6B7B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.dgt-card h3{font-family:var(--hd);font-weight:900;font-size:20px;line-height:1.4;margin:12px 0 0;color:var(--navy);word-spacing:.05em}
+.dgt-card p{margin:6px 0 0;font-size:14.5px;line-height:1.8;color:#3D5568}
+.dgt-again{display:block;margin-top:8px;padding-top:8px;border-top:1px solid var(--hair-2);font-size:13.5px;color:#5B6B7B}
+.dgt-f{display:flex;align-items:center;gap:8px;margin-top:14px}
+#dgt .dgt-f .btn{min-height:42px;padding:0 18px;font-size:14.5px}
+#dgt .dgt-f .btn.sec{background:var(--pp);color:var(--navy);border:0}
+#dgt .dgt-f .dg-link{margin-inline-start:auto;font-size:13.5px;color:#5B6B7B}
+
+@media(max-width:900px){
+  .dg-card{top:auto;bottom:var(--dg-bot,12px);transform:none;width:auto;inset-inline:10px;max-width:520px;
+   max-height:calc(100vh - var(--dg-bot,12px) - 24px);border-radius:22px;padding:24px 20px 16px;animation:dgUp .3s ease-out both}
+  @keyframes dgUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .dg-mark{width:68px;height:68px;margin-bottom:10px}
+  .dg-mark img{width:34px}
+  .dg-card h2{font-size:23px}
+  .dg-pts{margin-top:14px}
+  .dg-pts li{padding:8px 2px}
+  .dgt-card.dgt-sheet{left:10px!important;right:10px;top:auto!important;bottom:var(--dg-bot,12px);width:auto;max-width:520px;margin-inline:auto}
+}
+@media(prefers-reduced-motion:reduce){.dg-card,.dgt-in{animation:none}.dgt-spot{transition:none}}
 </style>
 <style id="dal-login">
 /* ================= شاشة الدخول (أُعيد تشكيلها من الصفر 2026-12-10) =================
