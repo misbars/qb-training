@@ -688,5 +688,3 @@ html.side-off .side-foot::after{display:none}
   .app .tl-i .row,.app .tl-i>div{flex-wrap:wrap;min-width:0}
   .app .tl{padding-inline-start:26px}
 }
-/* عناوين البطاقات (زنبرك 26px): مسافةٌ أوسع قليلًا، في حدود 0.1em */
-.app .card h3,.app .card>.pad>h3,.app .emp-h2,.app h3.sec-h,.mask .m-h h3,.mask .m-b h3{word-spacing:.1em}
