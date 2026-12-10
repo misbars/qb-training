@@ -151,7 +151,7 @@ function ehDate() {
     const f = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn',
       { day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(d);
     const g = k => (f.find(x => x.type === k) || {}).value;
-    hij = `${num(+g('day'))} ${EH_MON[+g('month') - 1] || ''} ${g('year')}هـ`;
+    hij = `${num(+g('day'))} ${EH_MON[+g('month') - 1] || ''} ${g('year')}\u00A0هـ`;
   } catch (e) { }
   // تقويمٌ واحد لا اثنان. والهجريّ أليق بصدر منصةٍ لجمعية تحفيظ، وهذا
   // سطر تحيّةٍ لا موعدَ عمل — ومواعيد الدورات تبقى ميلادية كما هي.
