@@ -48,8 +48,9 @@ html.side-off .side .brand img.dal{height:30px!important}
 .side-foot .save-st,.side-foot .save-st *{color:rgba(255,255,255,.55)}
 .side .switch-l{color:rgba(255,255,255,.55)}
 html.side-off .nav-h::after{display:none}
-/* «منجم الأفكار» كبقية البنود، يميّزه لون أيقونته الدافئ وحده */
-.nav button[data-v="ideas"],.nav button[data-v="ideas"]:not(.on){color:rgba(255,255,255,.86);background:transparent}
+/* «منجم الأفكار» مميَّزٌ بين البنود: نجمته وكلمته بالذهبي، لون المنجم في صفحته
+   (اختيار صاحب المشروع 2026-12-11). وهو مفتوحٌ كبقية البنود: أبيض بنصٍّ كحلي ونجمةٍ دافئة */
+.nav button[data-v="ideas"],.nav button[data-v="ideas"]:not(.on){color:var(--gold);background:transparent}
 .nav button[data-v="ideas"] svg{stroke:var(--gold)}
 .nav button[data-v="ideas"].on{background:transparent;color:var(--navy)}
 .nav button[data-v="ideas"].on svg{stroke:var(--wm-d)}
@@ -608,8 +609,6 @@ html.side-off .side-foot::after{display:none}
 .app td:first-child:has(.tag){row-gap:4px}
 /* منخفضة */
 .app .side-foot .save-st{white-space:nowrap}
-.app .nav button[data-v="ideas"] svg{stroke:var(--sky)}
-.app .nav button[data-v="ideas"].on svg{stroke:var(--teal)}
 .app .tl{padding-bottom:0}
 .app .tl:before{bottom:34px}
 
