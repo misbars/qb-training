@@ -681,7 +681,7 @@ html.side-off .side-foot::after{display:none}
   .app .grid:has(> :nth-child(3):last-child)>div[style*="sky-3"]{min-width:0}
   .app .grid:has(> div[style*="sky-3"]:nth-child(3):last-child){grid-template-columns:repeat(3,1fr)!important}
   .app .grid:has(> div[style*="sky-3"]:nth-child(3):last-child)>div:nth-child(odd)::before{display:none}
-  .app .grid:has(> div[style*="sky-3"]:nth-child(3):last-child)>div+div::before{display:block}
+  .app .grid:has(> div[style*="sky-3"]:nth-child(3):last-child)>div+div::before{display:block!important}
   /* الفلاتر: العنصر الأخير الفرد يأخذ الصف كاملًا */
   .app .adm-bar>*:last-child:nth-child(odd),.app .row.wrap:has(> .inp)>*:last-child:nth-child(odd){grid-column:1/-1}
   /* «عرض» في صناديق الشهادات لا يخرج عن حدّها */
