@@ -9269,11 +9269,13 @@ html.side-off .nav-h::after{display:none}
 .app .emp-rec-i b{font-size:16px}
 /* البطل بصورة الدرج، ولوح أرقامٍ ورقيٌّ متراكبٌ على ذيله بدل الحلقة.
    الأرقام نفسها (eh-num وeh-stats)، يتغيّر موضعها لا مصدرها. */
-.app .eh-hero{overflow:visible;padding:46px 52px 108px;margin-bottom:92px;min-height:420px;
-  background:linear-gradient(90deg,rgba(7,44,73,0) 16%,#072C49 37%),url(/img/hero-stairs.jpg) left 0 top 34%/auto 128% no-repeat,#072C49}
+.app .eh-hero{overflow:visible;padding:46px 52px 108px;margin-bottom:92px;min-height:0;
+  background:linear-gradient(170deg,#0C3A5E,#072C49)}
+/* زخرفة الهوية خفيفةً جدًّا كما في بطل الواجهة (hm-mesh) */
+.app .eh-hero::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:url(/brand-mesh-l.svg) 0 0/210px;opacity:.035;filter:invert(1)}
 .app .eh-glow{display:none}
 .app .eh-in{position:static;display:block;max-width:none;margin:0}
-.app .eh-txt{max-width:56%;min-width:0}
+.app .eh-txt{max-width:640px;min-width:0}
 .app .eh-in::after{content:"";position:absolute;z-index:1;inset-inline:32px;bottom:-62px;height:124px;border-radius:20px;
   background:var(--sand);box-shadow:0 12px 26px -18px rgba(7,44,73,.35)}
 .app .eh-num{position:absolute;z-index:2;inset-inline-start:32px;bottom:-62px;height:124px;width:calc((100% - 64px)/4);
@@ -9288,6 +9290,7 @@ html.side-off .nav-h::after{display:none}
   font-size:15.5px;color:var(--navy)}
 .app .eh-stats span::before{content:"";position:absolute;inset-inline-start:0;top:20%;bottom:20%;width:1px;background:var(--hair)}
 .app .eh-stats span:first-child{padding:0}
+.app .eh-stats span:nth-child(3){order:-1}
 .app .eh-stats b{font-family:var(--font);font-weight:900;font-size:clamp(30px,3.2vw,44px);color:var(--teal);line-height:1.05}
 
 /* بطاقة المسار: ورقيةٌ متدرّجة كبطاقات الواجهة، لا كحليٌّ ثانٍ تحت البطل */
@@ -9417,13 +9420,12 @@ html.side-off .nav-h::after{display:none}
    والنموذج ورقيُّ الحقول بلا نقشٍ خلفه. */
 .lg2{background:#fff}
 .lg2 .lg-bg::before,.lg2 .lg-bg::after,.lg2 .lg-aur,.lg2 .lg-mesh,.lg2 .lg-rose,.lg2 .lg-grain,.lg2 .lg-band{display:none}
-.lg2 .lg-bg{inset:14px;inset-inline-start:auto;width:calc(50% - 14px);border-radius:26px;overflow:hidden;
-  background:linear-gradient(90deg,rgba(7,44,73,0) 55%,#072C49 100%),url(/img/hero-stairs.jpg) 50% 52%/cover no-repeat,#072C49}
-[dir=rtl] .lg2 .lg-bg{left:14px;right:auto}
-.lg2 .lg-wrap{max-width:none;width:50%;margin:0;margin-inline-start:0;padding-inline:clamp(24px,6vw,96px)}
+.lg2 .lg-bg{display:none}
+
+.lg2 .lg-wrap{max-width:420px;width:100%;margin:0 auto;padding-inline:20px}
 .lg2 .lg-wrap>*{width:100%;max-width:420px}
-.lg2 .lg-head{align-items:flex-start;text-align:start}
-.lg2 .lg-logo{justify-content:flex-start}
+.lg2 .lg-head{align-items:center;text-align:center}
+.lg2 .lg-logo{justify-content:center}
 .lg2 .lg-card::before,.lg2 .lg-card::after{display:none}
 .lg2 .lg-date{background:var(--pp);border:0;color:var(--ink-2)}
 .lg2 .lg-card{background:transparent;border:0;box-shadow:none;padding:0 3px;overflow:visible;-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -9435,14 +9437,14 @@ html.side-off .nav-h::after{display:none}
 .lg2 .lg-help{color:var(--teal)}
 .lg2 .lg-hint{color:var(--ink-3);font-size:14px}
 .lg2 .lg-back{background:var(--pp);border:0;box-shadow:none;color:var(--navy);inset-inline-end:auto;inset-inline-start:24px}
-.lg2 .lg-foot{text-align:start}
+.lg2 .lg-foot{text-align:center}
 @media(max-width:900px){
-  .lg2 .lg-bg{position:relative;inset:auto;width:auto;height:200px;margin:12px 12px 0;border-radius:22px;flex:none;
-    background:linear-gradient(180deg,rgba(7,44,73,0) 40%,#072C49 100%),url(/img/hero-stairs.jpg) 50% 34%/cover no-repeat,#072C49}
-  [dir=rtl] .lg2 .lg-bg{left:auto;right:auto}
+  .lg2 .lg-bg{display:none}
+
   .lg2 .lg-wrap{width:100%;padding:24px 20px calc(26px + env(safe-area-inset-bottom,0px));justify-content:flex-start}
   .lg2 .lg-wrap>*{max-width:none}
-  .lg2 .lg-back{top:24px;inset-inline-start:24px;background:rgba(255,255,255,.92);z-index:3}
+  .lg2 .lg-back{top:16px;inset-inline-start:16px}
+  .lg2 .lg-wrap{padding-top:72px!important}
 }
 
 /* ================= الجوال ================= */
@@ -9457,16 +9459,15 @@ html.side-off .nav-h::after{display:none}
   /* بطاقة الجولة التعريفية فوق الشريط السفلي لا عليه */
   .coach-bar{bottom:calc(92px + env(safe-area-inset-bottom,0px))!important}
   /* رئيسية الموظف: الصورة أعلى البطل، والأرقام لوحٌ ٢×٢ متراكب */
-  .app .eh-hero{padding:250px 22px 118px;margin-bottom:150px;min-height:0;
-    background:linear-gradient(180deg,rgba(7,44,73,0) 150px,#072C49 260px),url(/img/hero-stairs.jpg) center -30px/100% auto no-repeat,#072C49}
+  .app .eh-hero{padding:30px 22px 150px;margin-bottom:150px;min-height:0}
   .app .eh-txt{max-width:none}
   .app .eh-in::after{inset-inline:12px;bottom:-130px;height:220px}
   .app .eh-num{inset-inline-start:12px;bottom:-20px;height:110px;width:calc((100% - 24px)/2);order:0;margin:0}
   .app .eh-stats{inset-inline:12px;bottom:-130px;height:220px;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
-  .app .eh-stats span:nth-child(1){grid-column:2;grid-row:1}
-  .app .eh-stats span:nth-child(2){grid-column:1;grid-row:2}
-  .app .eh-stats span:nth-child(3){grid-column:2;grid-row:2}
-  .app .eh-stats span:nth-child(2)::before{display:none}
+  .app .eh-stats span:nth-child(3){grid-column:2;grid-row:1}
+  .app .eh-stats span:nth-child(1){grid-column:1;grid-row:2}
+  .app .eh-stats span:nth-child(2){grid-column:2;grid-row:2}
+  .app .eh-stats span:nth-child(1)::before{display:none}
   .app .eh-stats span{font-size:14px}
   .app .eh-cta{gap:12px}
   /* لوحة إدارة التدريب: لوح الأرقام ٢×٢ */
