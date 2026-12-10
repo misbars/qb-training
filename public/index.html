@@ -2463,7 +2463,7 @@ function shell(){
   return `${hasDemo()&&S.showDemo?`<div class="demo-bar"><b>${ico('alert').replace('class="i "','class="i " style="width:16px;height:16px;vertical-align:-3px"')} بيانات تجريبية</b><span>الأسماء والأرقام المعروضة مولَّدة لأغراض التقييم وموسومة بوضوح، وليست نتائج تشغيل حقيقية.</span>${can('report.view')||S.role==='sysadmin'?'<button data-act="demo-toggle">إخفاء البيانات التجريبية من العرض</button>':''}</div>`:(hasDemo()&&!S.showDemo?`<div class="demo-bar"><b>العرض بلا بيانات تجريبية</b><button data-act="demo-toggle">إظهار البيانات التجريبية</button></div>`:'')}
   <div class="app">
   <aside class="side ${S.nav?'open':''}" id="side"><div class="pattern"></div>
-   <div class="brand"><img class="logo-w dal" src="/dal-white.svg?v=2" alt="دال"><div><b>منصة دال</b><span>تحفيظ بريدة</span></div></div>
+   <div class="brand"><img class="logo-w dal" src="/dal-white.svg?v=2" alt=""><div><b>منصة دال</b></div></div>
    ${unifiedNavHtml()}
    <div class="side-foot">
     <div class="save-st" id="savest">${saveStHtml()}</div></div>
@@ -9222,10 +9222,12 @@ window.addEventListener('hashchange',()=>{
 /* القائمة الجانبية: كحلية بلا نقش، والعنصر النشط أبيض (اختيار صاحب المشروع 2026-12-10) */
 .side{background:var(--navy);color:#fff}
 .side .pattern{display:none}
-.side .brand{padding:28px 22px 22px}
-.side .brand img.dal{content:url(/dal-white.svg);filter:none;height:50px}
-.side .brand div b{color:#fff;font-weight:800;font-size:17px}
-.side .brand div span{color:rgba(255,255,255,.6)}
+/* العلامة: الشعار و«منصة دال» بسطرٍ واحد كما في الواجهة التعريفية، بلا سطرٍ تحتها
+   (اختيار صاحب المشروع 2026-12-11). !important لأن .logo-w.dal في patch.py يفرض 30px */
+.side .brand{padding:30px 22px 26px;gap:12px;align-items:center}
+.side .brand img.dal{content:url(/dal-white.svg);filter:none;height:42px!important}
+html.side-off .side .brand img.dal{height:30px!important}
+.side .brand div b{color:#fff;font-weight:800;font-size:28px;line-height:1.15;white-space:nowrap}
 .nav{padding:4px 14px}
 .nav-h,.nav-g{display:flex;align-items:center;gap:10px;color:var(--gold);font-weight:700;font-size:13px;letter-spacing:0;padding:20px 12px 8px}
 .nav-h::after,.nav-g::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.14)}
@@ -9753,7 +9755,7 @@ html.side-off .side-foot::after{display:none}
 }
 
 /* حدٌّ أدنى 13px للنص المقروء (أرقام الشارات خارجه) */
-.side .brand div span,.side-foot .save-st,.side-foot .save-st *{font-size:13px}
+.side-foot .save-st,.side-foot .save-st *{font-size:13px}
 .app .eh-nt em,.app .eh-nm,.app .tr-feat-k,.app .trk em,.app .trk b,.app .tr-pill,.app .tag.mini,.app .tag.demo,
 .app .outlook-tag,.app .ring span,.app .mn span,.app .mn .num{font-size:13px}
 .app [style*="font-size:10px"],.app [style*="font-size:10.5px"],.app [style*="font-size:11px"],.app [style*="font-size:11.5px"],.app [style*="font-size:12px"],
