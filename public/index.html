@@ -2641,7 +2641,7 @@ function shell(){
   return `${hasDemo()&&S.showDemo?`<div class="demo-bar"><b>${ico('alert').replace('class="i "','class="i " style="width:16px;height:16px;vertical-align:-3px"')} بيانات تجريبية</b><span>الأسماء والأرقام المعروضة مولَّدة لأغراض التقييم وموسومة بوضوح، وليست نتائج تشغيل حقيقية.</span>${can('report.view')||S.role==='sysadmin'?'<button data-act="demo-toggle">إخفاء البيانات التجريبية من العرض</button>':''}</div>`:(hasDemo()&&!S.showDemo?`<div class="demo-bar"><b>العرض بلا بيانات تجريبية</b><button data-act="demo-toggle">إظهار البيانات التجريبية</button></div>`:'')}
   <div class="app">
   <aside class="side ${S.nav?'open':''}" id="side"><div class="pattern"></div>
-   <div class="brand"><img class="logo-w dal" src="/dal-white.svg?v=2" alt="دال"><div><b>منصة دال</b><span>تعلّم مستمر</span></div></div>
+   <div class="brand"><img class="logo-w dal" src="/dal-white.svg?v=2" alt="دال"><div><b>منصة دال</b><span>تحفيظ بريدة</span></div></div>
    ${unifiedNavHtml()}
    <div class="side-foot">
     <div class="save-st" id="savest">${saveStHtml()}</div></div>
@@ -9531,6 +9531,8 @@ html.side-off .nav-h::after{display:none}
 /* آخر عنصر في القائمة بلا خطٍّ تحته */
 .app .list-i:last-child,.app .dl>*:last-child,.app .rate-row:last-child{border-bottom:0}
 
+/* حجمٌ افتراضي للصورة الرمزية؛ تغلبه القواعد الأخصّ (user-chip وum-h وrole-opt) والأنماط المضمّنة */
+.av{width:40px;height:40px;font-size:14px}
 /* الصور الرمزية: دائرةٌ لا تنضغط، سماويةٌ بحرفٍ كحلي */
 .app .av,.mask .av{flex:0 0 auto;aspect-ratio:1;border-radius:50%;background:var(--sky)!important;color:var(--navy)!important;
   font-weight:800;letter-spacing:0;overflow:hidden;white-space:nowrap;line-height:1}
@@ -9699,6 +9701,14 @@ html.side-off .side-foot::after{display:none}
   .app table.dl-stack td:empty{display:none}
   .app tbody tr:hover td{background:transparent}
 }
+
+/* حدٌّ أدنى 13px للنص المقروء (أرقام الشارات خارجه) */
+.side .brand div span,.side-foot .save-st,.side-foot .save-st *{font-size:13px}
+.app .eh-nt em,.app .eh-nm,.app .tr-feat-k,.app .trk em,.app .trk b,.app .tr-pill,.app .tag.mini,.app .tag.demo,
+.app .outlook-tag,.app .ring span,.app .mn span,.app .mn .num{font-size:13px}
+.app [style*="font-size:10px"],.app [style*="font-size:10.5px"],.app [style*="font-size:11px"],.app [style*="font-size:11.5px"],.app [style*="font-size:12px"],
+.mask [style*="font-size:11px"],.mask [style*="font-size:11.5px"],.mask [style*="font-size:12px"]{font-size:13px!important}
+.app .tr-ring span{font-size:13px}
 </style>
 </body>
 </html>
