@@ -1617,7 +1617,7 @@ const sum=a=>a.reduce((x,y)=>x+(+y||0),0);
 const pct=(a,b)=>b?Math.round(a/b*1000)/10:null;
 const palette=['#072C49','#007497','#C36F61','#B98250','#2C5A78','#3C8A8C','#8C5A6E','#5B7A99'];
 /* أول حرفٍ من الاسم الأول وأول حرفٍ من العائلة: يُتخطّى اللقب وبن/بنت، و«ال» أول العائلة */
-const initials=n=>{const p=String(n||'؟').trim().replace(/^(د\.|م\.|أ\.)\s*/,'').split(/\s+/).filter(w=>!['بن','بنت','ابن'].includes(w));const f=p[0]||'؟',l=p.length>1?p[p.length-1].replace(/^ال(?=..)/,''):'';return (f[0]||'')+(l[0]||'')};
+const initials=n=>{const p=String(n||'؟').trim().replace(/^(د\.|م\.|أ\.)\s*/,'').split(/\s+/).filter(w=>!['بن','بنت','ابن'].includes(w));const f=p[0]||'؟',last=p.length>1?p[p.length-1]:'';if(/^[\d٠-٩]+$/.test(last))return last;const l=last.replace(/^ال(?=..)/,'');return (f[0]||'')+(l[0]||'')};
 const clone=o=>JSON.parse(JSON.stringify(o));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -6431,7 +6431,7 @@ function ehDate() {
     const f = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn',
       { day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(d);
     const g = k => (f.find(x => x.type === k) || {}).value;
-    hij = `${num(+g('day'))} ${EH_MON[+g('month') - 1] || ''} ${g('year')}هـ`;
+    hij = `${num(+g('day'))} ${EH_MON[+g('month') - 1] || ''} ${g('year')}\u00A0هـ`;
   } catch (e) { }
   // تقويمٌ واحد لا اثنان. والهجريّ أليق بصدر منصةٍ لجمعية تحفيظ، وهذا
   // سطر تحيّةٍ لا موعدَ عمل — ومواعيد الدورات تبقى ميلادية كما هي.
@@ -9102,6 +9102,7 @@ empTabsHtml = function () {
       if (e.dataset.dlDir || e.querySelector('.num')) return;
       e.dataset.dlDir = '1';
       if (/[\u0621-\u064A]{2,}/.test(e.textContent)) e.style.direction = 'rtl';
+      else if (/[A-Za-z]/.test(e.textContent)) e.classList.add('dl-latin');
     });
     // حقل التاريخ يعرضه المتصفح بترتيبه (12/23/2026)؛ فيُكتب تحته بالعربية
     document.querySelectorAll('.app input[type=date], .mask input[type=date]').forEach(inp => {
@@ -9119,9 +9120,9 @@ empTabsHtml = function () {
     });
     // تلاشي حافة التبويبات عند الفيضان فقط، والبريد بخطٍّ لاتيني (هُويّة ترسم «1» كأنها «l»)
     document.querySelectorAll('.app .tabs, .app .emp-sub').forEach(t => t.classList.toggle('dl-ovf', t.scrollWidth > t.clientWidth + 2));
-    document.querySelectorAll('#view td, #view .small, #view small').forEach(e => {
+    document.querySelectorAll('#view td, #view .small, #view small, #view dd, #view .kv b, .uc-t small').forEach(e => {
       if (e.dataset.dlLat) return; e.dataset.dlLat = '1';
-      [...e.childNodes].forEach(n => { if (n.nodeType === 3 && /[A-Za-z0-9._-]+@[A-Za-z0-9.-]+/.test(n.textContent)) { const sp = document.createElement('span'); sp.className = 'dl-latin'; sp.dir = 'ltr'; sp.textContent = n.textContent; n.replaceWith(sp) } });
+      [...e.childNodes].forEach(n => { if (n.nodeType === 3 && /[A-Za-z0-9._-]+@[A-Za-z0-9.-]+|\b[A-Z]{2,}-[A-Z0-9-]*\d/.test(n.textContent)) { const sp = document.createElement('span'); sp.className = 'dl-latin'; sp.dir = 'ltr'; sp.textContent = n.textContent; n.replaceWith(sp) } });
     });
     // «المزيد» يُضاء حين تكون الشاشة المفتوحة من خارج الشريط
     const bar = document.querySelector('.dl-tabbar');
@@ -9414,38 +9415,6 @@ html.side-off .nav-h::after{display:none}
 .mask .modal.dl-drawer .row.wrap>.chk:has(input:checked)::before{content:"✓";color:var(--sky);font-weight:800}
 .mask .modal.dl-drawer .row.wrap>.chk:has(input:focus-visible){outline:2px solid var(--teal);outline-offset:2px}
 @keyframes dlIn{from{transform:translateX(-40px);opacity:0}to{transform:none;opacity:1}}
-
-/* ================= شاشة الدخول ================= */
-/* امتدادٌ للواجهة: صفحةٌ بيضاء، وصورة الدرج في بطاقةٍ كحلية على الجانب،
-   والنموذج ورقيُّ الحقول بلا نقشٍ خلفه. */
-.lg2{background:#fff}
-.lg2 .lg-bg::before,.lg2 .lg-bg::after,.lg2 .lg-aur,.lg2 .lg-mesh,.lg2 .lg-rose,.lg2 .lg-grain,.lg2 .lg-band{display:none}
-.lg2 .lg-bg{display:none}
-
-.lg2 .lg-wrap{max-width:420px;width:100%;margin:0 auto;padding-inline:20px}
-.lg2 .lg-wrap>*{width:100%;max-width:420px}
-.lg2 .lg-head{align-items:center;text-align:center}
-.lg2 .lg-logo{justify-content:center}
-.lg2 .lg-card::before,.lg2 .lg-card::after{display:none}
-.lg2 .lg-date{background:var(--pp);border:0;color:var(--ink-2)}
-.lg2 .lg-card{background:transparent;border:0;box-shadow:none;padding:0 3px;overflow:visible;-webkit-backdrop-filter:none;backdrop-filter:none}
-.lg2 .field label{font-size:15px;color:var(--navy);font-weight:500}
-.lg2 .inp{border:1.5px solid transparent;background:var(--pp);border-radius:14px;min-height:54px;font-size:16px;box-shadow:none}
-.lg2 .inp:focus{background:#fff;border-color:var(--teal);box-shadow:0 0 0 4px rgba(0,116,151,.1)}
-.lg2 .lg-go{background:var(--teal);border-radius:14px;min-height:56px;font-size:17px;font-weight:700;box-shadow:none}
-.lg2 .lg-go:hover{background:var(--teal-d);box-shadow:0 12px 24px -12px rgba(0,116,151,.7)}
-.lg2 .lg-help{color:var(--teal)}
-.lg2 .lg-hint{color:var(--ink-3);font-size:14px}
-.lg2 .lg-back{background:var(--pp);border:0;box-shadow:none;color:var(--navy);inset-inline-end:auto;inset-inline-start:24px}
-.lg2 .lg-foot{text-align:center}
-@media(max-width:900px){
-  .lg2 .lg-bg{display:none}
-
-  .lg2 .lg-wrap{width:100%;padding:24px 20px calc(26px + env(safe-area-inset-bottom,0px));justify-content:flex-start}
-  .lg2 .lg-wrap>*{max-width:none}
-  .lg2 .lg-back{top:16px;inset-inline-start:16px}
-  .lg2 .lg-wrap{padding-top:72px!important}
-}
 
 /* ================= الجوال ================= */
 @media(max-width:900px){
@@ -9792,7 +9761,7 @@ html.side-off .side-foot::after{display:none}
 .app .row:has(> .inp) .btn,.app .row:has(> input) .btn{min-height:48px}
 .app .chk{align-items:flex-start}
 .app .chk>input+*{flex:1}
-[dir=ltr].num,.app td.num,.app input[type=email],.app .dl-latin{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,var(--font)}
+[dir=ltr].num,.app td.num,.app input[type=email],.app .dl-latin,.app [dir=ltr],.app .uc-t small,.app .um-h small,.app .user-chip small,.mask [dir=ltr],.mask input[type=email]{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,var(--font)}
 @media(max-width:900px){
   /* M4/M5: ثلاثة أرقام في صفٍّ واحد حيث تتّسع */
   .app .grid:has(> .kpi:nth-child(3):last-child):not(.hero + .grid){grid-template-columns:repeat(3,1fr)!important}
@@ -9823,8 +9792,6 @@ html.side-off .side-foot::after{display:none}
 
 /* فحص dal-visual-qa: عنوان مقدّمة «تعلّم» كان كحليًّا على الكحلي (تباين 1.00) */
 .app .tr-hero h2,.app .hero h2,.app .eh-hero h2{color:#fff}
-/* شاشة الدخول: لا نصّ تحت 13px */
-.lg2 .lg-date,.lg2 .lg-foot,.lg2 .lg-foot b{font-size:13px}
 @media(max-width:900px){
   /* القائمة الكاملة خارج الشاشة مخفيةٌ تمامًا حتى تُفتح، فلا تُعدّ عنصرًا خارج العرض ولا يصلها التنقّل بالمفاتيح */
   .side:not(.open){visibility:hidden;transition:transform .25s,visibility 0s .25s}

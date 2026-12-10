@@ -92,6 +92,7 @@ empTabsHtml = function () {
       if (e.dataset.dlDir || e.querySelector('.num')) return;
       e.dataset.dlDir = '1';
       if (/[\u0621-\u064A]{2,}/.test(e.textContent)) e.style.direction = 'rtl';
+      else if (/[A-Za-z]/.test(e.textContent)) e.classList.add('dl-latin');
     });
     // حقل التاريخ يعرضه المتصفح بترتيبه (12/23/2026)؛ فيُكتب تحته بالعربية
     document.querySelectorAll('.app input[type=date], .mask input[type=date]').forEach(inp => {
@@ -109,9 +110,9 @@ empTabsHtml = function () {
     });
     // تلاشي حافة التبويبات عند الفيضان فقط، والبريد بخطٍّ لاتيني (هُويّة ترسم «1» كأنها «l»)
     document.querySelectorAll('.app .tabs, .app .emp-sub').forEach(t => t.classList.toggle('dl-ovf', t.scrollWidth > t.clientWidth + 2));
-    document.querySelectorAll('#view td, #view .small, #view small').forEach(e => {
+    document.querySelectorAll('#view td, #view .small, #view small, #view dd, #view .kv b, .uc-t small').forEach(e => {
       if (e.dataset.dlLat) return; e.dataset.dlLat = '1';
-      [...e.childNodes].forEach(n => { if (n.nodeType === 3 && /[A-Za-z0-9._-]+@[A-Za-z0-9.-]+/.test(n.textContent)) { const sp = document.createElement('span'); sp.className = 'dl-latin'; sp.dir = 'ltr'; sp.textContent = n.textContent; n.replaceWith(sp) } });
+      [...e.childNodes].forEach(n => { if (n.nodeType === 3 && /[A-Za-z0-9._-]+@[A-Za-z0-9.-]+|\b[A-Z]{2,}-[A-Z0-9-]*\d/.test(n.textContent)) { const sp = document.createElement('span'); sp.className = 'dl-latin'; sp.dir = 'ltr'; sp.textContent = n.textContent; n.replaceWith(sp) } });
     });
     // «المزيد» يُضاء حين تكون الشاشة المفتوحة من خارج الشريط
     const bar = document.querySelector('.dl-tabbar');

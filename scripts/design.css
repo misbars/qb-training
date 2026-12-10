@@ -269,38 +269,6 @@ html.side-off .nav-h::after{display:none}
 .mask .modal.dl-drawer .row.wrap>.chk:has(input:focus-visible){outline:2px solid var(--teal);outline-offset:2px}
 @keyframes dlIn{from{transform:translateX(-40px);opacity:0}to{transform:none;opacity:1}}
 
-/* ================= شاشة الدخول ================= */
-/* امتدادٌ للواجهة: صفحةٌ بيضاء، وصورة الدرج في بطاقةٍ كحلية على الجانب،
-   والنموذج ورقيُّ الحقول بلا نقشٍ خلفه. */
-.lg2{background:#fff}
-.lg2 .lg-bg::before,.lg2 .lg-bg::after,.lg2 .lg-aur,.lg2 .lg-mesh,.lg2 .lg-rose,.lg2 .lg-grain,.lg2 .lg-band{display:none}
-.lg2 .lg-bg{display:none}
-
-.lg2 .lg-wrap{max-width:420px;width:100%;margin:0 auto;padding-inline:20px}
-.lg2 .lg-wrap>*{width:100%;max-width:420px}
-.lg2 .lg-head{align-items:center;text-align:center}
-.lg2 .lg-logo{justify-content:center}
-.lg2 .lg-card::before,.lg2 .lg-card::after{display:none}
-.lg2 .lg-date{background:var(--pp);border:0;color:var(--ink-2)}
-.lg2 .lg-card{background:transparent;border:0;box-shadow:none;padding:0 3px;overflow:visible;-webkit-backdrop-filter:none;backdrop-filter:none}
-.lg2 .field label{font-size:15px;color:var(--navy);font-weight:500}
-.lg2 .inp{border:1.5px solid transparent;background:var(--pp);border-radius:14px;min-height:54px;font-size:16px;box-shadow:none}
-.lg2 .inp:focus{background:#fff;border-color:var(--teal);box-shadow:0 0 0 4px rgba(0,116,151,.1)}
-.lg2 .lg-go{background:var(--teal);border-radius:14px;min-height:56px;font-size:17px;font-weight:700;box-shadow:none}
-.lg2 .lg-go:hover{background:var(--teal-d);box-shadow:0 12px 24px -12px rgba(0,116,151,.7)}
-.lg2 .lg-help{color:var(--teal)}
-.lg2 .lg-hint{color:var(--ink-3);font-size:14px}
-.lg2 .lg-back{background:var(--pp);border:0;box-shadow:none;color:var(--navy);inset-inline-end:auto;inset-inline-start:24px}
-.lg2 .lg-foot{text-align:center}
-@media(max-width:900px){
-  .lg2 .lg-bg{display:none}
-
-  .lg2 .lg-wrap{width:100%;padding:24px 20px calc(26px + env(safe-area-inset-bottom,0px));justify-content:flex-start}
-  .lg2 .lg-wrap>*{max-width:none}
-  .lg2 .lg-back{top:16px;inset-inline-start:16px}
-  .lg2 .lg-wrap{padding-top:72px!important}
-}
-
 /* ================= الجوال ================= */
 @media(max-width:900px){
   .side{background:var(--navy)}
@@ -646,7 +614,7 @@ html.side-off .side-foot::after{display:none}
 .app .row:has(> .inp) .btn,.app .row:has(> input) .btn{min-height:48px}
 .app .chk{align-items:flex-start}
 .app .chk>input+*{flex:1}
-[dir=ltr].num,.app td.num,.app input[type=email],.app .dl-latin{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,var(--font)}
+[dir=ltr].num,.app td.num,.app input[type=email],.app .dl-latin,.app [dir=ltr],.app .uc-t small,.app .um-h small,.app .user-chip small,.mask [dir=ltr],.mask input[type=email]{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,var(--font)}
 @media(max-width:900px){
   /* M4/M5: ثلاثة أرقام في صفٍّ واحد حيث تتّسع */
   .app .grid:has(> .kpi:nth-child(3):last-child):not(.hero + .grid){grid-template-columns:repeat(3,1fr)!important}
@@ -677,8 +645,6 @@ html.side-off .side-foot::after{display:none}
 
 /* فحص dal-visual-qa: عنوان مقدّمة «تعلّم» كان كحليًّا على الكحلي (تباين 1.00) */
 .app .tr-hero h2,.app .hero h2,.app .eh-hero h2{color:#fff}
-/* شاشة الدخول: لا نصّ تحت 13px */
-.lg2 .lg-date,.lg2 .lg-foot,.lg2 .lg-foot b{font-size:13px}
 @media(max-width:900px){
   /* القائمة الكاملة خارج الشاشة مخفيةٌ تمامًا حتى تُفتح، فلا تُعدّ عنصرًا خارج العرض ولا يصلها التنقّل بالمفاتيح */
   .side:not(.open){visibility:hidden;transition:transform .25s,visibility 0s .25s}
