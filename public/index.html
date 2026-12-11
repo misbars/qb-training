@@ -8750,8 +8750,11 @@ Object.assign(ACT, {
  box-shadow:0 14px 40px rgba(0,0,0,.45)}
 .mn-dig-h{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:#F0C79B;margin-bottom:10px}
 .mn-pick svg{width:19px;height:19px;fill:none;stroke:#DEA470;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}
-.mn-dig .inp{background:rgba(3,12,20,.75);border-color:rgba(157,218,229,.2);color:#EAF3F7}
-.mn-dig .inp::placeholder{color:#6B8396}
+/* خانة الكتابة داكنة بنصٍّ فاتح في كل حالاتها (#3). .app قبلها لأن «.app .inp» و«.app .inp:focus»
+   في design.css كانا يغلبانها فتصير بيجًا ثم بيضاء والنص أبيض لا يُقرأ */
+.app .mn-dig .inp{background:rgba(3,12,20,.75);border-color:rgba(157,218,229,.22);color:#EAF3F7;caret-color:#F0C79B}
+.app .mn-dig .inp:focus{background:rgba(3,12,20,.9);border-color:rgba(222,164,112,.75);box-shadow:0 0 0 4px rgba(222,164,112,.14)}
+.app .mn-dig .inp::placeholder{color:#93A9B9;opacity:1}
 .mn-sign{display:flex;background:rgba(3,12,20,.7);border:1px solid rgba(157,218,229,.18);border-radius:11px;padding:3px}
 .mn-sign button{padding:7px 15px;border-radius:9px;font-size:13px;color:#9FB8C8;font-weight:700}
 .mn-sign button.on{background:rgba(222,164,112,.9);color:#2A1A0C}
@@ -8771,7 +8774,7 @@ Object.assign(ACT, {
  border:1px solid rgba(157,218,229,.14);border-radius:14px;padding:13px 15px;transform:rotate(var(--tilt,0deg));
  box-shadow:0 10px 26px rgba(0,0,0,.42)}
 .mn-card p{font-size:13.5px;line-height:1.95;color:#E9EFF3;margin:0}
-.mn-by{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:9px;font-size:11.5px;color:#88A3B5}
+.mn-by{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:9px;font-size:13px;color:#93A9B9}
 .mn-by b{color:#CFE0EA;font-weight:700}
 .mn-tag{background:rgba(222,164,112,.18);color:#F0C79B;border-radius:999px;padding:2px 9px}
 .mn-ore{position:absolute;top:8px;width:54px;height:49px;filter:drop-shadow(0 0 9px rgba(222,164,112,.45))}
@@ -8795,7 +8798,7 @@ Object.assign(ACT, {
 .mn-bottom{position:relative;z-index:1;height:120px;margin:0 -16px -1px;
  background:linear-gradient(#040C14,#0A1A26);
  clip-path:polygon(0 38%,7% 22%,15% 40%,24% 18%,33% 36%,42% 20%,51% 38%,60% 22%,69% 40%,78% 20%,87% 36%,95% 22%,100% 38%,100% 100%,0 100%)}
-.mn-floor{position:relative;z-index:1;text-align:center;font-size:11.5px;color:#5E7788;background:#0A1A26;margin:0 -16px;padding:0 0 22px}
+.mn-floor{position:relative;z-index:1;text-align:center;font-size:13px;color:#7F98AA;background:#0A1A26;margin:0 -16px;padding:0 0 22px}
 @media(max-width:760px){
  .mn-shaft{max-width:none;margin-top:26px}
  .mn-v{width:auto;margin-inline-start:62px!important;margin-inline-end:0!important}
