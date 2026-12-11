@@ -111,9 +111,10 @@ function guideOpen(r) {
   r = r || guideRole();
   const f = GUIDE_WELCOME[r]; if (!f) return;
   const u = ME(); if (!u) return;
-  S.um = false; S.dd = false;
   const tour = guideTour(r).length > 0, c = f();
   G.w = { r }; G.back = document.activeElement;
+  // قائمةٌ مفتوحة (الحساب أو الجرس) تُغلق قبل الترحيب، لا تبقى تحت الغشاء
+  if (S.um || S.dd || S.umenu) { S.um = false; S.dd = false; S.umenu = null; draw() }
   let el = document.getElementById('dg');
   if (!el) { el = document.createElement('div'); el.id = 'dg'; document.body.appendChild(el) }
   // من له جولة: سطرٌ واحد ثم الجولة تُعرّفه بالترتيب. ومن لا جولة له: النقاط الثلاث تعريفه
@@ -140,6 +141,9 @@ function gPlaceSheet() {
 function tourStart(r) {
   const steps = guideTour(r); if (!steps.length) return;
   guideMark(G.w ? G.w.r : r); gClose(); document.querySelectorAll('.dg-tip').forEach(e => e.remove());
+  // إشعار «خلصت الجولة» من جولةٍ سابقة لا يبقى تحت اللوح
+  document.querySelectorAll('#toasts .toast').forEach(e => e.remove());
+  if (S.um || S.dd || S.umenu) { S.um = false; S.dd = false; S.umenu = null; draw() }
   G.tour = steps; G.role = r; G.i = 0; G.enter = true; gDim(true);
   tourStep(0);
 }
@@ -281,6 +285,16 @@ Object.assign(ACT, {
 
 // المفاتيح: Esc = «ليس الآن» أو إيقاف الجولة، والسهمان للتنقّل (اليسار هو التالي في العربية)
 addEventListener('keydown', e => {
+  // Tab لا يخرج من البطاقة إلى الصفحة خلف الغشاء
+  if (e.key === 'Tab' && (G.tour || G.w)) {
+    const box = document.querySelector(G.tour ? '#dgt .dgt-card' : '#dg .dg-card');
+    const f = box ? [...box.querySelectorAll('button')] : [];
+    if (f.length) {
+      const k = f.indexOf(document.activeElement);
+      e.preventDefault(); f[(k + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+    }
+    return;
+  }
   if (G.tour) {
     if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); tourEnd('skip') }
     else if (e.key === 'ArrowLeft' && !e.target.matches('input,textarea,select')) { e.preventDefault(); ACT['dgt-next']() }
@@ -331,8 +345,8 @@ VIEWS.profile = function () {
    تحت عنوان الشاشة، بسطرٍ واحد و«فهمت». تُحفظ «مرئية» أول ما تظهر، وتبقى
    ما دام في الشاشة نفسها (الرسم يُعاد مع كل مزامنة)، ثم لا تعود. */
 const GUIDE_TIPS = {
-  library: ['video', 'دوراتٌ تشاهدها متى شئت، ولك في كل دورةٍ شهادة. سجّل في الدورة ثم ابدأ.'],
-  ideas: ['spark', 'دوّن فكرةً أو ملاحظةً تعلّمتها في عملك، باسمك أو بدونه، فتبقى لمن بعدك.'],
+  library: ['video', 'دوراتٌ تشاهدها متى شئت: تسجّل في الدورة ثم تبدأ، ولك في كل دورةٍ شهادة.'],
+  ideas: ['spark', 'هنا تدوّن فكرةً أو ملاحظةً تعلّمتها في عملك، باسمك أو بدونه، فتبقى لمن بعدك.'],
   account: ['user', 'ملفك ومهاراتك وإشعاراتك. ومن قائمة حسابك أعلى الصفحة تعيد الجولة التعريفية.']
 };
 const gTipKey = n => GUIDE_KEY + S.me + '.tip.' + n;
