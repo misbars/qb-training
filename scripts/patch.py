@@ -160,7 +160,7 @@ Object.assign(ACT,{
   login(){},
   // الخروج يكون من قائمة الحساب، فتبقى S.um مفتوحةً بعده، وأول نقرةٍ في شاشة
   // الدخول تُغلقها بإعادة رسمٍ يمسح ما كُتب ويبتلع النقرة. فتُصفَّر القوائم هنا.
-  async logout(){audit('logout','session','');detachPlayer();await flush();try{await api('/api/logout')}catch(e){}S.me=null;S.role=null;S.um=false;S.dd=false;S.umenu=null;P.loaded=false;COLS.forEach(c=>DB[c]=[]);draw()},
+  async logout(){audit('logout','session','');detachPlayer();markIn(0);await flush();try{await api('/api/logout')}catch(e){}S.me=null;S.role=null;S.um=false;S.dd=false;S.umenu=null;P.loaded=false;COLS.forEach(c=>DB[c]=[]);draw()},
 });
 document.addEventListener('submit',e=>{if(e.target&&e.target.id==='lg_form'){e.preventDefault();ACT['login-email']()}});
 """+"".join(open(os.path.join(os.path.dirname(__file__),n),encoding="utf-8").read()+"\n" for n in ("client-extra.js","reports.js","employee.js","guides.js","quran.js","tracks.js","nav.js","navpill.js","admplus.js","tour.js","mine.js","selfcard.js","design.js","login.js"))+r"""
@@ -171,8 +171,9 @@ BOOT = r"""(async function boot(){
   if(location.hash==='#trainers'){S.portal='trainer';S.gate='login'}
   if(location.hash==='#login')S.gate='login';
   S.booting=true;draw();
-  try{const m=await api('/api/me');S.role=m.role;S.mustChange=!!m.mustChange;await loadAll();S.booting=false;doLogin(m.user.id);if(S.mustChange)askPwChange(true)}
-  catch(e){S.booting=false;draw()}
+  const slow=setTimeout(()=>{const m=document.querySelector('.dl-bt-msg');if(m)m.textContent='الاتصال أبطأ من المعتاد… ما زلنا نحاول'},6000);
+  try{const m=await api('/api/me');S.role=m.role;S.mustChange=!!m.mustChange;await loadAll();clearTimeout(slow);S.booting=false;doLogin(m.user.id);if(S.mustChange)askPwChange(true)}
+  catch(e){clearTimeout(slow);markIn(0);S.booting=false;draw()}
   setInterval(poll,3000);
   window.addEventListener('beforeunload',()=>{if(ALLC().some(c=>diffCol(c).length))flush()});
 })();"""
@@ -896,7 +897,7 @@ function hmPath(){
 # البوّابة: الرئيسية قبل الدخول
 _dr="$('#root').innerHTML=S.me&&U(S.me)?shell():loginView();"
 assert _dr in h, 'draw root'
-h=h.replace(_dr,"$('#root').innerHTML=S.me&&U(S.me)?shell():(S.gate==='login'?loginView():homeView());\n  if(!S.me&&S.gate!=='login')attachHome();",1)
+h=h.replace(_dr,"const bootIn=!S.me&&S.booting&&wasIn();\n  $('#root').innerHTML=S.me&&U(S.me)?shell():(S.gate==='login'||bootIn?loginView():homeView());\n  if(!S.me&&S.gate!=='login'&&!bootIn)attachHome();",1)
 
 # إجراءات التنقّل بين البوّابة والدخول
 _pact=" portal(t){S.portal=t.dataset.p;draw()},"
@@ -906,9 +907,9 @@ h=h.replace(_pact,_pact+r"""
  'to-home'(){S.gate='home';draw();window.scrollTo({top:0})},""",1)
 
 # الإقلاع: زائر بلا جلسة يرى الرئيسية ويُجلب لها أرقامها
-_boot="catch(e){S.booting=false;draw()}"
+_boot="catch(e){clearTimeout(slow);markIn(0);S.booting=false;draw()}"
 assert _boot in h, 'boot catch'
-h=h.replace(_boot,"catch(e){S.booting=false;draw();loadPublicStats()}",1)
+h=h.replace(_boot,"catch(e){clearTimeout(slow);markIn(0);S.booting=false;draw();loadPublicStats()}",1)
 
 # رابط مباشر للدخول
 
