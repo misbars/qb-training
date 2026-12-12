@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>المستخدمون والصلاحيات — منصة دال (اتجاه التصميم)</title>
+<link rel="stylesheet" href="dal.css">
+<style>
+.note{display:flex;align-items:center;gap:12px;padding:14px 18px;border-radius:14px;background:rgba(157,218,229,.28);font-size:15.5px;margin-bottom:28px}
+.note svg{color:var(--tl)}
+
+/* الفلاتر */
+.filters{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.filters .search{max-width:none;flex:1 1 300px}
+.sel{position:relative}
+.sel select{appearance:none;height:50px;border:0;background:var(--pp);border-radius:14px;padding:0 16px 0 42px;font-size:15.5px;font-weight:500;color:var(--nv);min-width:150px}
+.sel svg{position:absolute;left:14px;top:15px;width:18px;height:18px;color:var(--ink-3);pointer-events:none}
+.seg{display:inline-flex;padding:4px;background:var(--pp);border-radius:14px;height:50px}
+.seg button{padding:0 18px;border-radius:11px;font-size:15px;font-weight:500;color:var(--ink-2)}
+.seg button.on{background:var(--nv);color:#fff;font-weight:700}
+.count{margin:22px 0 10px;font-size:15px;color:var(--ink-3)}
+.count b{color:var(--nv);font-weight:700}
+
+/* الجدول: بلا صندوق، رأسٌ ورقي وصفوفٌ بخطوط رفيعة */
+.tbl{width:100%;border-collapse:separate;border-spacing:0}
+.tbl th{background:var(--pp);text-align:start;font-size:14px;font-weight:700;color:var(--ink-2);padding:14px 16px;white-space:nowrap}
+.tbl th:first-child{border-radius:0 14px 14px 0}.tbl th:last-child{border-radius:14px 0 0 14px}
+.tbl td{padding:16px 14px;border-bottom:1px solid var(--hair-2);font-size:15.5px;vertical-align:middle}
+.tbl tr:hover td{background:rgba(247,243,237,.55)}
+.who{display:flex;align-items:center;gap:14px}
+.who .av{background:var(--sk);color:var(--nv);border-radius:50%;width:44px;height:44px;font-size:14.5px}
+.who b{display:block;font-weight:700;font-size:16.5px;line-height:1.35}
+.who small{display:block;color:var(--ink-3);font-size:14px}
+.who .chip{height:22px;font-size:12px;padding:0 8px;margin-inline-start:6px;vertical-align:2px}
+.mail{direction:ltr;text-align:right;color:var(--ink-2);font-size:14.5px}
+.roles{display:flex;gap:6px;flex-wrap:wrap;max-width:170px}
+.tbl td.c-dept,.tbl td.c-boss{font-size:15px}
+.who b{white-space:nowrap}
+.st{display:inline-flex;align-items:center;gap:7px;font-size:14.5px;font-weight:500;color:var(--ok)}
+.st::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.dim{color:var(--ink-3)}
+.row-act{display:flex;gap:4px;justify-content:flex-end}
+.row-act a{font-weight:700;color:var(--tl);padding:8px 12px;border-radius:10px}
+.row-act a:hover{background:var(--pp)}
+.row-act button{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:var(--ink-3)}
+
+/* النموذج: لوحٌ جانبي بدل نافذةٍ تحجب الجدول */
+.scrim{position:fixed;inset:0;background:rgba(7,44,73,.35);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);z-index:40;display:none}
+.drawer{position:fixed;top:0;bottom:0;left:0;width:min(560px,100%);background:#fff;z-index:41;display:none;flex-direction:column;
+  border-radius:0 28px 28px 0;box-shadow:0 0 80px rgba(7,44,73,.25)}
+body.open .scrim{display:block}body.open .drawer{display:flex}
+.dr-h{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:30px 32px 18px}
+.dr-h h2{font-family:var(--hd);font-weight:900;font-size:40px;line-height:1.15;color:var(--nv)}
+.dr-h p{font-size:15px;color:var(--ink-3);margin-top:6px}
+.dr-h p span{direction:ltr;display:inline-block}
+.dr-b{flex:1;overflow:auto;padding:6px 32px 24px}
+.fs{margin-top:22px}
+.fs-h{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;color:var(--wm-d);margin-bottom:14px}
+.fs-h::after{content:"";flex:1;height:1px;background:var(--hair)}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.field{display:flex;flex-direction:column;gap:7px;margin-bottom:16px}
+.f2 .field{margin-bottom:0}
+.field label{font-size:15px;font-weight:500;color:var(--nv)}
+.field label i{font-style:normal;color:var(--co)}
+.inp{height:52px;border:1.5px solid transparent;background:var(--pp);border-radius:13px;padding:0 16px;font-size:16px;width:100%;transition:border-color .15s,background .15s}
+.inp::placeholder{color:var(--ink-3)}
+.inp:focus{outline:0;border-color:var(--tl);background:#fff}
+.inp.focus{border-color:var(--tl);background:#fff;box-shadow:0 0 0 4px rgba(0,116,151,.1)}
+.field .sel select{width:100%;height:52px;border-radius:13px}
+.hint{font-size:13px;color:var(--ink-3)}
+.toggles{display:flex;flex-wrap:wrap;gap:8px}
+.tg{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:12px;background:var(--pp);font-size:15px;font-weight:500;color:var(--nv)}
+.tg svg{width:18px;height:18px;display:none}
+.tg.on{background:var(--nv);color:#fff;font-weight:700}
+.tg.on svg{display:block;color:var(--sk);stroke-width:2.6}
+.dr-f{display:flex;gap:12px;padding:18px 32px calc(18px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--hair-2)}
+.dr-f .btn-p{flex:1}
+
+@media (max-width:980px){
+  .filters .sel{flex:1 1 calc(50% - 6px)}.filters .sel select{width:100%;min-width:0}
+  .seg{width:100%}.seg button{flex:1}
+  .filters .btn{width:100%}
+  .tbl thead{display:none}
+  .tbl,.tbl tbody,.tbl tr,.tbl td{display:block;width:100%}
+  .tbl tr{position:relative;padding:16px 0;border-bottom:1px solid var(--hair-2)}
+  .tbl td{border:0;padding:3px 0}
+  .tbl td.c-mail,.tbl td.c-boss{display:none}
+  .tbl td.c-roles{padding-inline-start:58px;margin-top:8px}
+  .roles{max-width:none}.who b{white-space:normal}
+  .tbl td.c-dept{padding-inline-start:58px;font-size:14px;color:var(--ink-2)}
+  .tbl td.c-st{position:absolute;top:18px;left:0;width:auto}
+  .tbl td.c-act{position:absolute;bottom:12px;left:0;width:auto}
+  .drawer{border-radius:24px 24px 0 0;top:auto;height:92vh;width:100%}
+  .dr-h{padding:22px 20px 10px}.dr-h h2{font-size:32px}
+  .dr-b{padding:4px 20px 20px}
+  .dr-f{padding-inline:20px}
+  .f2{grid-template-columns:1fr;gap:0}.f2 .field{margin-bottom:16px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+ <aside class="side">
+  <a class="brand" href="#"><img src="../public/dal.svg" alt=""><b>منصة دال</b></a>
+  <nav class="nav">
+   <div class="nav-h" style="margin-top:0">إدارة النظام</div>
+   <a class="on" href="#"><svg class="i"><use href="icons.svg#users"/></svg>المستخدمون والصلاحيات</a>
+   <a href="#"><svg class="i"><use href="icons.svg#tree"/></svg>الهيكل التنظيمي</a>
+   <a href="#"><svg class="i"><use href="icons.svg#gear"/></svg>الإعدادات</a>
+   <a href="#"><svg class="i"><use href="icons.svg#shield"/></svg>سجل التدقيق</a>
+   <a href="#"><svg class="i"><use href="icons.svg#db"/></svg>البيانات والنسخ الاحتياطي</a>
+   <a href="#"><svg class="i"><use href="icons.svg#doc"/></svg>دليل التشغيل والحسابات</a>
+   <a href="#"><svg class="i"><use href="icons.svg#mail"/></svg>الإشعارات</a>
+  </nav>
+  <div class="side-foot"><span class="saved">محفوظ في الخادم · 05:24 م</span><span class="sig">Powered by Abdulrahman Alomar</span></div>
+ </aside>
+
+ <div class="main">
+  <header class="top">
+   <a class="m-brand" href="#"><img src="../public/dal.svg" alt=""><b>منصة دال</b></a>
+   <label class="search"><svg class="i"><use href="icons.svg#search"/></svg><input placeholder="ابحث عن دورة أو مدرب…"></label>
+   <span class="demo">بيانات تجريبية</span>
+   <button class="icon-btn" aria-label="الإشعارات"><svg class="i"><use href="icons.svg#bell"/></svg></button>
+   <div class="me"><div><b>تجربة ٦</b><small>test6@qb.org.sa</small></div><span class="av">ت٦</span></div>
+  </header>
+
+  <main class="page">
+   <div class="ph">
+    <div>
+     <span class="eyebrow">إدارة النظام</span>
+     <h1>المستخدمون والصلاحيات</h1>
+     <p>كل حساب مرتبط ببريده الرسمي. الصفات تحدد ما يظهر للمستخدم من وظائف.</p>
+    </div>
+    <div class="acts">
+     <a class="btn btn-g" href="#"><svg class="i"><use href="icons.svg#upload"/></svg>استيراد من Excel</a>
+     <a class="btn btn-p" href="#new" onclick="document.body.classList.add('open')"><svg class="i"><use href="icons.svg#plus"/></svg>مستخدم جديد</a>
+    </div>
+   </div>
+
+   <div class="note"><svg class="i"><use href="icons.svg#info"/></svg>الصلاحيات تُطبَّق على الخادم: كل حساب يرى وينفّذ ما تسمح به صفته فقط.</div>
+
+   <div class="filters">
+    <label class="search"><svg class="i"><use href="icons.svg#search"/></svg><input placeholder="ابحث بالاسم أو البريد أو المسمى…"></label>
+    <label class="sel"><select><option>كل الأقسام</option></select><svg class="i"><use href="icons.svg#down"/></svg></label>
+    <label class="sel"><select><option>كل الصفات</option></select><svg class="i"><use href="icons.svg#down"/></svg></label>
+    <div class="seg"><button>الكل</button><button class="on">النشطون</button><button>الموقوفون</button></div>
+   </div>
+   <p class="count"><b>25 حسابًا</b> · 25 نشطًا · 0 موقوفًا</p>
+
+   <table class="tbl">
+    <thead><tr><th>المستخدم</th><th>البريد</th><th>الصفات</th><th>القسم</th><th>الرئيس</th><th>الحالة</th><th></th></tr></thead>
+    <tbody id="rows"></tbody>
+   </table>
+  </main>
+ </div>
+</div>
+
+<div class="scrim" onclick="document.body.classList.remove('open');history.replaceState(0,'','#')"></div>
+<aside class="drawer" role="dialog" aria-label="مستخدم جديد">
+ <div class="dr-h">
+  <div><h2>مستخدم جديد</h2><p>البريد يجب أن ينتهي بـ <span>@qb.org.sa</span></p></div>
+  <button class="icon-btn" aria-label="إغلاق" onclick="document.body.classList.remove('open');history.replaceState(0,'','#')"><svg class="i"><use href="icons.svg#x"/></svg></button>
+ </div>
+ <div class="dr-b">
+  <div class="fs-h">الهوية</div>
+  <div class="field"><label>الاسم الكامل <i>*</i></label><input class="inp focus" value="سارة بنت عبدالعزيز الحربي"></div>
+  <div class="field"><label>البريد الرسمي <i>*</i></label><input class="inp" dir="ltr" placeholder="name@qb.org.sa"></div>
+  <div class="f2">
+   <div class="field"><label>المسمى</label><input class="inp"></div>
+   <div class="field"><label>الرقم الوظيفي</label><input class="inp" placeholder="يُولَّد تلقائيًا"></div>
+   <div class="field"><label>الجوال</label><input class="inp" dir="ltr" placeholder="05xxxxxxxx"></div>
+   <div class="field"><label>رقم الهوية</label><input class="inp" placeholder="اختياري — عشرة أرقام"></div>
+  </div>
+  <div class="fs"><div class="fs-h">الموقع في الهيكل</div>
+   <div class="f2">
+    <div class="field"><label>القسم / الإدارة</label><label class="sel"><select><option>—</option></select><svg class="i"><use href="icons.svg#down"/></svg></label></div>
+    <div class="field"><label>الوصف الوظيفي</label><label class="sel"><select><option>—</option></select><svg class="i"><use href="icons.svg#down"/></svg></label></div>
+   </div>
+   <div class="field" style="margin-top:16px"><label>الرئيس المباشر</label><label class="sel"><select><option>—</option></select><svg class="i"><use href="icons.svg#down"/></svg></label></div>
+  </div>
+  <div class="fs"><div class="fs-h">الصفات</div>
+   <div class="toggles">
+    <button class="tg on"><svg class="i"><use href="icons.svg#check"/></svg>موظف</button>
+    <button class="tg"><svg class="i"><use href="icons.svg#check"/></svg>رئيس مباشر</button>
+    <button class="tg"><svg class="i"><use href="icons.svg#check"/></svg>مدرب</button>
+    <button class="tg"><svg class="i"><use href="icons.svg#check"/></svg>مدير التدريب</button>
+    <button class="tg"><svg class="i"><use href="icons.svg#check"/></svg>مدير الجمعية</button>
+    <button class="tg"><svg class="i"><use href="icons.svg#check"/></svg>مسؤول النظام</button>
+   </div>
+  </div>
+ </div>
+ <div class="dr-f">
+  <button class="btn btn-p">إنشاء الحساب</button>
+  <button class="btn btn-g" onclick="document.body.classList.remove('open')">إلغاء</button>
+ </div>
+</aside>
+
+<script>
+const U=[
+['أحمد بن يوسف المطيري','منسق اختبارات','ahmed.almutairi@qb.org.sa','موظف','قسم الاختبارات والإجازات','منيرة بنت فهد القحطاني',1],
+['أمل بنت علي الشمري','أخصائية إعلام','amal.alshammari@qb.org.sa','موظف','قسم الإعلام','نواف بن حمد الحربي',1],
+['بندر بن سعد السبيعي','محاسب','bandar.alsubaie@qb.org.sa','موظف','قسم المالية','ناصر بن إبراهيم التميمي',1],
+['تجربة ١','منسق حلقات','test1@qb.org.sa','موظف','قسم الحلقات','تجربة ٢',1],
+['تجربة ٢','رئيس قسم الحلقات','test2@qb.org.sa','موظف،رئيس مباشر','قسم الحلقات','',1],
+['تجربة ٣','مدرب (حساب تجريبي)','test3@qb.org.sa','مدرب','','',1],
+['تجربة ٤','مديرة التدريب والتطوير','test4@qb.org.sa','مدير التدريب،موظف','قسم الموارد البشرية','ماجد بن سلمان الشمري',1],
+['تجربة ٥','مدير الجمعية','test5@qb.org.sa','مدير الجمعية','','',1],
+['تجربة ٦','مسؤول النظام','test6@qb.org.sa','مسؤول النظام','','',0],
+['تركي بن عبدالله الزهراني','منسق حلقات','turki.alzahrani@qb.org.sa','موظف','قسم الحلقات','تجربة ٢',1],
+];
+const ini=n=>{const w=n.replace(/^(تجربة)\s(.)$/,'ت$2').split(' ');return w.length>1?w[0][0]+w[w.length-1][0]:w[0]};
+const chip=r=>({'موظف':'chip','رئيس مباشر':'chip sk','مدرب':'chip sk','مدير التدريب':'chip wm','مدير الجمعية':'chip wm','مسؤول النظام':'chip co'}[r]||'chip');
+document.getElementById('rows').innerHTML=U.map(([n,t,e,r,d,b,demo])=>`<tr>
+ <td><div class="who"><span class="av">${ini(n)}</span><div><b>${n}</b><small>${t}${demo?'<span class="chip">تجريبي</span>':''}</small></div></div></td>
+ <td class="c-mail"><div class="mail">${e}</div></td>
+ <td class="c-roles"><div class="roles">${r.split('،').map(x=>`<span class="${chip(x)}">${x}</span>`).join('')}</div></td>
+ <td class="c-dept">${d||'<span class="dim">—</span>'}</td>
+ <td class="c-boss">${b||'<span class="dim">—</span>'}</td>
+ <td class="c-st"><span class="st">نشط</span></td>
+ <td class="c-act"><div class="row-act"><a href="#">تحرير</a><button aria-label="المزيد"><svg class="i"><use href="icons.svg#more"/></svg></button></div></td>
+</tr>`).join('');
+if(location.hash==='#new')document.body.classList.add('open');
+</script>
+</body>
+</html>

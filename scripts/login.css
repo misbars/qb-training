@@ -1,0 +1,180 @@
+/* ================= شاشة الدخول (أُعيد تشكيلها من الصفر 2026-12-10) =================
+   ورقةٌ هادئة بعمودٍ واحد في الوسط. البطل واحد: شعار المنصة وهالةُ زخرفة
+   الهوية خلفه. الزخرفة بإيجابية وبشفافيةٍ منخفضة: هالةٌ سماوية خلف الشعار،
+   وشريطٌ رفيع أعلى الصفحة. لا صورة، ولا حركةٌ دائمة.
+   كل الأسماء بالبادئة dl-lg حتى لا يرث شيئًا من أنماط الدخول القديمة. */
+
+.dl-login{
+  --c-navy:#072C49; --c-teal:#007497; --c-teal-d:#005F7D; --c-pp:#F7F3ED; --c-line:#E3DCD1;
+  --c-ink:#0E2233; --c-ink-2:#47596A; --c-ink-3:#5B6B7B; --c-coral:#C36F61;
+  --c-latin:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --c-hd:"Zunburk","Huwiya",system-ui,sans-serif;
+  position:relative;min-height:100vh;min-height:100dvh;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:calc(76px + env(safe-area-inset-top,0px)) 20px calc(28px + env(safe-area-inset-bottom,0px));
+  background:radial-gradient(80% 56% at 50% 0%,#FFFFFF 0%,rgba(255,255,255,0) 72%),var(--c-pp);
+  color:var(--c-ink);font-family:var(--font);word-spacing:.2em;letter-spacing:0;
+}
+.dl-login *{box-sizing:border-box;letter-spacing:0}
+
+/* الزخرفة: شريطٌ رفيع أعلى الصفحة، والهالة خلف الشعار. لا غيرهما */
+.dl-lg-band{position:absolute;top:0;inset-inline:0;height:34px;pointer-events:none;
+  background:url("/brand-band-l.svg") center/auto 34px repeat-x;opacity:.11;
+  -webkit-mask-image:linear-gradient(to left,transparent,#000 18%,#000 82%,transparent);
+  mask-image:linear-gradient(to left,transparent,#000 18%,#000 82%,transparent)}
+
+/* الرجوع إلى الواجهة التعريفية */
+.dl-lg-back{position:absolute;z-index:2;top:calc(20px + env(safe-area-inset-top,0px));inset-inline-start:20px;
+  display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;
+  border:1px solid var(--c-line);background:rgba(255,255,255,.72);color:var(--c-navy);
+  font:600 15px/1 var(--font);word-spacing:inherit;cursor:pointer;transition:background .2s,border-color .2s}
+.dl-lg-back:hover{background:#fff;border-color:rgba(7,44,73,.18)}
+.dl-lg-back:focus-visible{outline:3px solid rgba(0,116,151,.3);outline-offset:2px}
+.dl-lg-back .i{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+
+/* العمود */
+.dl-lg-col{position:relative;z-index:1;width:100%;max-width:420px;display:flex;flex-direction:column;gap:28px}
+
+/* الشعار: البطل الوحيد، وخلفه هالة الزخرفة */
+.dl-lg-brand{display:flex;flex-direction:column;align-items:center;text-align:center}
+.dl-lg-mark{position:relative;display:grid;place-items:center;width:84px;height:84px;margin-bottom:14px}
+.dl-lg-mark::before{content:"";position:absolute;left:50%;top:50%;width:176px;aspect-ratio:272/315;
+  transform:translate(-50%,-60%);background:url("/brand-motif.svg") center/contain no-repeat;opacity:.34}
+.dl-lg-mark img{position:relative;width:66px;height:auto;display:block}
+.dl-lg-brand h1{margin:0;font-family:var(--c-hd);font-weight:900;font-size:38px;line-height:1.2;color:var(--c-navy);word-spacing:.08em}
+.dl-lg-brand p{margin:6px 0 0;font-size:16px;font-weight:500;line-height:1.4;color:var(--c-teal)}
+
+/* البطاقة */
+.dl-lg-card{background:#fff;border:1px solid var(--c-line);border-radius:24px;padding:28px 28px 22px;
+  box-shadow:0 24px 48px -34px rgba(7,44,73,.32)}
+.dl-lg-card h2{margin:0 0 20px;font-family:var(--c-hd);font-weight:900;font-size:23px;line-height:1.3;color:var(--c-navy);word-spacing:.08em}
+.dl-lg-f{display:grid;gap:8px;margin-bottom:16px}
+.dl-lg-f label{font-size:15px;font-weight:500;line-height:1.4;color:var(--c-navy)}
+/* البريد وكلمة المرور لاتينيّان: خطٌّ لاتيني، فلا تُقرأ «test1» «testl» */
+.dl-lg-f input{width:100%;min-height:54px;margin:0;padding:0 16px;border-radius:14px;border:1.5px solid transparent;
+  background:var(--c-pp);color:var(--c-ink);font:500 16px/1.2 var(--c-latin);text-align:left;word-spacing:normal;
+  -webkit-appearance:none;appearance:none;transition:background .2s,border-color .2s,box-shadow .2s}
+.dl-lg-f input::placeholder{color:#97A3AE;opacity:1}
+.dl-lg-f input:hover{border-color:rgba(7,44,73,.1)}
+.dl-lg-f input:focus{outline:none;background:#fff;border-color:var(--c-teal);box-shadow:0 0 0 4px rgba(0,116,151,.12)}
+.dl-lg-f input.bad{border-color:var(--c-coral)!important;box-shadow:0 0 0 4px rgba(195,111,97,.14)!important}
+.dl-lg-f input:-webkit-autofill{-webkit-text-fill-color:var(--c-ink);-webkit-box-shadow:0 0 0 1000px var(--c-pp) inset;caret-color:var(--c-ink)}
+.dl-lg-f input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 1000px #fff inset,0 0 0 4px rgba(0,116,151,.12)}
+
+/* إظهار كلمة المرور: الحقل لاتيني يبدأ من اليسار، فالعين على اليمين */
+.dl-login .pw-wrap{position:relative}
+.dl-login .pw-wrap input{padding-right:54px}
+.dl-login .pw-eye{position:absolute;top:50%;right:6px;transform:translateY(-50%);width:42px;height:42px;border-radius:10px;
+  display:grid;place-items:center;border:0;background:transparent;color:var(--c-ink-3);cursor:pointer;transition:color .2s,background .2s}
+.dl-login .pw-eye:hover,.dl-login .pw-wrap.show .pw-eye{color:var(--c-teal);background:rgba(7,44,73,.05)}
+.dl-login .pw-eye:focus-visible{outline:2px solid rgba(0,116,151,.4)}
+.dl-login .pw-eye .i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.dl-login .pw-eye .eye-off,.dl-login .pw-wrap.show .pw-eye .i:not(.eye-off){display:none}
+.dl-login .pw-wrap.show .pw-eye .eye-off{display:block}
+
+/* الخطأ */
+.dl-login .lg-err{display:none;margin:0 0 14px;padding:11px 14px;border-radius:12px;font-size:14.5px;line-height:1.6;
+  color:#9A4436;background:rgba(195,111,97,.09);border:1px solid rgba(195,111,97,.28)}
+.dl-login .lg-err.on{display:block}
+
+/* الزر */
+.dl-lg-go{position:relative;overflow:hidden;width:100%;min-height:56px;margin:4px 0 0;border:0;border-radius:14px;
+  display:flex;align-items:center;justify-content:center;gap:10px;background:var(--c-teal);color:#fff;
+  font:700 17px/1 var(--font);word-spacing:inherit;cursor:pointer;transition:background .2s,box-shadow .2s,transform .12s}
+.dl-lg-go:hover{background:var(--c-teal-d);box-shadow:0 12px 24px -14px rgba(0,116,151,.7)}
+.dl-lg-go:active{transform:scale(.99)}
+.dl-lg-go:focus-visible{outline:3px solid rgba(0,116,151,.35);outline-offset:3px}
+.dl-lg-go .i{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.dl-lg-go[disabled]{cursor:progress}
+
+.dl-lg-help{display:block;margin:14px auto 0;padding:6px 8px;border:0;background:none;cursor:pointer;
+  font:500 15px/1.4 var(--font);word-spacing:inherit;color:var(--c-teal);
+  text-decoration:underline;text-underline-offset:5px;text-decoration-color:rgba(0,116,151,.35)}
+.dl-lg-help:hover{text-decoration-color:currentColor}
+.dl-lg-hint{margin:16px 0 0;padding-top:16px;border-top:1px dashed var(--c-line);text-align:center;
+  font-size:14px;line-height:1.7;color:var(--c-ink-3)}
+
+/* التذييل */
+.dl-lg-foot{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;font-size:13px;line-height:1.7;color:var(--c-ink-3)}
+.dl-lg-foot b{font-weight:600;font-size:14px;color:var(--c-ink-2)}
+.dl-lg-sig{margin-top:6px;direction:ltr;unicode-bidi:isolate;font:400 12px/1.4 var(--c-latin);word-spacing:normal;color:var(--c-ink-3);opacity:.8}
+
+/* شاشة الإقلاع بنفس الورقة (#5، الخيار «أ»): الشعار يضيء جزءًا جزءًا، و«منصة دال» تحته */
+.dl-boot{position:relative;overflow:hidden;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:24px 20px calc(60px + env(safe-area-inset-bottom,0px));
+  background:radial-gradient(80% 56% at 50% 0%,#FFFFFF 0%,rgba(255,255,255,0) 72%),#F7F3ED;color:#47596A;font-family:var(--font);word-spacing:.2em;letter-spacing:0}
+.dl-bt-band{position:absolute;top:0;inset-inline:0;height:34px;pointer-events:none;
+  background:url("/brand-band-l.svg") center/auto 34px repeat-x;opacity:.11;
+  -webkit-mask-image:linear-gradient(to left,transparent,#000 18%,#000 82%,transparent);
+  mask-image:linear-gradient(to left,transparent,#000 18%,#000 82%,transparent)}
+.dl-bt-col{display:flex;flex-direction:column;align-items:center;text-align:center}
+.dl-bt-mark{position:relative;display:grid;place-items:center;width:96px;height:96px;margin-bottom:28px}
+.dl-bt-mark::before{content:"";position:absolute;left:50%;top:50%;width:170px;aspect-ratio:272/315;
+  transform:translate(-50%,-62%);background:url("/brand-motif.svg") center/contain no-repeat;opacity:.34}
+.dl-bt-mark svg{position:relative;width:76px;height:auto;display:block;overflow:visible}
+.dl-boot .s{fill:none;stroke-width:43}
+.dl-boot .gh path{fill:#F7F3ED;stroke:#F7F3ED}.dl-boot .gh .s{fill:none}
+.dl-boot .lt path:nth-child(1){fill:#9DDAE5}.dl-boot .lt path:nth-child(2){stroke:#072C49}
+.dl-boot .lt path:nth-child(3){stroke:#007497}.dl-boot .lt path:nth-child(4){fill:#DEA470}
+.dl-boot h1{margin:0;font-family:"Zunburk","Huwiya",system-ui,sans-serif;font-weight:900;font-size:36px;line-height:1.2;color:#072C49;word-spacing:.08em}
+.dl-bt-msg{margin:14px 0 0;font-size:16px;font-weight:500;line-height:1.5;color:#47596A}
+.dl-bt-sig{position:absolute;bottom:calc(22px + env(safe-area-inset-bottom,0px));inset-inline:0;text-align:center;direction:ltr;unicode-bidi:isolate;
+  font:400 12px/1.4 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;word-spacing:normal;color:#5B6B7B;opacity:.8}
+@media(max-width:600px){.dl-bt-mark{width:84px;height:84px;margin-bottom:26px}.dl-bt-mark svg{width:66px}.dl-bt-mark::before{width:150px}.dl-boot h1{font-size:30px}}
+
+/* شاشاتٌ قصيرة على المكتب */
+@media(min-width:601px) and (max-height:800px){
+  .dl-login{padding-top:calc(30px + env(safe-area-inset-top,0px));padding-bottom:18px}
+  .dl-lg-col{gap:18px}
+  .dl-lg-mark{width:60px;height:60px;margin-bottom:8px}.dl-lg-mark img{width:48px}.dl-lg-mark::before{width:128px}
+  .dl-lg-brand h1{font-size:30px}
+  .dl-lg-brand p{margin-top:2px}
+  .dl-lg-card{padding:22px 26px 16px}
+  .dl-lg-card h2{margin-bottom:14px}
+  .dl-lg-f{margin-bottom:12px}
+  .dl-lg-hint{margin-top:12px;padding-top:12px}
+}
+
+/* الجوال */
+@media(max-width:600px){
+  .dl-login{padding:calc(76px + env(safe-area-inset-top,0px)) 16px calc(24px + env(safe-area-inset-bottom,0px))}
+  .dl-lg-back{top:calc(16px + env(safe-area-inset-top,0px));inset-inline-start:16px}
+  .dl-lg-col{gap:22px}
+  .dl-lg-mark{width:68px;height:68px;margin-bottom:10px}.dl-lg-mark img{width:54px}.dl-lg-mark::before{width:144px}
+  .dl-lg-brand h1{font-size:31px}
+  .dl-lg-brand p{font-size:15px;margin-top:4px}
+  .dl-lg-card{padding:22px 18px 18px;border-radius:22px}
+  .dl-lg-card h2{font-size:21px;margin-bottom:16px}
+}
+@media(max-width:600px) and (max-height:700px){
+  .dl-login{padding-top:calc(68px + env(safe-area-inset-top,0px));padding-bottom:16px}
+  .dl-lg-col{gap:14px}
+  .dl-lg-card{padding:18px 16px 14px}
+  .dl-lg-card h2{margin-bottom:12px}
+  .dl-lg-hint{margin-top:12px;padding-top:12px}
+  .dl-lg-mark{width:56px;height:56px;margin-bottom:6px}.dl-lg-mark img{width:44px}.dl-lg-mark::before{width:118px}
+  .dl-lg-brand h1{font-size:27px}
+  .dl-lg-f{margin-bottom:12px}
+}
+
+/* حركةٌ هادئة مرّةً واحدة، ولا شيء يدور */
+@media(prefers-reduced-motion:no-preference){
+  @keyframes dlLgUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+  @keyframes dlLgErr{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+  @keyframes dlLgSweep{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+  @keyframes dlLgDot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-4px)}}
+  .dl-lg-brand{animation:dlLgUp .55s cubic-bezier(.2,.8,.3,1) both}
+  .dl-lg-card{animation:dlLgUp .55s cubic-bezier(.2,.8,.3,1) .08s both}
+  .dl-lg-foot{animation:dlLgUp .55s cubic-bezier(.2,.8,.3,1) .16s both}
+  .dl-login .lg-err.on{animation:dlLgErr .3s ease-out both}
+  .dl-lg-go[disabled]::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);animation:dlLgSweep 1s linear infinite}
+  .dl-login.out .dl-lg-col{opacity:0;transform:translateY(-8px);transition:opacity .24s ease-in,transform .24s ease-in}
+  /* الإقلاع: يظهر بعد لحظة حتى لا يومض إن كان التحميل سريعًا، ثم يضيء الشعار على مسار الدال */
+  @keyframes dlBtIn{from{opacity:0}to{opacity:1}}
+  @keyframes dlBtWave{0%,100%{opacity:.22}25%,45%{opacity:1}}
+  .dl-bt-col{animation:dlBtIn .4s ease-out .12s both}
+  .dl-boot .lt path{animation:dlBtWave 1.8s ease-in-out infinite}
+  .dl-boot .lt path:nth-child(2){animation-delay:.2s}
+  .dl-boot .lt path:nth-child(3){animation-delay:.4s}
+  .dl-boot .lt path:nth-child(4){animation-delay:.6s}
+}

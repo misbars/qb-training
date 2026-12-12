@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>لوحة التحكم — منصة دال (اتجاه التصميم)</title>
+<link rel="stylesheet" href="dal.css">
+<style>
+.dh{display:flex;align-items:center;justify-content:space-between;gap:40px;padding:50px 56px 104px;
+  background:linear-gradient(170deg,var(--nv-2),var(--nv))}
+.dh::before{content:"";position:absolute;width:520px;height:520px;border-radius:50%;left:-140px;top:-200px;
+  background:radial-gradient(circle,rgba(14,110,144,.55),rgba(14,110,144,0) 70%);z-index:-1}
+.dh .when{display:inline-flex;align-items:center;height:32px;padding:0 14px;border-radius:16px;background:rgba(157,218,229,.14);color:var(--sk);font-size:14px}
+.dh h1{font-family:var(--hd);font-weight:900;font-size:clamp(44px,5.6vw,80px);line-height:1.08;color:#fff;margin-top:16px}
+.dh h1 em{font-style:normal;color:var(--sk)}
+.dh p{font-size:18px;color:rgba(255,255,255,.85);margin-top:12px}
+.dh .acts{display:flex;gap:12px;margin-top:28px;flex-wrap:wrap}
+.dh .btn-ghost{background:rgba(255,255,255,.1);color:#fff}
+.dh .btn-ghost:hover{background:rgba(255,255,255,.16)}
+.ring{position:relative;width:230px;height:230px;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.ring b{font-weight:900;font-size:64px;line-height:1;color:var(--wm)}
+.ring span{font-size:15px;color:rgba(255,255,255,.82);margin-top:8px;line-height:1.4}
+
+.grid2{display:grid;grid-template-columns:1.55fr 1fr;gap:var(--gap);margin-top:56px;align-items:stretch}
+.chart{display:flex;flex-direction:column}.chart svg{margin-block:auto}
+.chart svg{width:100%;height:auto;display:block;overflow:visible}
+.chart text{font-family:var(--font);font-size:13px;fill:var(--ink-3)}
+.chart .v{font-size:13px;font-weight:800;fill:var(--nv)}
+.att .it{align-items:flex-start}
+.att .n{font-weight:900;font-size:30px;line-height:1;color:var(--tl);min-width:48px;text-align:center}
+.att .n.co{color:var(--co)}
+.att h4{font-size:17px;font-weight:700;line-height:1.4}
+.att p{font-size:14.5px;color:var(--ink-2);margin-top:2px}
+.att .grow{flex:1;min-width:0}
+.att .lnk{font-size:14.5px;white-space:nowrap;margin-top:4px}
+
+.kp{margin-top:56px}
+.kp .row-n>div{padding-block:10px}
+.kp .lv{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.kp .lv i{font-style:normal;width:28px;height:28px;border-radius:9px;background:var(--sk);color:var(--tl);display:grid;place-items:center;font-weight:800;font-size:14px}
+.kp .lv span{margin:0;font-size:17px;font-weight:700}
+.kp .row-n b{color:var(--tl)}
+
+@media (max-width:980px){
+  .dh{flex-direction:column-reverse;align-items:stretch;padding:28px 22px 84px;gap:18px}
+  .ring{width:150px;height:150px;align-self:center}
+  .ring b{font-size:40px}.ring span{font-size:12.5px}
+  .dh h1{font-size:46px}
+  .dh p{font-size:16px}
+  .dh .acts .btn{flex:1}
+  .grid2{grid-template-columns:1fr;margin-top:40px}
+  .chart text{font-size:11px}
+  .kp{margin-top:40px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+ <aside class="side">
+  <a class="brand" href="#"><img src="../public/dal.svg" alt=""><b>منصة دال</b></a>
+  <nav class="nav">
+   <a href="#"><svg class="i"><use href="icons.svg#home"/></svg>الرئيسية</a>
+   <a href="#"><svg class="i"><use href="icons.svg#book"/></svg>تعلّم</a>
+   <a href="#"><svg class="i"><use href="icons.svg#award"/></svg>سجلي</a>
+   <a href="#"><svg class="i"><use href="icons.svg#spark"/></svg>منجم الأفكار</a>
+   <a href="#"><svg class="i"><use href="icons.svg#user"/></svg>حسابي<span class="badge">1</span></a>
+   <div class="nav-h">إدارة التدريب</div>
+   <a class="on" href="#"><svg class="i"><use href="icons.svg#chart"/></svg>لوحة التحكم</a>
+   <a href="#"><svg class="i"><use href="icons.svg#inbox"/></svg>الطلبات والمتابعة<span class="badge">2</span></a>
+   <a href="#"><svg class="i"><use href="icons.svg#layers"/></svg>المحتوى</a>
+   <a href="#"><svg class="i"><use href="icons.svg#users"/></svg>المتدربون</a>
+   <a href="#"><svg class="i"><use href="icons.svg#chart"/></svg>التقارير</a>
+   <a href="#"><svg class="i"><use href="icons.svg#users"/></svg>المدربون</a>
+   <a href="#"><svg class="i"><use href="icons.svg#doc"/></svg>دليل التشغيل والحسابات</a>
+  </nav>
+  <div class="side-foot"><span class="saved">محفوظ في الخادم · 05:24 م</span><span class="sig">Powered by Abdulrahman Alomar</span></div>
+ </aside>
+
+ <div class="main">
+  <header class="top">
+   <a class="m-brand" href="#"><img src="../public/dal.svg" alt=""><b>منصة دال</b></a>
+   <label class="search"><svg class="i"><use href="icons.svg#search"/></svg><input placeholder="ابحث عن دورة أو مدرب…"></label>
+   <span class="demo">بيانات تجريبية</span>
+   <button class="icon-btn" aria-label="الإشعارات"><svg class="i"><use href="icons.svg#bell"/></svg><span class="dot">1</span></button>
+   <div class="me"><div><b>تجربة ٤</b><small>test4@qb.org.sa</small></div><span class="av">ت٤</span></div>
+  </header>
+
+  <main class="page">
+   <section class="hero dh">
+    <div>
+     <span class="when">عام 2026 · حتى 9 ديسمبر 2026</span>
+     <h1>لوحة التحكم<br><em>التدريب والتطوير</em></h1>
+     <p>مرحبًا تجربة، هذه صورة محسوبة من سجلات المنصة.</p>
+     <div class="acts">
+      <a class="btn btn-w" href="#"><svg class="i"><use href="icons.svg#plus"/></svg>إضافة فرصة تدريبية</a>
+      <a class="btn btn-ghost" href="#">التقارير والمؤشرات</a>
+     </div>
+    </div>
+    <div class="ring">
+     <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="6"/>
+      <circle cx="60" cy="60" r="54" fill="none" stroke="#9DDAE5" stroke-width="6" stroke-linecap="round" stroke-dasharray="206.9 339.3"/></svg>
+     <div class="in"><b>61%</b><span>من مستهدف<br>الساعات</span></div>
+    </div>
+   </section>
+   <div class="stats" style="--n:4">
+    <div class="stat"><b>22<small>من 22</small></b><span>المتدربون النشطون</span></div>
+    <div class="stat"><b>533<small>ساعة</small></b><span>إجمالي الساعات التدريبية</span></div>
+    <div class="stat"><b>84%</b><span>نسبة الرضا عن التدريب</span></div>
+    <div class="stat"><b>44%</b><span>نسبة تنفيذ الخطة</span></div>
+   </div>
+
+   <div class="grid2">
+    <section class="card chart">
+     <div class="sec-h"><div><h2>الساعات المعتمدة شهريًّا</h2><small>من سجل الإنجازات الفعلي لعام 2026</small></div></div>
+     <svg id="bars" viewBox="0 0 640 300" role="img" aria-label="الساعات التدريبية المعتمدة شهريًا"></svg>
+    </section>
+
+    <section class="paper att">
+     <div class="sec-h"><div><h2>يحتاج انتباهك</h2><small>مؤشرات استباقية</small></div></div>
+     <div class="dl">
+      <div class="it"><span class="n co">15</span><div class="grow"><h4>تقييم أثر متأخر</h4><p>من الرؤساء المباشرين</p></div><a class="lnk" href="#">متابعة</a></div>
+      <div class="it"><span class="n">9</span><div class="grow"><h4>فجوة بلا تحليل سبب</h4><p>لا تدخل في الاحتياج قبل تصنيفها</p></div><a class="lnk" href="#">عرض</a></div>
+      <div class="it"><span class="n">5</span><div class="grow"><h4>دورة تسجيلها أقل من 25%</h4><p>صناعة المحتوى الرقمي للجمعيات · إدارة الوقت وتحديد الأولويات</p></div><a class="lnk" href="#">إدارة</a></div>
+      <div class="it"><span class="n">1</span><div class="grow"><h4>دورة مسجّلة غير منشورة</h4><p>مسودة أو قيد المراجعة (حقوق)</p></div><a class="lnk" href="#">فتح</a></div>
+      <div class="it"><span class="n">2</span><div class="grow"><h4>دورتان منشورتان بلا اختبار</h4><p>شهاداتها تنتظر اعتمادك لكل متدرّب. حل المشكلات واتخاذ القرارات · دورة كلود للذكاء الاصطناعي</p></div><a class="lnk" href="#">أضف اختبارًا</a></div>
+     </div>
+    </section>
+   </div>
+
+   <section class="card kp">
+    <div class="sec-h"><div><h2>أثر التدريب — كيركباتريك</h2><small>تُعرض الأرقام فقط عند توفر بيانات كافية</small></div><a href="#">التفاصيل</a></div>
+    <div class="row-n" style="--n:4">
+     <div><div class="lv"><i>1</i><span>رد الفعل</span></div><b>84%</b><em>ن=67 (الحد الأدنى 5)</em></div>
+     <div><div class="lv"><i>2</i><span>التعلّم</span></div><b><bdi dir="ltr">+23.5</bdi><small>نقطة</small></b><em>ن=44 (الحد الأدنى 3)</em></div>
+     <div><div class="lv"><i>3</i><span>السلوك</span></div><b>48%<small>تطبيق جيد</small></b><em>ن=64 (الحد الأدنى 3)</em></div>
+     <div><div class="lv"><i>4</i><span>النتائج</span></div><b>2<small>مؤشر مرتبط</small></b><em>ربط برامج بمؤشرات الأداء</em></div>
+    </div>
+   </section>
+  </main>
+ </div>
+</div>
+<nav class="tabbar">
+ <a href="#"><svg class="i"><use href="icons.svg#home"/></svg>الرئيسية</a>
+ <a class="on" href="#"><svg class="i"><use href="icons.svg#chart"/></svg>اللوحة</a>
+ <a href="#"><svg class="i"><use href="icons.svg#inbox"/></svg>الطلبات</a>
+ <a href="#"><svg class="i"><use href="icons.svg#layers"/></svg>المحتوى</a>
+ <a href="#"><svg class="i"><use href="icons.svg#menu"/></svg>المزيد</a>
+</nav>
+<script>
+// رسمٌ ثابت للعرض: لونٌ واحد، والشهر الأعلى مُبرَز، وخطوط شبكة رفيعة
+const M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const V=[0,0,60,118,42,42,70,60,125,4,1,0];
+const W=640,H=300,T=20,B=40,L=8,R=36,max=130,cw=(W-L-R)/12,bw=cw*.52;
+let s='';
+[0,65,130].forEach(g=>{const y=T+(H-T-B)*(1-g/max);
+ s+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="rgba(7,44,73,${g?'.08':'.18'})"/>`+
+    `<text x="${W-R+8}" y="${y+4}" text-anchor="start">${g}</text>`});
+const peak=Math.max(...V);
+V.forEach((v,i)=>{const x=W-R-cw*(i+1)+(cw-bw)/2,h=(H-T-B)*v/max,y=T+(H-T-B)-h;
+ if(v)s+=`<rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="7" fill="${v===peak?'#007497':'rgba(0,116,151,.42)'}"/>`;
+ if(v===peak)s+=`<text class="v" x="${x+bw/2}" y="${y-8}" text-anchor="middle">${v}</text>`;
+ s+=`<text x="${x+bw/2}" y="${H-12}" text-anchor="middle">${M[i]}</text>`});
+document.getElementById('bars').innerHTML=s;
+</script>
+</body>
+</html>

@@ -665,14 +665,6 @@ body .login-card{padding-bottom:calc(36px + env(safe-area-inset-bottom,0px))}
  .hm-stat span{font-size:11px}
 }
 
-/* رجوع من الدخول */
-.lg-back{position:absolute;z-index:3;top:calc(14px + env(safe-area-inset-top,0px));
- inset-inline-start:max(14px,env(safe-area-inset-left,0px));
- display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 13px;border-radius:10px;
- font-size:13.5px;font-weight:600;color:var(--lg-acc,#007497);background:rgba(255,255,255,.72);
- border:1px solid rgba(7,44,73,.09);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.lg-back:hover{background:#fff}
-.lg-back .i{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 
 @media(max-width:860px){
  .hm-hwrap{grid-template-columns:1fr;gap:10px;text-align:center;padding-block:34px 84px}
@@ -884,7 +876,7 @@ section[id]{scroll-margin-top:72px}
 .hm-stat+.hm-stat::before{display:block;content:"";position:absolute;inset-inline-start:0;top:14%;bottom:14%;
  width:1px;background:rgba(7,44,73,.16)}
 .hm-stat b{font-family:var(--font);font-weight:900;font-size:max(26px,calc(64 * var(--u)));line-height:1.05;color:var(--tl)}
-.hm-stat span{margin-top:calc(14 * var(--u));font-size:max(13px,calc(23.84 * var(--u)));font-weight:400;color:var(--nv)}
+.hm-stat span{margin-top:calc(14 * var(--u));font-size:max(13px,calc(23.84 * var(--u)));font-weight:400;color:var(--nv);word-spacing:.2em}
 
 /* المعرض: خمس صور، أعلاها في الوسط وأقصرها على الطرفين */
 .hm-gal{grid-template-columns:repeat(5,calc(220 * var(--u)));gap:calc(32 * var(--u));align-items:end;
@@ -1222,180 +1214,10 @@ html:has(.login),body:has(.login){background:var(--sand-2)}
  .login.out .login-art{opacity:.45;transition:opacity .26s ease-in}
  .login.out .login-art .brand-l img{transform:scale(.94);transition:transform .26s ease-in}
 }
-/* ===== شاشة الدخول: نهار، وزخرفة الهوية =====
-   الألوان من دليل الهوية ص١٤: نيلي #072C49 · غامق #007497 · فاتح #9DDAE5 · بني #ECE6DD */
-.lg2{
- --lg-ink:#072C49; --lg-mut:#6D8394; --lg-acc:#007497; --lg-acc-2:#005B78; --lg-acc-3:#9DDAE5;
- --lg-edge:rgba(7,44,73,.1);
- position:relative;min-height:100vh;min-height:100dvh;overflow:hidden;color:var(--lg-ink);
- background:var(--sand-2);
- display:flex;flex-direction:column;
-}
-.lg-bg{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.lg-bg::before{content:"";position:absolute;inset:0;
- background:radial-gradient(130% 78% at 50% -8%,#FFFFFF 0%,#FBF9F5 32%,#F4EFE7 66%,#ECE6DD 100%)}
-/* هالتان ضوئيتان */
-.lg-aur{position:absolute;border-radius:50%;filter:blur(70px)}
-.lg-aur.a{width:62vmin;height:62vmin;background:var(--sky);opacity:.45;top:-18%;inset-inline-start:-18%}
-.lg-aur.b{width:46vmin;height:46vmin;background:var(--sand);opacity:.6;bottom:-14%;inset-inline-end:-16%}
-/* زخرفة الهوية: واحدة كبيرة خلف الشعار، وشبكة خافتة تغطي الخلفية */
-.lg-rose{position:absolute;background:url("/brand-motif-l.svg") center/contain no-repeat;opacity:.1}
-.lg-rose.two{width:min(66vw,300px);aspect-ratio:84/96;bottom:-12%;inset-inline-start:-18%;opacity:.055}
-.lg-mesh{position:absolute;inset:0;background:url("/brand-mesh-l.svg") 0 0/172px;opacity:.06}
-.lg-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(124% 82% at 50% 36%,transparent 54%,rgba(7,44,73,.09) 100%)}
-/* حُبيبات تكسر نعومة التدرّج */
-.lg-grain{position:absolute;inset:0;opacity:.035;mix-blend-mode:multiply;
- background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
-/* شريط زخرفي أعلى الصفحة */
-.lg-band{position:absolute;top:0;inset-inline:0;height:40px;
- background:url("/brand-band-l.svg") center/auto 40px repeat-x;opacity:.26;
- border-bottom:1px solid rgba(7,44,73,.07);
- -webkit-mask-image:linear-gradient(to left,transparent,#000 14%,#000 86%,transparent);
- mask-image:linear-gradient(to left,transparent,#000 14%,#000 86%,transparent)}
-
-.lg-wrap{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(18px,4vh,34px);
- width:100%;max-width:440px;margin:0 auto;
- padding:calc(40px + env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-left,0px)) calc(26px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-right,0px))}
-
-/* ===== الترويسة ===== */
-.lg-head{text-align:center;display:flex;flex-direction:column;align-items:center}
-.dal-w{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin:0}
-.dal-w b{font-family:'Noto Kufi Arabic','Readex Pro',Tahoma,sans-serif;font-size:40px;font-weight:700;line-height:1;color:#007497;letter-spacing:-1px;white-space:nowrap}
-.dal-w span{font-family:'Noto Kufi Arabic','Readex Pro',Tahoma,sans-serif;font-size:14px;font-weight:400;color:#007497;letter-spacing:.5px}
-.lg-logo{position:relative;display:flex;flex-direction:row;align-items:center;gap:16px;margin-bottom:6px}
-.lg-logo img{height:76px;width:auto;transform:translateY(-9.8%)}
-/* شعار الجمعية في الرأسين الداكنين: العلامة بيضاء بحجم مناسب */
+/* بقيّةٌ من أنماط الدخول القديمة يستعملها غيرها: شعار الرؤوس الداكنة،
+   والتوقيع في تذييل الواجهة التعريفية. الشاشة نفسها في login.css. */
 .logo-w.dal{height:30px!important;width:auto}
-.lg-date{margin-top:18px;display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--lg-mut);
- border:1px solid rgba(0,116,151,.22);border-radius:99px;padding:5px 14px;background:rgba(255,255,255,.65)}
-.lg-date i{width:5px;height:5px;background:var(--lg-acc);transform:rotate(45deg);flex:none}
-
-/* ===== البطاقة الزجاجية ===== */
-.lg-card{position:relative;width:100%;border-radius:20px;padding:18px;overflow:hidden;
- background:linear-gradient(165deg,rgba(255,255,255,.95),rgba(255,255,255,.8));
- border:1px solid var(--lg-edge);
- box-shadow:0 22px 52px -34px rgba(7,44,73,.42),inset 0 1px 0 rgba(255,255,255,.9);
- -webkit-backdrop-filter:blur(14px) saturate(130%);backdrop-filter:blur(14px) saturate(130%)}
-.lg-card::before{content:"";position:absolute;inset:0;border-radius:20px;pointer-events:none;
- background:linear-gradient(140deg,rgba(255,255,255,.8),transparent 44%)}
-.lg-card>*{position:relative}
-
-/* مفتاح البوابة */
-
-.lg-card .field{display:grid;gap:7px;margin-bottom:13px}
-.lg-card .field label{font-size:13px;font-weight:600;color:var(--lg-mut);transition:color .2s}
-.lg-card .field:focus-within label{color:var(--lg-acc)}
-.lg-card .inp{width:100%;min-height:50px;padding:10px 14px;border-radius:12px;color:var(--lg-ink);
- background:#fff;border:1px solid rgba(7,44,73,.14);
- transition:border-color .2s,box-shadow .25s,background .2s}
-.lg-card .inp::placeholder{color:rgba(109,131,148,.6)}
-.lg-card .inp:focus{outline:2px solid transparent;border-color:var(--lg-acc);
- box-shadow:0 0 0 4px rgba(0,116,151,.13)}
-.lg-card .inp.bad{border-color:#C36F61!important;box-shadow:0 0 0 4px rgba(195,111,97,.16)!important}
-.lg-card .inp:-webkit-autofill{-webkit-text-fill-color:var(--lg-ink);-webkit-box-shadow:0 0 0 1000px #fff inset;caret-color:var(--lg-ink)}
-.lg-card .pw-eye{color:var(--lg-mut)}
-.lg-card .pw-eye:hover,.lg-card .pw-wrap.show .pw-eye{color:var(--lg-acc);background:rgba(7,44,73,.05)}
-
-.lg-err{display:none;margin:0 0 12px;font-size:13.5px;line-height:1.6;color:#A4473A;
- background:rgba(195,111,97,.1);border:1px solid rgba(195,111,97,.32);border-radius:11px;padding:10px 13px}
-.lg-err.on{display:block}
-
-.lg-go{position:relative;width:100%;min-height:52px;border-radius:13px;overflow:hidden;
- display:flex;align-items:center;justify-content:center;gap:10px;
- font-size:16px;font-weight:700;color:#fff;
- background:linear-gradient(135deg,#0E8FB5 0%,var(--lg-acc) 52%,var(--lg-acc-2) 100%);
- box-shadow:inset 0 1px 0 rgba(255,255,255,.22);
- transition:transform .14s cubic-bezier(.4,0,.2,1),filter .2s}
-.lg-go:hover{filter:brightness(1.06)}
-.lg-go:active{transform:scale(.985)}
-.lg-go .i{width:19px;height:19px;stroke-width:2.1}
-.lg-go[disabled]{opacity:1}
-
-.lg-hint{margin:14px 0 0;text-align:center;font-size:12px;line-height:1.7;color:var(--ink-3)}
-.lg-help{display:block;margin:15px auto 2px;font-size:13.5px;color:var(--lg-mut);font-weight:500;
- text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(0,116,151,.35);transition:color .2s}
-.lg-help:hover{color:var(--lg-acc)}
-
-.lg-foot{text-align:center;font-size:11.5px;line-height:1.9;color:var(--ink-3)}
-/* التوقيع في سطر الحقوق وحده: لاتينيٌّ فيُعزل اتجاهه، وأخفتُ من اسم
-   الجمعية فلا ينازعه */
-.sig{display:block;direction:ltr;unicode-bidi:isolate;margin-top:3px;font-size:10.5px;letter-spacing:.02em;opacity:.72}
-.lg-foot b{display:block;font-weight:600;color:var(--ink-2);font-size:12.5px}
-
-/* شاشة الإقلاع بنفس الجو */
-.lg-boot{min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:var(--sand-2);color:var(--ink-3);gap:14px}
-.lg-boot .d{display:flex;gap:6px}
-.lg-boot .d i{width:7px;height:7px;border-radius:50%;background:var(--teal,#007497);opacity:.4}
-
-/* شاشات أقصر: نختصر الترويسة */
-@media(max-height:760px){
- .lg-wrap{gap:16px;padding-top:calc(26px + env(safe-area-inset-top,0px))}
- .lg-logo{gap:12px}.lg-logo img{height:62px}.dal-w b{font-size:30px}.dal-w span{font-size:12px}
- .lg-date{margin-top:10px}
-}
-@media(max-height:680px){
- .lg-date{display:none}
- .lg-foot{font-size:11px;line-height:1.75}.lg-foot b{font-size:11.5px}
- .lg-logo{gap:10px}.lg-logo img{height:54px}.dal-w b{font-size:27px}.dal-w span{font-size:11px}
-}
-@media(max-height:620px){
- .lg-wrap{gap:12px;padding-top:calc(16px + env(safe-area-inset-top,0px))}
- .lg-logo{gap:9px}.lg-logo img{height:46px}.dal-w b{font-size:23px}.dal-w span{font-size:10px}
- .lg-card{padding:15px}
- .lg-card .field{margin-bottom:11px;gap:5px}
- .lg-card .inp{min-height:46px}
- .lg-go{min-height:48px}.lg-help{margin-top:11px}
-}
-@media(min-width:901px){
- .lg-wrap{max-width:470px;gap:30px}
- .lg-card{padding:24px}
- }
-
-@media(prefers-reduced-motion:no-preference){
- @keyframes lgRose{from{transform:rotate(0)}to{transform:rotate(360deg)}}
- @keyframes lgRose2{from{transform:rotate(360deg)}to{transform:rotate(0)}}
- @keyframes lgMesh{from{background-position:0 0}to{background-position:168px 97px}}
- @keyframes lgAurA{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(16%,13%,0) scale(1.2)}}
- @keyframes lgAurB{0%{transform:translate3d(0,0,0) scale(1.12)}100%{transform:translate3d(-14%,-16%,0) scale(1)}}
- @keyframes lgSpin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
- @keyframes lgDraw{from{stroke-dashoffset:470}to{stroke-dashoffset:0}}
- @keyframes lgPop{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
- @keyframes lgUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
- @keyframes lgCard{from{opacity:0;transform:translateY(34px) scale(.98)}to{opacity:1;transform:none}}
- @keyframes lgSheen{0%{transform:translateX(-130%);opacity:1}92%{opacity:1}100%{transform:translateX(130%);opacity:0}}
- @keyframes lgSweep{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
- @keyframes lgErr{0%{opacity:0;transform:translateY(-8px)}60%{opacity:1;transform:translateY(0)}70%{transform:translateX(5px)}80%{transform:translateX(-4px)}90%{transform:translateX(2px)}100%{transform:none}}
- @keyframes lgDot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-5px)}}
-
-  .lg-rose.two{animation:lgRose2 190s linear infinite}
- .lg-mesh{animation:lgMesh 70s linear infinite}
- .lg-aur.a{animation:lgAurA 20s ease-in-out infinite alternate}
- .lg-aur.b{animation:lgAurB 26s ease-in-out infinite alternate}
-
- .lg-logo{animation:lgPop .8s cubic-bezier(.2,.9,.3,1.25) both}
- .lg-date{animation:lgUp .7s cubic-bezier(.22,.8,.3,1) .22s both}
- .lg-card{animation:lgCard .74s cubic-bezier(.2,.8,.25,1) .42s both}
- .lg-foot{animation:lgUp .7s cubic-bezier(.22,.8,.3,1) .5s both}
- .lg-card .field,.lg-go,.lg-help{animation:lgUp .5s cubic-bezier(.22,.8,.3,1) both}
- .lg-card .field:nth-of-type(1){animation-delay:.64s}
- .lg-card .field:nth-of-type(2){animation-delay:.7s}
- .lg-go{animation-delay:.76s}
- .lg-help{animation-delay:.82s}
- .lg-err.on{animation:lgErr .52s cubic-bezier(.3,.8,.3,1) both}
- /* بريق يمرّ على البطاقة مرة */
- .lg-card::after{content:"";position:absolute;inset:0;border-radius:20px;overflow:hidden;pointer-events:none;
-  background:linear-gradient(104deg,transparent 42%,rgba(157,218,229,.3) 50%,transparent 58%);
-  animation:lgSheen 1.9s cubic-bezier(.4,0,.2,1) 1s 1 both}
- .lg-go[disabled]::after{content:"";position:absolute;inset:0;
-  background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:lgSweep 1s linear infinite}
- .lg-boot .d i{animation:lgDot 1.1s ease-in-out infinite}
- .lg-boot .d i:nth-child(2){animation-delay:.14s}
- .lg-boot .d i:nth-child(3){animation-delay:.28s}
- /* انسحاب المشهد عند النجاح */
- .lg2.out .lg-card{opacity:0;transform:translateY(20px) scale(.985);transition:opacity .3s ease-in,transform .3s ease-in}
- .lg2.out .lg-head{opacity:0;transform:translateY(-14px);transition:opacity .3s ease-in .04s,transform .3s ease-in .04s}
- .lg2.out .lg-bg{opacity:.5;transition:opacity .3s ease-in}
-}
+.sig{display:block;direction:ltr;unicode-bidi:isolate;margin-top:3px;font-size:10.5px;opacity:.72}
 /* ===== شاشة الموظف ===== */
 /* زرّ «⋯» بابُ أفعال المستخدم كلها — ومنها إصدار كلمة المرور. وكان
    ارتفاعه دون 32px، وهو ما لا يصيبه الإبهام على الجوّال. */
@@ -1582,6 +1404,15 @@ const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const N=n=>`<span class="num">${Number(n).toLocaleString('en',{maximumFractionDigits:1})}</span>`;
 const num=(n,d=1)=>Number(n).toLocaleString('en',{maximumFractionDigits:d});
+/* العدد والمعدود بالعربي: f=[واحد، اثنان، ٣–١٠، ١١–٩٩، مئة فأكثر/صفر]. والمعدود قد يحمل
+   فعله معه ليتّفقا («موظفان يتبعان»). الواحد والاثنان بلا رقم، والكسر يأخذ المفرد المنصوب. */
+function arCount(n,f,fmt=N){
+  n=Number(n)||0;const m=n%100,h=f[4]||f[0];
+  if(!Number.isInteger(n))return `${fmt(n)} ${f[3]}`;
+  if(n===1)return f[0];if(n===2)return f[1];
+  if(n===0||(n>=100&&m<=2))return `${fmt(n)} ${h}`;
+  return `${fmt(n)} ${m>=3&&m<=10?f[2]:f[3]}`;
+}
 const MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const DAY=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const pad=n=>String(n).padStart(2,'0');
@@ -1607,7 +1438,8 @@ const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 const sum=a=>a.reduce((x,y)=>x+(+y||0),0);
 const pct=(a,b)=>b?Math.round(a/b*1000)/10:null;
 const palette=['#072C49','#007497','#C36F61','#B98250','#2C5A78','#3C8A8C','#8C5A6E','#5B7A99'];
-const initials=n=>{const p=String(n||'؟').replace(/^(د\.|م\.|أ\.)\s*/,'').split(' ');return (p[0][0]||'')+(p[1]?p[1][0]:'')};
+/* أول حرفٍ من الاسم الأول وأول حرفٍ من العائلة: يُتخطّى اللقب وبن/بنت، و«ال» أول العائلة */
+const initials=n=>{const p=String(n||'؟').trim().replace(/^(د\.|م\.|أ\.)\s*/,'').split(/\s+/).filter(w=>!['بن','بنت','ابن'].includes(w));const f=p[0]||'؟',last=p.length>1?p[p.length-1]:'';if(/^[\d٠-٩]+$/.test(last))return last;const l=last.replace(/^ال(?=..)/,'');return (f[0]||'')+(l[0]||'')};
 const clone=o=>JSON.parse(JSON.stringify(o));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -1690,7 +1522,7 @@ async function api(path,opts={}){
   const _auth=(_me&&_me.roles&&_pri.find(r=>_me.roles.includes(r)))||S.role||'';
   const r=await fetch(path,{credentials:'same-origin',...opts,headers:{'Content-Type':'application/json','X-Role':_auth,...(opts.headers||{})}});
   const j=await r.json().catch(()=>({}));
-  if(r.status===401&&!['/api/login','/api/me'].includes(path)&&S.me){S.me=null;S.role=null;closeLayer();draw();toast('انتهت الجلسة','سجّل الدخول من جديد')}
+  if(r.status===401&&!['/api/login','/api/me'].includes(path)&&S.me){S.me=null;S.role=null;S.um=false;S.dd=false;S.umenu=null;closeLayer();draw();toast('انتهت الجلسة','سجّل الدخول من جديد')}
   if(!r.ok)throw Object.assign(new Error(j.error||('HTTP '+r.status)),{status:r.status,body:j});
   return j;
 }
@@ -2610,7 +2442,7 @@ function loginView(){
 function doLogin(id){
   const u=U(id);if(!u||u.active===false){toast('الحساب غير متاح');return}
   if(S.portal==='trainer'&&!u.roles.includes('trainer')){toast('هذه البوابة للمدربين فقط','استخدم بوابة الموظفين والإدارة');return}
-  S.me=u.id;S.role=ROLE_PRI.find(r=>u.roles.includes(r))||'employee';S.view=HOME_OF[S.role];S.showDemo=DB.settings.showDemo!==false;
+  S.me=u.id;S.role=ROLE_PRI.find(r=>u.roles.includes(r))||'employee';S.view=HOME_OF[S.role];S.showDemo=DB.settings.showDemo!==false;markIn(1);
   audit('login','session',u.id,ROLES[S.role]);draw();window.scrollTo({top:0});
 }
 
@@ -2631,7 +2463,7 @@ function shell(){
   return `${hasDemo()&&S.showDemo?`<div class="demo-bar"><b>${ico('alert').replace('class="i "','class="i " style="width:16px;height:16px;vertical-align:-3px"')} بيانات تجريبية</b><span>الأسماء والأرقام المعروضة مولَّدة لأغراض التقييم وموسومة بوضوح، وليست نتائج تشغيل حقيقية.</span>${can('report.view')||S.role==='sysadmin'?'<button data-act="demo-toggle">إخفاء البيانات التجريبية من العرض</button>':''}</div>`:(hasDemo()&&!S.showDemo?`<div class="demo-bar"><b>العرض بلا بيانات تجريبية</b><button data-act="demo-toggle">إظهار البيانات التجريبية</button></div>`:'')}
   <div class="app">
   <aside class="side ${S.nav?'open':''}" id="side"><div class="pattern"></div>
-   <div class="brand"><img class="logo-w dal" src="/dal-white.svg?v=2" alt="دال"><div><b>منصة التطوير والتدريب</b><span>تحفيظ بريدة</span></div></div>
+   <div class="brand"><img class="logo-w dal" src="/dal-white.svg?v=2" alt=""><div><b>منصة دال</b></div></div>
    ${unifiedNavHtml()}
    <div class="side-foot">
     <div class="save-st" id="savest">${saveStHtml()}</div></div>
@@ -3257,7 +3089,8 @@ function saveSelf(){
 function vTeam(){
   const tabs=[['req','الطلبات'],['assess','تقييم الكفايات'],['nom','الترشيح'],['eval','تقييم الأثر']];
   const pend=DB.enrolls.filter(e=>e.status==='pending_lm'&&(U(e.userId)||{}).managerId===S.me).length;
-  const due=evalsDue().filter(x=>x.u.managerId===S.me&&x.state==='due').length;
+  /* المتأخر أحقّ بالعدّ من المستحق، فهو أعلى الجدول. */
+  const due=evalsDue().filter(x=>x.u.managerId===S.me&&x.state!=='done').length;
   if(!S.tab.team){
     const w=directs(S.me).filter(u=>inc(u)&&gapsOfEmp(u).some(g=>g.a&&g.a.self!=null&&g.a.mgr==null)).length;
     S.tab.team = pend?'req' : w?'assess' : due?'eval' : 'req';
@@ -3270,7 +3103,7 @@ function vTeam(){
   const waiting=directs(S.me).filter(u=>inc(u)&&gapsOfEmp(u).some(g=>g.a&&g.a.self!=null&&g.a.mgr==null)).length;
   const CNT={req:pend,assess:waiting,eval:due,nom:0};
   const T=tabs.map(([k,l])=>[k,l+(CNT[k]?` (${CNT[k]})`:'')]);
-  return `${pg('فريقي',`${N(directs(S.me).length)} موظفًا يتبعون لك مباشرة`)}${tabsHtml('team',T)}${t==='req'?teamReq():t==='assess'?teamAssess():t==='nom'?teamNom():teamEval()}`;
+  return `${pg('فريقي',`${arCount(directs(S.me).length,['موظف واحد يتبع','موظفان يتبعان','موظفين يتبعون','موظفًا يتبعون','موظف يتبعون'])} لك مباشرة`)}${tabsHtml('team',T)}${t==='req'?teamReq():t==='assess'?teamAssess():t==='nom'?teamNom():teamEval()}`;
 }
 function teamReq(){
   const L=DB.enrolls.filter(e=>e.status==='pending_lm'&&(U(e.userId)||{}).managerId===S.me);
@@ -3285,7 +3118,7 @@ function teamAssess(){
   const waits=u=>gapsOfEmp(u).some(g=>g.a&&g.a.self!=null&&g.a.mgr==null);
   L.sort((a,b)=>(waits(b)?1:0)-(waits(a)?1:0));
   const nW=L.filter(waits).length;
-  return `${nW?`<div class="note" style="margin-bottom:12px;border-color:var(--teal)"><b>${N(nW)} ${nW===1?'موظف قيّم نفسه وينتظر تقييمك':nW===2?'موظفان قيّما أنفسهما وينتظران تقييمك':'موظفين قيّموا أنفسهم وينتظرون تقييمك'}</b> — موسومون أدناه بـ«ينتظرك».</div>`:''}
+  return `${nW?`<div class="note" style="margin-bottom:12px;border-color:var(--teal)"><b>${arCount(nW,['موظف واحد قيّم نفسه وينتظر تقييمك','موظفان قيّما أنفسهما وينتظران تقييمك','موظفين قيّموا أنفسهم وينتظرون تقييمك','موظفًا قيّموا أنفسهم وينتظرون تقييمك','موظف قيّموا أنفسهم وينتظرون تقييمك'])}</b> — ${nW===1?'موسومٌ':nW===2?'موسومان':'موسومون'} أدناه بـ«ينتظرك».</div>`:''}
   <div class="note" style="margin-bottom:14px">قيّم مستوى كل موظف في كفايات وصفه الوظيفي، وحدّد سبب أي فجوة: فالفجوة الناتجة عن ضعف الإجراءات أو الموارد أو الصلاحيات أو الدافعية <b>لا تُعالَج بالتدريب</b> وتُستبعد من الاحتياج التدريبي.</div>
   <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(330px,1fr))">${L.map(u=>{const gs=gapsOfEmp(u);const rated=gs.filter(g=>g.a&&g.a.mgr!=null).length;
    const w=waits(u);
@@ -3348,9 +3181,11 @@ function doNominate(){
   toast('أُرسل الترشيح','بانتظار اعتماد إدارة التدريب');draw();
 }
 function teamEval(){
-  const L=evalsDue().filter(x=>x.u.managerId===S.me).sort((a,b)=>a.due.localeCompare(b.due));
-  return `<div class="note" style="margin-bottom:14px">قيّم تطبيق الموظف لما تعلّمه بعد <b class="num">30</b> و<b class="num">60</b> و<b class="num">90</b> يومًا من إتمام التدريب. التقييم يتطلب <b>دليلًا ملاحظًا</b> (سلوك أو مخرج عمل محدد)، وليس انطباعًا عامًا.</div>
-  <div class="card tbl-wrap"><table><thead><tr><th>الموظف</th><th>الدورة</th><th>الفترة</th><th>الاستحقاق</th><th>التقييم</th><th></th></tr></thead><tbody>${L.length?L.map(x=>`<tr><td>${esc(x.u.name)}</td><td>${esc(titleOf(x.cp.kind,x.cp.refId))}</td><td class="num">${x.days} يومًا</td><td>${fmt(x.due)}</td><td>${x.ev?`${stars(x.ev.rating)} <div class="small muted">${esc(x.ev.evidence)}</div>`:x.state==='missed'?'<span class="tag bad">فائت (أكثر من 45 يومًا)</span>':'<span class="tag warn">بانتظار تقييمك</span>'}</td><td style="text-align:end">${x.ev?'':`<button class="btn sm" data-act="eval-open" data-cp="${x.cp.id}" data-d="${x.days}">قيّم</button>`}</td></tr>`).join(''):'<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">لا تقييمات مستحقة بعد</td></tr>'}</tbody></table></div>`;
+  /* المتأخر أكثر من ٤٥ يومًا أولًا ثم المستحق ثم المُقيَّم، فالأهم لا يضيع بين ما قُيّم. */
+  const RANK={missed:0,due:1,done:2},L=evalsDue().filter(x=>x.u.managerId===S.me).sort((a,b)=>RANK[a.state]-RANK[b.state]||a.due.localeCompare(b.due));
+  const late=L.filter(x=>x.state==='missed').length;
+  return `<div class="note" style="margin-bottom:14px">قيّم تطبيق الموظف لما تعلّمه بعد <b class="num">30</b> و<b class="num">60</b> و<b class="num">90</b> يومًا من إتمام التدريب. التقييم يتطلب <b>دليلًا ملاحظًا</b> (سلوك أو مخرج عمل محدد)، وليس انطباعًا عامًا.</div>${late?`<div class="note warn" style="margin-bottom:14px">${arCount(late,['تقييم واحد متأخر','تقييمان متأخران','تقييمات متأخرة','تقييمًا متأخرًا','تقييم متأخر'])} أكثر من <b class="num">45</b> يومًا عن موعدها، وهي أعلى الجدول.</div>`:''}
+  <div class="card tbl-wrap"><table><thead><tr><th>الموظف</th><th>الدورة</th><th>الفترة</th><th>الاستحقاق</th><th>التقييم</th><th></th></tr></thead><tbody>${L.length?L.map(x=>`<tr><td>${esc(x.u.name)}</td><td>${esc(titleOf(x.cp.kind,x.cp.refId))}</td><td class="num">${x.days} يومًا</td><td>${fmt(x.due)}</td><td>${x.ev?`${stars(x.ev.rating)} <div class="small muted">${esc(x.ev.evidence)}</div>`:x.state==='missed'?'<span class="tag bad">متأخر أكثر من 45 يومًا</span>':'<span class="tag warn">بانتظار تقييمك</span>'}</td><td style="text-align:end">${x.ev?'':`<button class="btn sm" data-act="eval-open" data-cp="${x.cp.id}" data-d="${x.days}">قيّم</button>`}</td></tr>`).join(''):'<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">لا تقييمات مستحقة بعد</td></tr>'}</tbody></table></div>`;
 }
 function evalModal(cpId,days){
   const cp=DB.completions.find(c=>c.id===cpId),u=cp&&U(cp.userId);
@@ -3391,7 +3226,7 @@ function needsGaps(){
   return `${scopeBar()}
   <div class="grid g4" style="margin-bottom:16px">${kpiTile('target','var(--sky-2)','var(--teal)',N(all.length),'تقييمات مطلوبة (موظف × كفاية)','')}${kpiTile('check','#E2F3EB','var(--ok)',pct(rated,all.length)==null?'—':num(pct(rated,all.length),0)+'%','نسبة التغطية بتقييم','ذاتي أو من الرئيس')}${kpiTile('users','#F7E7D4','#9A5F22',pct(mg,all.length)==null?'—':num(pct(mg,all.length),0)+'%','مُعتمَدة من الرئيس المباشر','')}${kpiTile('alert','#F8E4DF','var(--clay)',N(all.filter(g=>g.type==='unclassified').length),'فجوات بلا تحليل سبب','لا تدخل في الاحتياج التدريبي حتى تُصنَّف')}</div>
   ${rated===0?'<div class="card empty">لا توجد تقييمات كافية في هذا النطاق لحساب الاحتياج.</div>':`<div class="card tbl-wrap"><table><thead><tr><th>الكفاية</th><th>الموظفون</th><th>التغطية</th><th>احتياج تدريبي</th><th>غير تدريبي</th><th>بانتظار تحليل</th><th>متوسط الفجوة</th><th>الأولوية</th><th></th></tr></thead><tbody>${rows.sort((a,b)=>b.score-a.score).map(r=>`<tr><td><b style="color:var(--navy);font-weight:600">${esc(r.comp.name)}</b></td><td class="num">${r.n}</td><td style="white-space:nowrap"><span class="num">${r.rated}</span> / <span class="num">${r.n}</span>${r.rated/r.n<.6?' <span class="tag warn mini">تغطية ضعيفة</span>':''}</td><td><b class="num">${r.train}</b></td><td class="num">${r.nonTrain}</td><td class="num">${r.uncl}</td><td class="num">${r.avgGap==null?'—':num(r.avgGap,2)}</td><td><span class="tag ${bandTag(r.maxBand)}">${r.train?bandAr(r.maxBand):'—'}</span> <span class="small muted num">${r.score}</span></td><td style="text-align:end;white-space:nowrap"><button class="btn ghost sm" data-act="need-detail" data-c="${r.comp.id}">تفاصيل</button> ${r.train&&S.role==='trainmgr'?`<button class="btn sm" data-act="need-prog" data-c="${r.comp.id}">إلى الخطة</button>`:''}</td></tr>`).join('')}</tbody></table></div>`}
-  <p class="ins" style="margin-top:10px">مجموع الأولوية = مجموع (الفجوة × الأهمية) للحالات التدريبية فقط. الحدود: ≥9 عالية، 4–8 متوسطة، 1–3 منخفضة.</p>`;
+  <p class="ins" style="margin-top:10px">مجموع الأولوية = مجموع (الفجوة × الأهمية) للحالات التدريبية فقط. الحدود: 9 فأكثر عالية، ومن 4 إلى 8 متوسطة، ومن 1 إلى 3 منخفضة.</p>`;
 }
 function needDetail(compId,secId){
   const gs=gapsInScope(secId?{type:'sec',id:secId}:scopeObj()).filter(g=>g.jc.compId===compId);
@@ -3418,7 +3253,7 @@ function needsReport(){
   <h3 style="margin:16px 0 8px">الأولويات بحسب الكفاية</h3><div class="tbl-wrap"><table class="sm-t"><thead><tr><th>#</th><th>الكفاية</th><th>موظفون بحاجة</th><th>مجموع الأولوية</th><th>برامج مقترحة من الكتالوج الحالي</th></tr></thead><tbody>${rows.slice(0,8).map((r,i)=>{const cat=mapCompToCat(r.comp.id);const rec=DB.courses.filter(c=>c.cat===cat&&c.status==='open'&&inc(c)).map(c=>c.title);return `<tr><td class="num">${i+1}</td><td><b>${esc(r.comp.name)}</b></td><td class="num">${r.train}</td><td><span class="tag ${bandTag(r.maxBand)}">${bandAr(r.maxBand)}</span> <span class="num small">${r.score}</span></td><td class="small">${rec.length?esc(rec.slice(0,2).join('، ')):'<span style="color:var(--bad)">لا برنامج مطابق — يُقترح إضافة برنامج</span>'}</td></tr>`}).join('')}</tbody></table></div>
   <h3 style="margin:16px 0 8px">الأقسام الأعلى احتياجًا</h3>${topDept.map(([d,v])=>`<div class="hb" style="grid-template-columns:170px 1fr 40px"><span class="t">${esc(d)}</span><div class="bar navy"><i style="width:${v/topDept[0][1]*100}%"></i></div><b class="num">${v}</b></div>`).join('')}
   <h3 style="margin:16px 0 8px">أسباب غير تدريبية تحتاج معالجة إدارية</h3>${Object.keys(causeCount).length?Object.entries(causeCount).map(([c,n])=>`<div class="rate-row"><span>${CAUSES[c][0]}</span><b class="num">${n}</b></div>`).join(''):'<div class="muted">لا حالات.</div>'}`}</div>
-  <div class="row wrap" style="gap:10px;margin-top:14px">${enough?'<button class="btn" data-act="need-draftplan">إنشاء مسودة برامج الخطة من الأولويات</button>':''}<button class="btn ghost" data-act="exp-needs" data-fmt="xlsx">تصدير Excel</button><button class="btn ghost" data-act="exp-pdf" data-sel="#needrep" data-name="التقرير التحليلي للاحتياج.pdf">تصدير PDF</button></div>`;
+  <div class="row wrap" style="gap:10px;margin-top:14px">${enough&&can('plan.write')?'<button class="btn" data-act="need-draftplan">إنشاء مسودة برامج الخطة من الأولويات</button>':''}<button class="btn ghost" data-act="exp-needs" data-fmt="xlsx">تصدير Excel</button><button class="btn ghost" data-act="exp-pdf" data-sel="#needrep" data-name="التقرير التحليلي للاحتياج.pdf">تصدير PDF</button></div>`;
 }
 function ensureDraftPlan(){
   let pl=DB.plans.filter(p=>p.status==='draft').sort((a,b)=>b.year-a.year)[0];
@@ -3434,8 +3269,8 @@ function addProgramFromNeed(compId){
   DB.programs.push(pr);commit('programs');audit('program.create','program',pr.id,pr.title+' (من تحليل الاحتياج)');return pl;
 }
 function needsJobs(){
-  return `<div class="row between center" style="margin-bottom:12px"><div class="small muted">الأوصاف الوظيفية وكفاياتها المطلوبة هي أساس حساب الفجوة.</div><div class="row" style="gap:8px"><button class="btn ghost sm" data-act="newcomp">${ico('plus')}كفاية</button><button class="btn sm" data-act="newjob">${ico('plus')}وصف وظيفي</button></div></div>
-  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">${DB.jobs.filter(inc).map(j=>`<div class="card pad"><div class="row between"><b style="color:var(--navy)">${esc(j.title)}</b>${demoTag(j)}</div><p class="small muted" style="margin:6px 0 10px;line-height:1.8">${esc(j.summary)}</p>${j.comps.map(jc=>`<div class="rate-row"><span class="small">${esc((compById(jc.compId)||{}).name)}</span><span class="small">مطلوب <b class="num">${jc.req}</b> · أهمية <b class="num">${jc.imp}</b></span></div>`).join('')}<div class="small muted" style="margin:8px 0"><span class="num">${DB.users.filter(u=>u.jobId===j.id).length}</span> موظفين على هذا الوصف</div><button class="btn ghost sm" data-act="editjob" data-id="${j.id}">تحرير</button></div>`).join('')}</div>`;
+  return `<div class="row between center" style="margin-bottom:12px"><div class="small muted">الأوصاف الوظيفية وكفاياتها المطلوبة هي أساس حساب الفجوة.</div><div class="row" style="gap:8px">${can('comp.write')?`<button class="btn ghost sm" data-act="newcomp">${ico('plus')}كفاية</button>`:''}${can('job.write')?`<button class="btn sm" data-act="newjob">${ico('plus')}وصف وظيفي</button>`:''}</div></div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">${DB.jobs.filter(inc).map(j=>`<div class="card pad"><div class="row between"><b style="color:var(--navy)">${esc(j.title)}</b>${demoTag(j)}</div><p class="small muted" style="margin:6px 0 10px;line-height:1.8">${esc(j.summary)}</p>${j.comps.map(jc=>`<div class="rate-row"><span class="small">${esc((compById(jc.compId)||{}).name)}</span><span class="small">مطلوب <b class="num">${jc.req}</b> · أهمية <b class="num">${jc.imp}</b></span></div>`).join('')}<div class="small muted" style="margin:8px 0"><span class="num">${DB.users.filter(u=>u.jobId===j.id).length}</span> موظفين على هذا الوصف</div>${can('job.write')?`<button class="btn ghost sm" data-act="editjob" data-id="${j.id}">تحرير</button>`:''}</div>`).join('')}</div>`;
 }
 function jobModal(id){
   if(!guard('job.write'))return;
@@ -3669,7 +3504,7 @@ function empDrawer(id){
   <div style="margin:0 -4px">${recordExtra(id)}</div>
   <h3 style="margin-bottom:6px;display:none">السجل التدريبي</h3>${false&&L.length?L.map(c=>`<div class="list-i"><div style="flex:1"><b style="color:var(--navy);font-weight:600">${esc(titleOf(c.kind,c.refId))}</b><div class="small muted">${fmt(c.date)} · ${c.kind==='l'?'مكتبة إلكترونية':'دورة'}</div></div><span class="tag"><span class="num">${num(c.hours)}</span> س</span></div>`).join(''):'<div class="empty">لا إنجازات</div>'}
   <h3 style="margin:18px 0 6px">احتياجات تدريبية مؤكدة</h3>${gs.length?gs.map(g=>`<div class="rate-row"><span class="small">${esc((compById(g.jc.compId)||{}).name)}</span><span class="tag ${bandTag(g.band)} mini">${bandAr(g.band)}</span></div>`).join(''):'<div class="small muted">لا احتياجات مؤكدة (أو لم يُقيَّم).</div>'}
-  <button class="btn" style="margin-top:18px;width:100%" data-act="nudge" data-id="${e.id}">${ico('mail')}إرسال تذكير ودعوة لفرص مناسبة</button></div></aside></div>`;
+  ${S.role!=='gm'?`<button class="btn" style="margin-top:18px;width:100%" data-act="nudge" data-id="${e.id}">${ico('mail')}إرسال تذكير ودعوة لفرص مناسبة</button>`:''}</div></aside></div>`;
 }
 
 /* ================= قياس الأثر (كيركباتريك) — بأدلة موثّقة فقط + المدربون ================= */
@@ -3726,12 +3561,12 @@ function impL3(){
   const byCourse={};s.done.forEach(x=>{const k=x.cp.kind+'|'+x.cp.refId;(byCourse[k]=byCourse[k]||[]).push(x.ev.rating)});
   return `<div class="grid g4" style="margin-bottom:16px">${kpiTile('clip','var(--sky-2)','var(--teal)',N(s.all.length),'تقييمات مستحقة','30/60/90 يومًا بعد الإتمام')}${kpiTile('check','#E2F3EB','var(--ok)',N(s.done.length),'تقييمات منجزة',s.all.length?num(s.done.length/s.all.length*100,0)+'% معدل الاستجابة':'')}${kpiTile('alert','#F8E4DF','var(--clay)',N(s.overdue.length),'متأخرة (14–45 يومًا)',`فائتة بعد 45 يومًا: ${N(s.missed.length)}`)}${kpiTile('trend','#F7E7D4','#9A5F22',s.done.length>=MIN_N.l3?num(s.avg,2)+' / 5':'—','متوسط تطبيق السلوك',s.done.length>=MIN_N.l3?'':'بيانات غير كافية')}</div>
   <div class="card tbl-wrap"><table class="sm-t"><thead><tr><th>البرنامج</th><th>عدد التقييمات</th><th>متوسط التقييم</th></tr></thead><tbody>${Object.keys(byCourse).length?Object.entries(byCourse).map(([k,v])=>{const [kind,id]=k.split('|');return `<tr><td>${esc(titleOf(kind,id))}</td><td class="num">${v.length}</td><td>${v.length>=MIN_N.l3?`<b class="num">${num(avg(v),2)}</b>`:'<span class="small muted">غير كافٍ</span>'}</td></tr>`}).join(''):'<tr><td colspan="3" class="muted" style="text-align:center;padding:20px">لا تقييمات</td></tr>'}</tbody></table></div>
-  ${s.overdue.length?`<div class="card pad" style="margin-top:16px"><h3>تقييمات متأخرة</h3>${s.overdue.slice(0,8).map(x=>`<div class="list-i"><div style="flex:1"><b>${esc(x.u.name)}</b> — ${esc(titleOf(x.cp.kind,x.cp.refId))}<div class="small muted">${x.days} يومًا · استحق ${fmt(x.due)} · الرئيس: ${esc((U(x.u.managerId)||{}).name||'—')}</div></div><button class="btn ghost sm" data-act="remind-eval" data-cp="${x.cp.id}" data-d="${x.days}">تذكير الرئيس</button></div>`).join('')}</div>`:''}`;
+  ${s.overdue.length?`<div class="card pad" style="margin-top:16px"><h3>تقييمات متأخرة</h3>${s.overdue.slice(0,8).map(x=>`<div class="list-i"><div style="flex:1"><b>${esc(x.u.name)}</b> — ${esc(titleOf(x.cp.kind,x.cp.refId))}<div class="small muted">${x.days} يومًا · استحق ${fmt(x.due)} · الرئيس: ${esc((U(x.u.managerId)||{}).name||'—')}</div></div>${can('impact.view')?`<button class="btn ghost sm" data-act="remind-eval" data-cp="${x.cp.id}" data-d="${x.days}">تذكير الرئيس</button>`:''}</div>`).join('')}</div>`:''}`;
 }
 function impL4(){
   const links=DB.kpiLinks.filter(inc);
   return `<div class="note warn" style="margin-bottom:14px">ربط أثر التدريب بمؤشر الأداء يحتاج حذرًا: قد تتغير المؤشرات لأسباب أخرى. لذلك يُسجَّل لكل ربط <b>العوامل المتزامنة المحتملة</b>، ولا يُنسب التغيّر للتدريب وحده.</div>
-  <div class="row wrap" style="gap:10px;margin-bottom:14px"><button class="btn sm" data-act="newkpi">${ico('plus')}مؤشر أداء</button><button class="btn ghost sm" data-act="newmeas">${ico('plus')}قياس جديد</button><button class="btn ghost sm" data-act="newlink">${ico('plus')}ربط برنامج بمؤشر</button></div>
+  ${can('impact.view')?`<div class="row wrap" style="gap:10px;margin-bottom:14px"><button class="btn sm" data-act="newkpi">${ico('plus')}مؤشر أداء</button><button class="btn ghost sm" data-act="newmeas">${ico('plus')}قياس جديد</button><button class="btn ghost sm" data-act="newlink">${ico('plus')}ربط برنامج بمؤشر</button></div>`:''}
   <div class="card tbl-wrap"><table><thead><tr><th>البرنامج</th><th>المؤشر</th><th>قبل</th><th>بعد</th><th>التغيّر</th><th>عوامل متزامنة</th></tr></thead><tbody>${links.length?links.map(l=>{const r=kpiImpact(l);if(!r)return '';return `<tr><td>${esc(r.p.title)}</td><td>${esc(r.k.name)}<div class="small muted">${r.k.dir==='down'?'الأفضل أقل':'الأفضل أعلى'} · ${esc(deptName(r.k.deptId))}</div></td>${r.ok?`<td class="num">${r.before.value}${esc(r.k.unit)}<div class="small muted">${fmtS(r.before.date)}</div></td><td class="num">${r.after.value}${esc(r.k.unit)}<div class="small muted">${fmtS(r.after.date)}</div></td><td><b class="num" style="color:${r.good?'var(--ok)':'var(--bad)'}">${r.diff>0?'+':''}${num(r.diff,1)}${esc(r.k.unit)}</b>${r.rel!=null?`<div class="small muted">(${num(r.rel,0)}% نسبيًا)</div>`:''}</td>`:'<td colspan="3"><span class="tag warn">بيانات غير كافية (تلزم قياسات قبل وبعد)</span></td>'}<td class="small" style="max-width:240px">${esc(l.confounders)}</td></tr>`}).join(''):'<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">لا ربط بين برامج ومؤشرات</td></tr>'}</tbody></table></div>`;
 }
 function kpiModal(){
@@ -3957,6 +3792,10 @@ const rdMin=(r,n)=>{const pg=n!=null&&(r.pages||[]).find(x=>x.n===n);
 const pageViewed=(p,n,r)=>!!p&&(p.pages[n]||0)>=rdMin(r,n);
 // الصفحة التالية لا تُفتح قبل أن تُستوفى هذه: المنعُ في الانتقال نفسه
 const rdLeft=(r,n)=>Math.max(0,rdMin(r,n)-((getRP(S.me,r.id,false)||{pages:{}}).pages[n]||0));
+/* القراءة بالترتيب (اختيار صاحب المشروع 2026-12-11): أول صفحةٍ لم تُستوفَ هي «الحدّ».
+   ما قبله وما استوفاه مفتوح، وما بعده لا يُفتح حتى يصل إليه بالترتيب. */
+const rdFront=(r,p)=>{for(const pg of r.pages)if(!pageViewed(p,pg.n,r))return pg.n;return Infinity};
+const rdOpen=(r,p,n)=>n<=rdFront(r,p)||pageViewed(p,n,r);
 function readStatus(userId,r){
   const p=getRP(userId,r.id,false);const tot=r.pages.length;
   const viewed=r.pages.filter(pg=>pageViewed(p,pg.n,r)).length;
@@ -4384,7 +4223,9 @@ const RD={timer:null,act:Date.now(),r:null,n:1,sec:0,pdf:null,pdfFor:null,busy:f
 ['mousemove','keydown','scroll','click','touchstart','wheel'].forEach(ev=>document.addEventListener(ev,()=>{RD.act=Date.now()},{passive:true,capture:true}));
 function openRead(id){
   const r=readById(id);if(!r||!readVisible(r)){toast('المادة غير متاحة');return}
-  detachReader();S.rid=id;const p=getRP(S.me,id,true);S.rn=Math.min(Math.max(1,p.last||1),r.pages.length);commit('readprog');S.view='reader';S.nav=false;
+  detachReader();S.rid=id;const p=getRP(S.me,id,true);S.rn=Math.min(Math.max(1,p.last||1),r.pages.length);
+  // «متابعة» تبدأ من أول صفحةٍ لم يستوفها، ومن أكملها كلها يعود إلى آخر ما وقف عليه
+  {const f=rdFront(r,p);if(f!==Infinity)S.rn=f}commit('readprog');S.view='reader';S.nav=false;
   audit('reading.open','readprog',p.id,r.title);draw();window.scrollTo({top:0});
 }
 function vReader(){
@@ -4393,7 +4234,7 @@ function vReader(){
   return `<div class="page-h"><div><h1>${esc(r.title)}</h1><p>${esc((trainerById(r.trainerId)||{}).name||'')} ${r.rights&&r.rights.source?'· '+esc(r.rights.source):''}</p></div><button class="btn sec" data-act="go" data-v="library">${ico('list')}المكتبة</button></div>
   <div class="player-wrap"><div><div class="card pad"><div class="row between wrap" style="gap:8px;margin-bottom:10px"><div class="row center" style="gap:8px"><button class="btn sec sm" data-act="rd-prev">السابق</button><b>صفحة <span class="num" id="rdn">${S.rn}</span> من <span class="num">${r.pages.length}</span></b><button class="btn sec sm" id="rdnext" data-act="rd-next">التالي</button></div><div class="small muted" id="rdsec"></div></div>
    <div id="rdpage" style="text-align:center;background:#f4f1ea;border-radius:12px;min-height:320px;display:grid;place-items:center;overflow:auto"><div class="muted">جارٍ تحميل الصفحة…</div></div>
-   ${limitsNote('حدود التحقق: لكل صفحة زمنُها بحسب ما فيها (من 12 إلى '+Math.max(...r.pages.map(x=>x.sec||rdMin(r)))+' ثانية)، ولا تُفتح التالية قبل أن يمضي زمنُ الحالية. وتُحتسب الصفحة «مُستعرَضة» عندما تبقى معروضة زمنَها كاملًا والنافذة ظاهرة مع تفاعل حديث منك. لا تستطيع المنصة إثبات أنك قرأت أو فهمت المحتوى؛ لذلك يُطلب أيضًا اجتياز أسئلة التحقق.')}
+   ${limitsNote('حدود التحقق: لكل صفحة زمنُها بحسب ما فيها (من 12 إلى '+Math.max(...r.pages.map(x=>x.sec||rdMin(r)))+' ثانية)، وتُقرأ الصفحات بالترتيب: لا تُفتح التالية قبل أن يمضي زمنُ الحالية. وتُحتسب الصفحة «مُستعرَضة» عندما تبقى معروضة زمنَها كاملًا والنافذة ظاهرة مع تفاعل حديث منك. لا تستطيع المنصة إثبات أنك قرأت أو فهمت المحتوى؛ لذلك يُطلب أيضًا اجتياز أسئلة التحقق.')}
    </div>${commentWidget('reading',r.id)}</div>
   <aside><div class="card pad" id="rdside">${readSide(r,st)}</div></aside></div>`;
 }
@@ -4401,7 +4242,7 @@ function readSide(r,st){
   const p=getRP(S.me,r.id,false);
   return `<h3>تقدّمك في المادة</h3><div class="pbar ${st.done?'ok':''}" style="margin:10px 0 4px"><i style="width:${st.done?100:st.pct}%"></i></div>
   <div class="small muted" style="margin-bottom:10px"><span class="num">${st.viewed}</span> من <span class="num">${st.tot}</span> صفحة استُعرضت${st.done?' — اكتملت المادة':''}</div>
-  <div class="rd-dots" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px">${r.pages.map(pg=>`<button class="btn sm ${pageViewed(p,pg.n,r)?'':'sec'} ${pg.n===S.rn?'gold':''}" style="min-width:34px;padding:4px 6px" data-act="rd-go" data-n="${pg.n}" aria-label="صفحة ${pg.n}"><span class="num">${pg.n}</span></button>`).join('')}</div>
+  <div class="rd-dots" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px">${r.pages.map(pg=>{const op=rdOpen(r,p,pg.n);return `<button class="btn sm ${pageViewed(p,pg.n,r)?'':'sec'} ${pg.n===S.rn?'gold':''}" style="min-width:34px;padding:4px 6px" data-act="rd-go" data-n="${pg.n}" aria-label="صفحة ${pg.n}${op?'':' — تُفتح بالترتيب'}"${op?'':' disabled'}><span class="num">${pg.n}</span></button>`}).join('')}</div>
   <h3 style="margin:8px 0">أسئلة التحقق</h3>
   ${st.secs.map(x=>`<div style="border-top:1px dashed var(--line);padding:8px 0"><b style="font-weight:600">${esc(x.s.title)}</b><div class="small muted">الصفحات ${x.s.from}–${x.s.to} · استُعرض <span class="num">${x.seen}</span>/<span class="num">${x.total}</span></div>
    ${!x.hasQ?'<span class="tag mini">لا أسئلة</span>':x.passed?`<span class="tag ok mini">اجتزت (${x.best}%)</span>`:x.unlocked?`<button class="btn sm gold" style="margin-top:6px" data-act="rd-quiz" data-s="${x.s.id}">${x.tries?'إعادة المحاولة':'أجب عن الأسئلة'}</button>${x.tries?` <span class="small muted">أفضل نتيجة ${x.best}%</span>`:''}`:`<span class="tag mini" title="استعرض صفحات الجزء أولًا">${ico('lock')} مقفلة</span>`}</div>`).join('')}
@@ -4451,12 +4292,13 @@ function attachReader(){
 function detachReader(){clearInterval(RD.timer);RD.timer=null;RD.r=null}
 function rdGo(n){
   const r=readById(S.rid);if(!r)return;n=Math.max(1,Math.min(r.pages.length,n));if(n===S.rn)return;
-  /* الرجوعُ حرٌّ، وكذلك العودةُ إلى صفحةٍ استوفاها. أما التقدّمُ إلى
-     جديدةٍ فبعد أن تُستوفى الحالية — وإلا كان العدّادُ زينةً تُتخطّى. */
+  /* الرجوعُ إلى ما استوفاه حرّ. والجديدةُ لا تُفتح إلا التي تلي آخر صفحةٍ
+     استوفاها، وبعد أن يمضي زمنُ الحالية — وإلا كان العدّادُ زينةً تُتخطّى. */
   const pr=getRP(S.me,r.id,false);
-  if(n>S.rn&&!pageViewed(pr,n,r)&&!pageViewed(pr,S.rn,r)){
-    const left=rdLeft(r,S.rn);
-    toast(`باقي ${left} ثانية على هذه الصفحة قبل الانتقال`);return;
+  if(!rdOpen(r,pr,n)){
+    const f=rdFront(r,pr);
+    if(f===S.rn){toast(`باقي ${rdLeft(r,S.rn)} ثانية على هذه الصفحة قبل الانتقال`);return}
+    toast('الصفحات بالترتيب',`نكمل من صفحة ${f}، أول صفحةٍ لم تستعرضها`);n=f;if(n===S.rn)return;
   }
   S.rn=n;const p=getRP(S.me,r.id,true);p.last=n;commit('readprog');showReadPage();
   const sd=document.getElementById('rdside');if(sd)sd.innerHTML=readSide(r,readStatus(S.me,r));
@@ -4928,11 +4770,11 @@ function vHelp(){
   <div class="grid g-12"><div class="card pad"><h3>كيف تُدار المنصة</h3><ol style="line-height:2;padding-inline-start:20px;margin-top:8px"><li><b>دورة مسجلة:</b> المكتبة ← دورة مسجّلة جديدة ← أضف دروسًا وارفع الفيديو (أو أدخل رابط ملف مستضاف) ← أسئلة الاختبار ← وثّق الحقوق ← انشر.</li><li><b>مادة مقروءة:</b> المكتبة ← المواد المقروءة ← ارفع PDF أو أدخل رابطه، قسّمه إلى أجزاء وأضف أسئلة التحقق، وثّق المصدر ثم انشر.</li><li><b>القرارات:</b> «الطلبات والمتابعة» لاعتماد الدورات الخارجية والبت في إعادة الدورات ومتابعة التعليقات.</li><li><b>الزيارات:</b> يعتمدها الرئيس المباشر من «اعتماد الزيارات»، وتتابعها من «الطلبات والمتابعة».</li><li><b>التقارير:</b> «الأنشطة والتطوير» مع التصفية والتصدير.</li><li><b>النسخ الاحتياطي:</b> مسؤول النظام ← البيانات والنسخ الاحتياطي.</li></ol></div>
   <div class="card pad"><h3>أين يُخزَّن ماذا؟</h3><ul style="line-height:2;padding-inline-start:20px;margin-top:8px"><li><b>بيانات المنصة</b> (مستخدمون، نتائج، اعتمادات، تدقيق): قاعدة بيانات الخادم المشتركة. حالة الحفظ تظهر أسفل القائمة الجانبية.</li><li><b>ملفات الفيديو وملفات PDF:</b> استضافة أصول المنصة (متاحة لمالك المنصة والمحرّرين، حتى 20 م.ب للملف) أو رابط ملف لدى الجمعية.</li><li><b>مرفقات الموظفين</b> (شهادات، وثائق الزيارات): تُحفظ مع البيانات، بحد ${Math.round(FILE_MAX/1000)} ك.ب للملف، والصور تُصغَّر تلقائيًا قبل الحفظ.</li></ul></div></div>
   <div class="card pad" style="margin-top:16px"><h3>ما يحتاج خدمات أو إعدادات إضافية قبل الإنتاج</h3><div class="tbl-wrap"><table class="sm-t"><thead><tr><th>المتطلب</th><th>الوضع الحالي</th><th>الحل المطلوب</th></tr></thead><tbody>
-   <tr><td>فيديو بأحجام كبيرة وعدد مشاهدين كبير</td><td>حد 20 م.ب للملف في استضافة المنصة</td><td>رفع الفيديو إلى خدمة بث مناسبة (Azure Media/Blob + CDN، أو Cloudflare Stream، أو Bunny Stream، أو AWS S3 + CloudFront) واستخدام رابط ملف MP4/HLS في الدرس. يعمل التتبع نفسه لأنه يعتمد على المشغّل. تكلفة التخزين ثابتة تقريبًا، وتكلفة نقل البيانات تتبع عدد المشاهدات، فيُنصح بـ CDN وبتخزين عدة جودات.</td></tr>
+   <tr><td>فيديو بأحجام كبيرة وعدد مشاهدين كبير</td><td>حد 20 م.ب للملف في استضافة المنصة</td><td>رفع الفيديو إلى خدمة بث مناسبة، مثل: Azure Media/Blob + CDN، أو Cloudflare Stream، أو Bunny Stream، أو AWS S3 + CloudFront. ثم استخدام رابط ملف MP4/HLS في الدرس. يعمل التتبع نفسه لأنه يعتمد على المشغّل. تكلفة التخزين ثابتة تقريبًا، وتكلفة نقل البيانات تتبع عدد المشاهدات، فيُنصح بـ CDN وبتخزين عدة جودات.</td></tr>
    <tr><td>حماية الملفات من الوصول غير المصرّح</td><td>روابط الملفات لا تتحقق من الدور</td><td>روابط موقّعة قصيرة العمر من الخادم، وتحقق من الهوية قبل التسليم.</td></tr>
    <tr><td>صلاحيات حقيقية وهوية</td><td>الخادم يتحقق من الدور في كل طلب؛ الدخول بالبريد وكلمة المرور</td><td>ربط Microsoft Entra ID للدخول الموحّد (اختياري).</td></tr>
    <tr><td>بريد إلكتروني حقيقي</td><td>إشعارات داخل المنصة فقط</td><td>ربط Microsoft Graph / Outlook من الخادم.</td></tr>
-   <tr><td>قاعدة بيانات مؤسسية وتوسّع</td><td>مجموعات JSON في قاعدة المنصة/المتصفح</td><td>قاعدة علائقية (PostgreSQL/Azure SQL) خلف API مع جداول للمستخدمين والأنشطة والتدقيق؛ بنية البيانات الحالية مفصولة بمجموعات لتسهيل النقل.</td></tr>
+   <tr><td>قاعدة بيانات مؤسسية وتوسّع</td><td>مجموعات JSON في قاعدة المنصة/المتصفح</td><td>قاعدة علائقية، مثل: PostgreSQL/Azure SQL، خلف API مع جداول للمستخدمين والأنشطة والتدقيق؛ بنية البيانات الحالية مفصولة بمجموعات لتسهيل النقل.</td></tr>
    <tr><td>التحقق من القراءة والمشاهدة</td><td>قياس زمن العرض والتفاعل والأسئلة / ثواني التشغيل المتصلة</td><td>لا يمكن لأي نظام إثبات الفهم؛ تُدعَّم بالاختبارات وتقييم الرئيس. لا يعمل تتبع المشاهدة داخل مشغّل يوتيوب المضمَّن.</td></tr></tbody></table></div></div>`;
 }
 
@@ -5376,12 +5218,12 @@ function vDash(){
   const noQ=DB.libs.filter(l=>inc(l)&&l.status==='published'&&!(l.quiz||[]).length);
   const al=(cls,ic,txt,sub,go,label)=>`<div class="list-i"><span class="tag ${cls}" style="width:36px;height:36px;justify-content:center;border-radius:10px;padding:0">${ico(ic).replace('class="i "','class="i " style="width:18px;height:18px"')}</span><div style="flex:1">${txt}<div class="small muted">${sub}</div></div>${typeof canView!=='function'||canView(go)?`<button class="btn ghost sm" data-act="go" data-v="${go}">${label}</button>`:''}</div>`;
 
-  const alerts=[pendTm?al('warn','alert',`<b class="num">${pendTm}</b> ترشيحًا بانتظار اعتمادك`,'ترشيحات الرؤساء','courses','مراجعة'):'',l3.overdue.length?al('bad','alert',`<b class="num">${l3.overdue.length}</b> تقييم أثر متأخر`,'من الرؤساء المباشرين','impact','متابعة'):'',unc?al('warn','target',`<b class="num">${unc}</b> فجوة بلا تحليل سبب`,'لا تدخل في الاحتياج قبل تصنيفها','needs','عرض'):'',lowReg.length?al('warn','cal',`<b class="num">${lowReg.length}</b> دورة تسجيلها أقل من 25%`,esc(lowReg.slice(0,2).map(c=>c.title).join(' · ')),'courses','إدارة'):'',review?al('warn','video',`<b class="num">${review}</b> دورة مسجّلة غير منشورة`,'مسودة أو قيد المراجعة (حقوق)','libadmin','فتح'):'',noQ.length?al('warn','check',`<b class="num">${noQ.length}</b> ${noQ.length===1?'دورة منشورة بلا اختبار':noQ.length===2?'دورتان منشورتان بلا اختبار':'دورات منشورة بلا اختبار'}`,`شهاداتها تنتظر اعتمادك لكل متدرّب. ${esc(noQ.slice(0,2).map(l=>l.title).join(' · '))}${noQ.length>2?' …':''}`,'libadmin','أضف اختبارًا'):''].filter(Boolean);
+  const alerts=[pendTm?al('warn','alert',`<b class="num">${pendTm}</b> ترشيحًا بانتظار اعتمادك`,'ترشيحات الرؤساء','courses','مراجعة'):'',l3.overdue.length?al('bad','alert',`<b class="num">${l3.overdue.length}</b> تقييم أثر متأخر`,'من الرؤساء المباشرين','impact','متابعة'):'',unc?al('warn','target',`<b class="num">${unc}</b> فجوة بلا تحليل سبب`,'لا تدخل في الاحتياج قبل تصنيفها','needs','عرض'):'',lowReg.length?al('warn','cal',`<b class="num">${lowReg.length}</b> دورة تسجيلها أقل من <bdi dir="ltr">25%</bdi>`,esc(lowReg.slice(0,2).map(c=>c.title).join(' · ')),'courses','إدارة'):'',review?al('warn','video',`<b class="num">${review}</b> دورة مسجّلة غير منشورة`,'مسودة أو قيد المراجعة (حقوق)','libadmin','فتح'):'',noQ.length?al('warn','file',`<b class="num">${noQ.length}</b> ${noQ.length===1?'دورة منشورة بلا اختبار':noQ.length===2?'دورتان منشورتان بلا اختبار':'دورات منشورة بلا اختبار'}`,`شهاداتها تنتظر اعتمادك لكل متدرّب. ${esc(noQ.slice(0,2).map(l=>l.title).join(' · '))}${noQ.length>2?' …':''}`,'libadmin','أضف اختبارًا'):''].filter(Boolean);
   const mon=Array(12).fill(0);comps.forEach(c=>{mon[+c.date.slice(5,7)-1]+=c.hours});
-  const mx=Math.max(10,Math.ceil(Math.max(...mon)/10)*10);
-  const W=700,H=250,pl=36,pr=10,pt=14,pb=34,iw=W-pl-pr,ih=H-pt-pb,bw=iw/12*.56,X=i=>W-pr-(i+.5)*iw/12;
-  let grid='';for(let k=0;k<=4;k++){const y=pt+ih-k/4*ih;grid+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#EDE6DA"/><text x="${pl-6}" y="${y+4}" text-anchor="end">${Math.round(mx*k/4)}</text>`}
-  const bars=mon.map((v,i)=>`<rect x="${X(i)-bw/2}" y="${pt+ih-v/mx*ih}" width="${bw}" height="${v/mx*ih}" rx="4" fill="var(--teal)"><title>${MON[i]}: ${num(v)} ساعة</title></rect><text x="${X(i)}" y="${H-12}" text-anchor="middle" style="font-size:10.5px">${MON[i].slice(0,5)}</text>`).join('');
+  const mx=Math.max(20,Math.ceil(Math.max(...mon)/20)*20);
+  const W=700,H=262,pl=8,pr=40,pt=14,pb=46,iw=W-pl-pr,ih=H-pt-pb,bw=iw/12*.56,X=i=>W-pr-(i+.5)*iw/12;
+  let grid='';for(let k=0;k<=2;k++){const y=pt+ih-k/2*ih;grid+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#EDE6DA"/><text class="ax" x="${W-pr+8}" y="${y+4}" text-anchor="start">${Math.round(mx*k/2)}</text>`}
+  const bars=mon.map((v,i)=>`<rect x="${X(i)-bw/2}" y="${pt+ih-v/mx*ih}" width="${bw}" height="${v/mx*ih}" rx="4" fill="var(--teal)"><title>${MON[i]}: ${num(v)} ساعة</title></rect><text class="mo" x="${X(i)}" y="${H-pb+22}" text-anchor="middle">${MON[i]}</text>`).join('');
   const sat=K.sat,ex=K.exec;
   return `<div class="hero"><div class="pattern"></div><div><div class="tag" style="background:rgba(157,218,229,.18);color:var(--sky);margin-bottom:10px">عام ${Y} · حتى ${fmt(TODAY())}</div><h1>لوحة تحكم التدريب والتطوير</h1><p>مرحبًا ${esc(ME().name.split(' ')[0])}، هذه صورة محسوبة من سجلات المنصة.</p>
    <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">${S.role==='trainmgr'?`<button class="btn gold" data-act="newcourse">${ico('plus')}إضافة فرصة تدريبية</button>`:''}<button class="btn" style="background:rgba(255,255,255,.14)" data-act="go" data-v="reports">التقارير والمؤشرات</button></div></div>
@@ -5489,6 +5331,9 @@ function vAdmUsers(){
 function userModal(id){
   if(!guard('user.write'))return;
   const u=id?clone(U(id)):{id:'',name:'',email:'',roles:['employee'],deptId:'',jobId:'',managerId:'',title:'',empNo:'',phone:'',nid:'',active:true,demo:false};S.ue=u;
+  /* الخادم يرفض أن يغيّر مسؤول النظام صفاتِ حسابه أو حالته بنفسه، وكانت
+     الخانات مفتوحة: يؤشّر ويحفظ فيرى «تم الحفظ» ثم «رفض الخادم». تُعطَّل. */
+  const _self=!!id&&id===S.me;
   mask(`${mHead(id?'تحرير مستخدم':'مستخدم جديد',`البريد يجب أن ينتهي بـ @${esc(DB.settings.emailDomain||'—')}`)}<div class="m-b"><div class="fgrid">
    <div class="field full"><label for="us_n">الاسم الكامل *</label><input class="inp" id="us_n" value="${esc(u.name)}"></div>
    <div class="field full"><label for="us_e">البريد الرسمي *</label><input class="inp" id="us_e" type="email" dir="ltr" value="${esc(u.email)}"></div>
@@ -5499,11 +5344,11 @@ function userModal(id){
    <div class="field"><label>القسم / الإدارة</label><select class="inp" id="us_d">${options(DB.depts.map(d=>[d.id,(d.parent?'— ':'')+d.name]),u.deptId,'—')}</select></div>
    <div class="field"><label>الوصف الوظيفي</label><select class="inp" id="us_j">${options(DB.jobs.map(j=>[j.id,j.title]),u.jobId,'—')}</select></div>
    <div class="field full"><label>الرئيس المباشر</label><select class="inp" id="us_m">${options(DB.users.filter(x=>x.id!==u.id&&x.active!==false).map(x=>[x.id,x.name]),u.managerId,'—')}</select></div>
-   <div class="field full"><label>الصفات</label><div class="row wrap" style="gap:2px 16px">${Object.entries(ROLES).map(([k,v])=>`<label class="chk"><input type="checkbox" name="us_r" value="${k}" ${u.roles.includes(k)?'checked':''}>${v}</label>`).join('')}</div></div>
+   <div class="field full"><label>الصفات</label><div class="row wrap" style="gap:2px 16px">${Object.entries(ROLES).map(([k,v])=>`<label class="chk"><input type="checkbox" name="us_r" value="${k}" ${u.roles.includes(k)?'checked':''}${_self?' disabled':''}>${v}</label>`).join('')}</div>${_self?'<span class="ins">لا تغيّر صفات حسابك ولا حالته بنفسك؛ يغيّرها مسؤول نظامٍ آخر.</span>':''}</div>
    <div class="field full"><label for="us_tr">ملف المدرب (مطلوب لصفة «مدرب»)</label><select class="inp" id="us_tr">${options(DB.trainers.map(t=>[t.id,t.name]),u.trainerId||'','—')}</select></div></div></div><div class="m-f"><button class="btn sec" data-act="close">إلغاء</button><button class="btn" data-act="user-save">${id?'حفظ':'إنشاء الحساب'}</button></div>`,'wide');
 }
-function saveUser(){
-  if(!guard('user.write'))return;const u=S.ue;const n=fieldVal('us_n'),em=fieldVal('us_e').toLowerCase(),roles=fieldChecks('us_r'),mg=fieldVal('us_m');
+async function saveUser(){
+  if(!guard('user.write'))return;const u=S.ue;const n=fieldVal('us_n'),em=fieldVal('us_e').toLowerCase(),roles=u.id&&u.id===S.me?[...u.roles]:fieldChecks('us_r'),mg=fieldVal('us_m');
   if(!n||n.length<3){toast('الاسم مطلوب');return}
   if(!emailOk(em)){toast('بريد إلكتروني غير صالح');return}
   const dom=(DB.settings.emailDomain||'').toLowerCase();if(dom&&!em.endsWith('@'+dom)){toast('البريد خارج نطاق المؤسسة','@'+dom);return}
@@ -5524,9 +5369,13 @@ function saveUser(){
   Object.assign(u,{trainerId:roles.includes('trainer')?trId:null,name:n,email:em,title:fieldVal('us_t'),deptId:fieldVal('us_d')||null,jobId:fieldVal('us_j')||null,managerId:mg||null,roles,empNo:fieldVal('us_no')||u.empNo||'QB-'+(1001+DB.users.length),phone:ph,nid});
   if(u.id){DB.users[DB.users.findIndex(x=>x.id===u.id)]=u;audit('user.update','user',u.id,u.name+' — '+roles.join(','))}
   else{u.id=uid('u');DB.users.push(u);audit('user.create','user',u.id,u.name);notify(u.id,'تم إنشاء حسابك في منصة التطوير والتدريب','مرحبًا بك',`<p>أُنشئ حسابك على البريد <b class="num">${esc(em)}</b>. ادخل بحسابك المؤسسي للاطلاع على الفرص التدريبية.</p>`,'','home')}
-  commit('users');S.ue=null;closeLayer();
-  toast('تم حفظ المستخدم', _noJob ? 'بلا وصف وظيفي — لن يرى تقييم مهاراته ولن تُحسب له فجوة' : '');
-  draw();
+  commit('users');S.ue=null;closeLayer();draw();
+  /* «تم الحفظ» كان يظهر قبل أن يردّ الخادم، فإن رفض جاء بعده «رفض الخادم
+     الحفظ» والأولى لا تزال على الشاشة. يُنتظر الردّ الآن. */
+  clearTimeout(P.t);for(let i=0;P.busy&&i<40;i++)await new Promise(r=>setTimeout(r,150));
+  await flush();
+  if(P.base.users&&P.base.users[u.id]===JSON.stringify(u))toast('تم حفظ المستخدم', _noJob ? 'بلا وصف وظيفي — لن يرى تقييم مهاراته ولن تُحسب له فجوة' : '');
+  else if(P.failed)toast('لم يصل الحفظ إلى الخادم بعد','سيُعاد إرساله تلقائيًّا');
 }
 function toggleUser(id){
   if(!guard('user.write'))return;const u=U(id);if(!u)return;
@@ -5541,7 +5390,7 @@ function toggleUser(id){
 function vAdmOrg(){
   const dirs=DB.depts.filter(d=>!d.parent);
   return `${pg('الهيكل التنظيمي','الإدارات والأقسام التي تُجمَّع عليها التقارير وتحليل الاحتياج.',`<button class="btn" data-act="newdept">${ico('plus')}إدارة / قسم</button>`)}
-  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${dirs.map(d=>`<div class="card pad"><div class="row between"><b style="color:var(--navy)">${esc(d.name)}</b><span>${demoTag(d)} <button class="btn ghost sm" data-act="editdept" data-id="${d.id}">تحرير</button></span></div><div class="small muted" style="margin:4px 0 8px"><span class="num">${DB.users.filter(u=>dirOfDept(u.deptId)===d.id).length}</span> مستخدمين</div>${DB.depts.filter(s=>s.parent===d.id).map(s=>`<div class="rate-row"><span>${esc(s.name)} ${demoTag(s)}</span><span class="row center" style="gap:8px"><span class="small muted num">${DB.users.filter(u=>u.deptId===s.id).length}</span><button class="btn ghost sm" data-act="editdept" data-id="${s.id}">تحرير</button></span></div>`).join('')||'<div class="small muted">لا أقسام</div>'}</div>`).join('')}</div>`;
+  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${dirs.map(d=>`<div class="card pad"><div class="row between"><b style="color:var(--navy)">${esc(d.name)}</b><span>${demoTag(d)} <button class="btn ghost sm" data-act="editdept" data-id="${d.id}">تحرير</button></span></div><div class="small muted" style="margin:4px 0 8px"><span class="num">${DB.users.filter(u=>dirOfDept(u.deptId)===d.id).length}</span> مستخدمين</div>${DB.depts.filter(s=>s.parent===d.id).map(s=>`<div class="rate-row"><span>${esc(s.name)} ${demoTag(s)}</span><span class="row center" style="gap:8px"><span class="small muted"><span class="num">${DB.users.filter(u=>u.deptId===s.id).length}</span> مستخدمين</span><button class="btn ghost sm" data-act="editdept" data-id="${s.id}">تحرير</button></span></div>`).join('')||'<div class="small muted">لا أقسام</div>'}</div>`).join('')}</div>`;
 }
 function deptModal(id){
   if(!guard('dept.write'))return;const d=id?clone(deptById(id)):{id:'',name:'',parent:'',type:'sec',demo:false};S.de=d;
@@ -5619,7 +5468,7 @@ function vAdmData(){
   <section class="card pad"><h3>البيانات التجريبية</h3><div class="h-sub" style="margin-bottom:10px">${hasDemo()?'موجودة حاليًا وموسومة «تجريبي»':'غير موجودة'}</div><div class="row wrap" style="gap:10px">${hasDemo()?'<button class="btn sec" data-act="purge-demo">حذف التجريبية وبدء التشغيل الفعلي</button>':'<button class="btn sec" data-act="load-demo">تحميل بيانات تجريبية</button>'}</div><div class="ins" style="margin-top:8px">حذف التجريبية يُبقي ما أنشأتَه أنت فعليًا (حسابات ودورات وسجلات).</div></section></div>
   <section class="card pad" style="border-color:var(--clay,#C36F61);background:rgba(195,111,97,.04)">
    <h3 style="color:var(--clay,#C36F61)">${ico('alert')} منطقة الخطر</h3>
-   <div class="h-sub" style="margin-bottom:10px">إجراءٌ واحدٌ لا رجعة فيه. كان بجانب «حذف التجريبية وبدء التشغيل الفعلي» وبالوزن نفسه، وهما زرّان متجاوران: أحدهما يُجهّز المنصة للعمل، والآخر يمحوها. فأُفرد هنا.</div>
+   <div class="h-sub" style="margin-bottom:10px">يمحو كل البيانات ولا رجعة فيه.</div>
    <button class="btn" style="background:var(--clay,#C36F61);border-color:var(--clay,#C36F61)" data-act="reset-all">تفريغ كل البيانات</button>
    <div class="ins" style="margin-top:8px">يُحذف كل شيء عدا حسابك: المستخدمون والدورات والسجلات والشهادات. لا يُسترجَع إلا بنسخةٍ احتياطية نزّلتها قبله.</div></section>
   <section class="card pad"><h3>حجم المجموعات</h3><div class="grid g4" style="margin-top:10px">${COLS.map(c=>`<div class="rate-row" style="border:0"><span class="small muted">${c}</span><b class="num">${DB[c].length}</b></div>`).join('')}</div></section>`;
@@ -5634,13 +5483,21 @@ async function pickRestore(file){
   let d;try{d=JSON.parse(await file.text())}catch(e){toast('الملف ليس JSON صالحًا');return}
   const err=!d||d.app!=='qb-training'?'الملف ليس نسخة احتياطية من هذه المنصة':!d.settings?'بنية الملف ناقصة (settings)':(d.schemaV||0)>(DB.settings.schemaV||2)?'نسخة الملف أحدث من المنصة':COLS.find(c=>c!=='audit'&&!Array.isArray(d[c]))?'مجموعة مفقودة أو تالفة: '+COLS.find(c=>c!=='audit'&&!Array.isArray(d[c])):!(d.users||[]).some(u=>(u.roles||[]).includes('sysadmin'))?'لا يوجد مسؤول نظام في النسخة':'';
   if(err){toast('تعذّرت الاستعادة',err);return}
-  S._restore=d;confirmBox('استعادة نسخة احتياطية',`ستُستبدل كل البيانات الحالية بنسخة بتاريخ <b class="num">${esc((d.at||'').slice(0,10))}</b> تحوي <b class="num">${(d.users||[]).length}</b> مستخدمًا و<b class="num">${(d.completions||[]).length}</b> إنجازًا. لا يمكن التراجع.`,'restore-ok');
+  S._restore=d;confirmBox('استعادة نسخة احتياطية',`ستُستبدل كل البيانات الحالية بنسخة بتاريخ <b class="num" dir="ltr">${esc((d.at||'').slice(0,10))}</b> تحوي <b class="num">${(d.users||[]).length}</b> مستخدمًا و<b class="num">${(d.completions||[]).length}</b> إنجازًا. لا يمكن التراجع.<br><span class="small muted">سجل التدقيق يبقى كما هو، وتُسجَّل فيه الاستعادة.</span>`,'restore-ok');
 }
-function doRestore(){
-  const d=S._restore;if(!d)return;
-  COLS.forEach(c=>{DB[c]=Array.isArray(d[c])?d[c]:[]});DB.settings=Object.assign(clone(SETTINGS_DEFAULT),d.settings);
-  audit('restore','data','',`${(d.users||[]).length} مستخدمًا`);saveAll();S._restore=null;closeLayer();
-  if(!U(S.me)){S.me=null;S.role=null;toast('تمت الاستعادة','سجّل الدخول من جديد');}else toast('تمت الاستعادة');draw();
+/* الاستعادة في الخادم دفعةً واحدة (/api/restore): كانت تكتب كل صفٍّ
+   بالمزامنة العادية فيرفض الخادم سجلات التدريب، وتقول الشاشة «تمت» وقد
+   رجع نصفها. الآن لا «تمت» إلا بعد ردّه، ثم تُحمَّل البيانات منه من جديد. */
+async function doRestore(btn){
+  const d=S._restore;if(!d||S._restoring)return;
+  S._restoring=true;if(btn){btn.disabled=true;btn.textContent='جارٍ الاستعادة…'}
+  let r;
+  try{r=await api('/api/restore',{method:'POST',body:JSON.stringify(d)})}
+  catch(e){S._restoring=false;closeLayer();toast('لم تتم الاستعادة',(e.body&&e.body.error)||e.message||'تعذّر الاتصال بالخادم');return}
+  S._restore=null;S._restoring=false;closeLayer();
+  if(!r.stillMe){S.me=null;S.role=null;draw();toast('تمت الاستعادة','حسابك ليس في النسخة، فسجّل الدخول بحسابٍ منها');return}
+  try{await loadAll()}catch(e){}
+  toast('تمت الاستعادة',`${num(r.written)} سجلًّا كُتب و${num(r.deleted)} حُذف`);draw();
 }
 
 /* ================= التوجيه والأحداث والإقلاع ================= */
@@ -5666,8 +5523,9 @@ function view(){
 function draw(){
   const ae=document.activeElement,keep=ae&&ae.id,pos=ae&&ae.selectionStart;
   detachPlayer();detachReader();
-  $('#root').innerHTML=S.me&&U(S.me)?shell():(S.gate==='login'?loginView():homeView());
-  if(!S.me&&S.gate!=='login')attachHome();
+  const bootIn=!S.me&&S.booting&&wasIn();
+  $('#root').innerHTML=S.me&&U(S.me)?shell():(S.gate==='login'||bootIn?loginView():homeView());
+  if(!S.me&&S.gate!=='login'&&!bootIn)attachHome();
   if(keep){const el=document.getElementById(keep);if(el){el.focus();try{el.setSelectionRange(pos,pos)}catch(e){}}}
   if(S.me&&S.view==='player')attachPlayer();
   if(S.me&&S.view==='reader')attachReader();
@@ -5779,9 +5637,9 @@ const ACT={
  'tm-approve'(t){if(!guard('nomination.approve'))return;const e=DB.enrolls.find(x=>x.id===t.dataset.id);if(!e||e.status!=='pending_tm'){toast('الحالة تغيّرت');return}setEnrollStatus(e.id,'registered','اعتماد إدارة التدريب');toast('تم الاعتماد');if(t.dataset.back)manageModal(e.courseId);else draw()},
  'tm-reject'(t){if(!guard('nomination.approve'))return;askReason('tm',t.dataset.id)},
  emp(t){empDrawer(t.dataset.id)},
- nudge(t){const u=U(t.dataset.id),rec=recommendedFor(u).slice(0,2);notify(u.id,'تذكير من إدارة التدريب','نشجعك على استكمال مستهدفك التدريبي',`<p>نذكّرك بمستهدفك السنوي (${TARGET_H} ساعة).</p>${rec.length?'<p>فرص مناسبة لك:</p><ul>'+rec.map(x=>`<li>${esc(x.c.title)}</li>`).join('')+'</ul>':''}`,'الفرص التدريبية','opportunities');audit('nudge','user',u.id,u.name);toast('أُرسل التذكير',u.name)},
+ nudge(t){if(S.role==='gm')return;const u=U(t.dataset.id),rec=recommendedFor(u).slice(0,2);notify(u.id,'تذكير من إدارة التدريب','نشجعك على استكمال مستهدفك التدريبي',`<p>نذكّرك بمستهدفك السنوي (${TARGET_H} ساعة).</p>${rec.length?'<p>فرص مناسبة لك:</p><ul>'+rec.map(x=>`<li>${esc(x.c.title)}</li>`).join('')+'</ul>':''}`,'الفرص التدريبية','opportunities');audit('nudge','user',u.id,u.name);toast('أُرسل التذكير',u.name)},
  /* أثر ومدربون */
- 'remind-eval'(t){const cp=DB.completions.find(c=>c.id===t.dataset.cp),u=cp&&U(cp.userId);if(!u||!u.managerId)return;notify(u.managerId,`تذكير: تقييم أثر ${u.name}`,'تقييم أثر مستحق',`<p>تقييم ${t.dataset.d} يومًا للموظف <b>${esc(u.name)}</b> عن «${esc(titleOf(cp.kind,cp.refId))}» بانتظارك.</p>`,'فريقي','team');toast('أُرسل التذكير')},
+ 'remind-eval'(t){if(!guard('impact.view','تذكير الرئيس بتقييم أثر'))return;const cp=DB.completions.find(c=>c.id===t.dataset.cp),u=cp&&U(cp.userId);if(!u||!u.managerId)return;notify(u.managerId,`تذكير: تقييم أثر ${u.name}`,'تقييم أثر مستحق',`<p>تقييم ${t.dataset.d} يومًا للموظف <b>${esc(u.name)}</b> عن «${esc(titleOf(cp.kind,cp.refId))}» بانتظارك.</p>`,'فريقي','team');toast('أُرسل التذكير')},
  newkpi(){kpiModal()},'kpi-save'(){saveKpi()},newmeas(){measModal()},'meas-save'(){saveMeas()},newlink(){linkModal()},'link-save'(){saveLink()},
  newtrainer(){trainerForm('')},trainer(t){trainerModal(t.dataset.id)},edittrainer(t){trainerForm(t.dataset.id)},'trainer-save'(){saveTrainer()},'trainer-toggle'(t){toggleTrainer(t.dataset.id)},
  'mgr-rate'(t){if(!guard('trainer.write'))return;const c=fieldVal('mr_c');if(!c){toast('اختر الدورة');return}const tr=trainerById(t.dataset.id);if(tr.mgrRatings.some(m=>m.courseId===c)){toast('قيّمت هذه الدورة سابقًا (تكرار)');return}tr.mgrRatings.push({by:S.me,courseId:c,rating:+fieldVal('mr_r'),note:fieldVal('mr_n'),date:TODAY()});commit('trainers');audit('trainer.rate','trainer',tr.id,c);trainerModal(tr.id)},
@@ -5791,7 +5649,7 @@ const ACT={
  newuser(){userModal('')},edituser(t){userModal(t.dataset.id)},'user-save'(){saveUser()},'user-toggle'(t){toggleUser(t.dataset.id)},
  newdept(){deptModal('')},editdept(t){deptModal(t.dataset.id)},'dept-save'(){saveDept()},
  'set-save'(){saveSettings()},
- backup(){doBackup()},'restore-ok'(){doRestore()},
+ backup(){doBackup()},'restore-ok'(el){doRestore(el)},
  integrity(){S.integ=integrity().map(i=>({k:i.k,label:i.label,n:i.n,fix:!!i.fix}));S._integFix=integrity();draw();audit('integrity','data','',`${S.integ.length} مشكلة`)},
  'integrity-fix'(){if(!guard('backup'))return;let n=0;integrity().forEach(i=>{if(i.fix){i.fix();n++}});audit('integrity.fix','data','',n+' معالجة');S.integ=integrity().map(i=>({k:i.k,label:i.label,n:i.n,fix:!!i.fix}));toast('تم الإصلاح',n+' فئة');draw()},
  'purge-demo'(){if(!guard('backup'))return;confirmBox('حذف البيانات التجريبية','سيُحذف كل ما وُسم «تجريبي» (مستخدمون ودورات وسجلات). ما أنشأتَه أنت فعليًا يبقى. لا يمكن التراجع إلا باستعادة نسخة احتياطية.','purge-ok')},
@@ -5893,41 +5751,8 @@ Object.assign(ACT,{
   }
 });
 
-/* ================= الدخول الحقيقي (خادم) ================= */
-function loginView(){
-  if(S.booting)return `<div class="lg-boot"><div class="d"><i></i><i></i><i></i></div><div>جارٍ الاتصال بالخادم…</div></div>`;
-  const trainer=S.portal==='trainer';
-  let hij='';
-  try{hij=new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date())}catch(e){}
-  return `<div class="login lg2">
- <div class="lg-bg">
-  <span class="lg-aur a"></span><span class="lg-aur b"></span>
-  <span class="lg-mesh"></span>
-  <span class="lg-rose two"></span>
-  <span class="lg-grain"></span><span class="lg-band"></span>
- </div>
- <button class="lg-back" data-act="to-home"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>الرئيسية</button>
- <main class="lg-wrap">
-  <header class="lg-head">
-   <div class="lg-logo">
-    <img src="/dal.svg?v=2" alt="شعار منصة دال">
-    <h1 class="dal-w"><b>منصة دال</b> <span>تعلّم مستمر</span></h1>
-   </div>
-   ${hij?`<span class="lg-date"><i></i>${esc(hij)}</span>`:''}
-  </header>
-
-  <form class="lg-card" id="lg_form" novalidate>
-   <div class="field"><label for="lg_email">البريد الرسمي</label><input class="inp" id="lg_email" type="email" dir="ltr" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="name@qb.org.sa" autocomplete="username"></div>
-   <div class="field"><label for="lg_pw">كلمة المرور</label><div class="pw-wrap"><input class="inp" id="lg_pw" type="password" dir="ltr" enterkeyhint="go" autocomplete="current-password"><button type="button" class="pw-eye" data-act="pw-eye" aria-label="إظهار كلمة المرور" aria-pressed="false">${ico('eye')}<svg class="i eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.2A9.6 9.6 0 0 1 12 5c5 0 9 4.5 10 7-.4 1-1.5 2.6-3.1 4M6.1 6.3C4 7.8 2.4 9.9 2 12c1 2.5 5 7 10 7 1.7 0 3.2-.5 4.5-1.2"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></div></div>
-   <p class="lg-err" id="lg_err" role="alert"></p>
-   <button class="lg-go" type="submit" id="lg_btn"><span class="t">تسجيل الدخول</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg></button>
-   <button type="button" class="lg-help" data-act="lg-help">نسيت كلمة المرور؟</button>
-   <p class="lg-hint">الموظفون والمدربون يدخلون من هنا بالبريد الرسمي نفسه.</p>
-  </form>
-
-  <footer class="lg-foot"><b>الجمعية الخيرية لتحفيظ القرآن الكريم ببريدة</b>إدارة التطوير والتدريب · جميع الحقوق محفوظة ${new Date().getFullYear()}<span class="sig">Powered by Abdulrahman Alomar</span></footer>
- </main></div>`;
-}
+/* ================= الدخول الحقيقي (خادم) =================
+   الشاشة نفسها في login.js وlogin.css؛ هنا المنطق وحده. */
 Object.assign(ACT,{
   async 'login-email'(){
     const em=fieldVal('lg_email').toLowerCase(),pw=($('#lg_pw')||{}).value||'',err=$('#lg_err'),btn=$('#lg_btn');
@@ -5946,7 +5771,7 @@ Object.assign(ACT,{
       if(S.portal==='trainer'&&!r.user.roles.includes('trainer')){await api('/api/logout');fail('هذه البوابة للمدربين فقط');btn.disabled=false;lab.textContent=lab0;return}
       S.role=ROLE_PRI.find(x=>r.user.roles.includes(x));
       S.mustChange=!!r.mustChange;await loadAll();
-      const lg=document.querySelector('.lg2');
+      const lg=document.querySelector('.dl-login');
       if(lg&&!matchMedia('(prefers-reduced-motion: reduce)').matches){lg.classList.add('out');await new Promise(r2=>setTimeout(r2,240))}
       doLogin(r.user.id);if(S.mustChange)askPwChange(true);
     // شاشة الدخول أول ما يُرى، فلا يصحّ أن يقف من انقطعت شبكته أمام
@@ -5965,7 +5790,9 @@ Object.assign(ACT,{
   // التدريب لا تملك user.write أصلًا فلا تستطيع إصدار كلمة مرور.
   'lg-help'(){toast('كلمة المرور يصدرها مسؤول النظام','راسله على admin@qb.org.sa من بريدك الرسمي — هذا الزرّ لا يرسل طلبًا نيابةً عنك')},
   login(){},
-  async logout(){audit('logout','session','');detachPlayer();await flush();try{await api('/api/logout')}catch(e){}S.me=null;S.role=null;P.loaded=false;COLS.forEach(c=>DB[c]=[]);draw()},
+  // الخروج يكون من قائمة الحساب، فتبقى S.um مفتوحةً بعده، وأول نقرةٍ في شاشة
+  // الدخول تُغلقها بإعادة رسمٍ يمسح ما كُتب ويبتلع النقرة. فتُصفَّر القوائم هنا.
+  async logout(){audit('logout','session','');detachPlayer();markIn(0);await flush();try{await api('/api/logout')}catch(e){}S.me=null;S.role=null;S.um=false;S.dd=false;S.umenu=null;P.loaded=false;COLS.forEach(c=>DB[c]=[]);draw()},
 });
 document.addEventListener('submit',e=>{if(e.target&&e.target.id==='lg_form'){e.preventDefault();ACT['login-email']()}});
 /* ================= كلمات المرور وتأكيد الإيقاف ================= */
@@ -6403,7 +6230,7 @@ function ehDate() {
     const f = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn',
       { day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(d);
     const g = k => (f.find(x => x.type === k) || {}).value;
-    hij = `${num(+g('day'))} ${EH_MON[+g('month') - 1] || ''} ${g('year')}هـ`;
+    hij = `${num(+g('day'))} ${EH_MON[+g('month') - 1] || ''} ${g('year')}\u00A0هـ`;
   } catch (e) { }
   // تقويمٌ واحد لا اثنان. والهجريّ أليق بصدر منصةٍ لجمعية تحفيظ، وهذا
   // سطر تحيّةٍ لا موعدَ عمل — ومواعيد الدورات تبقى ميلادية كما هي.
@@ -6415,7 +6242,7 @@ function ehDate() {
 function ehLine(u, h, n) {
   if (h <= 0) return 'أهلًا بك. هنا دوراتك وساعاتك وشهاداتك في مكانٍ واحد — ويبدأ كلُّ ذلك بخطوة.';
   if (h >= TARGET_H) return 'تجاوزت مستهدف العام. وما بعد المستهدف يُحسب لك لا عليك.';
-  if (n) return `مشيت ${num(h)} ${h === 1 ? 'ساعة' : h === 2 ? 'ساعتين' : 'ساعات'} هذا العام. و${n === 1 ? 'شيءٌ واحد ينتظرك' : 'أشياءُ قليلة تنتظرك'} تحت.`;
+  if (n) return `مشيت ${arCount(h, ['ساعة واحدة', 'ساعتين', 'ساعات', 'ساعة'], num)} هذا العام. و${n === 1 ? 'شيءٌ واحد ينتظرك' : 'أشياءُ قليلة تنتظرك'} تحت.`;
   return 'ما عليك شيءٌ مطلوب اليوم — وأحسن وقتٍ تتقدّم فيه هو الذي لا أحد يطلبك فيه.';
 }
 
@@ -7554,20 +7381,25 @@ TASK_ICON.mgr = ['inbox', '#FBEFD9', '#8A5C12'];
 const _empTasksNav = empTasks;
 empTasks = function (u) {
   const T = _empTasksNav(u), add = [];
-  const n = (x, one, many) => x === 1 ? one : x === 2 ? many[0] : x <= 10 ? `${x} ${many[1]}` : `${x} ${many[2]}`;
+  const n = (x, f) => arCount(x, f, String);
   if (u.roles.includes('linemgr')) {
-    const en = navBadge('linemgr', 'team'), vs = navBadge('linemgr', 'lmvisits'), cd = navBadge('linemgr', 'track');
-    if (en) add.push({ kind: 'mgr', title: `${n(en, 'طلب تسجيل', ['طلبا تسجيل', 'طلبات تسجيل', 'طلب تسجيل'])} من فريقك ينتظر موافقتك`, sub: 'دورات طلبها موظفوك', btn: 'راجع', primary: true, act: 'navgo', v: 'linemgr:team' });
-    if (vs) add.push({ kind: 'mgr', title: `${n(vs, 'زيارة ميدانية', ['زيارتان ميدانيتان', 'زيارات ميدانية', 'زيارة ميدانية'])} تنتظر اعتمادك`, sub: 'زيارات أرسلها موظفوك', btn: 'راجع', primary: true, act: 'navgo', v: 'linemgr:lmvisits' });
-    if (cd) add.push({ kind: 'mgr', title: `${n(cd, 'بطاقة تطبيق جديدة', ['بطاقتا تطبيق جديدتان', 'بطاقات تطبيق جديدة', 'بطاقة تطبيق جديدة'])} من فريقك`, sub: 'بطاقة من مسار فريقك', btn: 'اطّلع', act: 'navgo', v: 'linemgr:track' });
+    /* شارة «فريقي» تجمع طلبات التسجيل ومن قيّم نفسه، وكانت البطاقة تسمّي
+       الكلَّ طلبات تسجيل وتفتح تبويبًا يقول «لا طلبات». فصارتا بطاقتين. */
+    const en = DB.enrolls.filter(e => e.status === 'pending_lm' && (U(e.userId) || {}).managerId === u.id).length,
+      sa = navBadge('linemgr', 'team') - en, vs = navBadge('linemgr', 'lmvisits'), cd = navBadge('linemgr', 'track');
+    if (en) add.push({ kind: 'mgr', title: n(en, ['طلب تسجيل من فريقك ينتظر موافقتك', 'طلبا تسجيل من فريقك ينتظران موافقتك', 'طلبات تسجيل من فريقك تنتظر موافقتك', 'طلبَ تسجيل من فريقك تنتظر موافقتك', 'طلب تسجيل من فريقك تنتظر موافقتك']), sub: 'دورات طلبها موظفوك', btn: 'راجع', primary: true, act: 'navteam', v: 'req' });
+    if (sa > 0) add.push({ kind: 'mgr', title: n(sa, ['موظف واحد قيّم نفسه وينتظر تقييمك', 'موظفان قيّما أنفسهما وينتظران تقييمك', 'موظفين قيّموا أنفسهم وينتظرون تقييمك', 'موظفًا قيّموا أنفسهم وينتظرون تقييمك', 'موظف قيّموا أنفسهم وينتظرون تقييمك']), sub: 'تقييم الكفايات في وصفهم الوظيفي', btn: 'قيّم', primary: true, act: 'navteam', v: 'assess' });
+    if (vs) add.push({ kind: 'mgr', title: `${n(vs, ['زيارة ميدانية تنتظر', 'زيارتان ميدانيتان تنتظران', 'زيارات ميدانية تنتظر', 'زيارةً ميدانية تنتظر', 'زيارة ميدانية تنتظر'])} اعتمادك`, sub: 'زيارات أرسلها موظفوك', btn: 'راجع', primary: true, act: 'navgo', v: 'linemgr:lmvisits' });
+    if (cd) add.push({ kind: 'mgr', title: `${n(cd, ['بطاقة تطبيق جديدة', 'بطاقتا تطبيق جديدتان', 'بطاقات تطبيق جديدة', 'بطاقةَ تطبيق جديدة', 'بطاقة تطبيق جديدة'])} من فريقك`, sub: 'بطاقة من مسار فريقك', btn: 'اطّلع', act: 'navgo', v: 'linemgr:track' });
   }
   if (u.roles.includes('trainmgr')) {
     const rq = navBadge('trainmgr', 'requests');
-    if (rq) add.push({ kind: 'mgr', title: `${n(rq, 'طلب ينتظر قرارك', ['طلبان ينتظران قرارك', 'طلبات تنتظر قرارك', 'طلبًا ينتظر قرارك'])}`, sub: 'دورات خارجية وشهادات مسار وطلبات إعادة', btn: 'راجع', primary: true, act: 'navgo', v: 'trainmgr:requests' });
+    if (rq) add.push({ kind: 'mgr', title: `${n(rq, ['طلب ينتظر قرارك', 'طلبان ينتظران قرارك', 'طلبات تنتظر قرارك', 'طلبًا ينتظر قرارك', 'طلب ينتظر قرارك'])}`, sub: 'دورات خارجية وشهادات مسار وطلبات إعادة', btn: 'راجع', primary: true, act: 'navgo', v: 'trainmgr:requests' });
   }
   return add.concat(T);
 };
 ACT.navgo = function (t) { go(t.dataset.v) };
+ACT.navteam = function (t) { S.tab.team = t.dataset.v; go('linemgr:team') };
 // صفحة «بطاقات مسار القيادات» للرئيس: بطاقات فريقه فقط (مساره هو في «تعلّم»)
 { const orig = VIEWS.track; VIEWS.track = () => S.role === 'linemgr' ? vTrackTeam() : orig() }
 
@@ -7780,7 +7612,7 @@ VIEWS['adm-users'] = function () {
     <select class="inp" data-act="uf-set" data-k="dept" aria-label="القسم">${options(DB.depts.map(d => [d.id, (d.parent ? '— ' : '') + d.name]), S.uf.dept, 'كل الأقسام')}</select>
     <select class="inp" data-act="uf-set" data-k="role" aria-label="الصفة">${options(Object.entries(ROLES), S.uf.role, 'كل الصفات')}</select>
     <select class="inp" data-act="uf-set" data-k="status" aria-label="الحالة">${options([['active', 'النشطون'], ['off', 'الموقوفون']], S.uf.status, 'الكل')}</select>
-    <button class="btn sec" data-act="imp-open">${ico('download')}استيراد من Excel</button>
+    <button class="btn sec" data-act="imp-open">${ico('upload')}استيراد من Excel</button>
   </div>
   <div class="small muted" style="margin:10px 0 2px">${L.length === all.length
       ? `${n(all.length, 'حساب واحد', 'حسابان', 'حسابًا')} · ${n(nOn, 'نشط واحد', 'نشطان', 'نشطًا')} · ${n(all.length - nOn, 'موقوف واحد', 'موقوفان', 'موقوفًا')}`
@@ -8028,12 +7860,12 @@ VIEWS['adm-audit'] = function () {
     <div class="adm-search"><input class="inp" id="aq" value="${esc(S.af.q)}" placeholder="بحث في الإجراء أو المستخدم أو التفاصيل" aria-label="بحث"></div>
     <select class="inp" data-act="af2-set" data-k="cat" aria-label="نوع العملية">${options(AUD_CATS.map(c => [c[0], c[1]]), f.cat, 'كل أنواع العمليات')}</select>
     <select class="inp" data-act="af2-set" data-k="user" aria-label="المستخدم">${options(who, f.user, 'كل المستخدمين')}</select>
-    <select class="inp" data-act="af2-set" data-k="days" aria-label="المدة">${options([['7', 'آخر ٧ أيام'], ['30', 'آخر ٣٠ يومًا'], ['90', 'آخر ٣ أشهر']], f.days, 'كل المدة')}</select>
+    <select class="inp" data-act="af2-set" data-k="days" aria-label="المدة">${options([['7', 'آخر 7 أيام'], ['30', 'آخر 30 يومًا'], ['90', 'آخر 3 أشهر']], f.days, 'كل المدة')}</select>
     <label class="chk" style="white-space:nowrap"><input type="checkbox" data-act="af2-logins" ${f.logins ? 'checked' : ''}> إظهار عمليات الدخول</label>
   </div>
   <div class="small muted" style="margin:10px 0 2px">${f.logins ? '' : 'عمليات الدخول والخروج مخفية · '}يُعرض ${num(Math.min(300, L.length))} من ${num(L.length)}</div>
   <div class="card tbl-wrap"><table class="sm-t"><thead><tr><th>الوقت</th><th>المستخدم</th><th>الإجراء</th><th>على</th><th>التفاصيل</th></tr></thead><tbody>${L.slice(0, 300).map(a => `<tr>
-    <td class="small num" style="white-space:nowrap">${esc(tLocal(a.at))}</td>
+    <td class="small" style="white-space:nowrap">${esc(fmt(tLocal(a.at).slice(0, 10)))} · <bdi class="num">${esc(tLocal(a.at).slice(11))}</bdi></td>
     <td class="small">${esc(a.byName)}<div class="muted" style="font-size:11px">${esc(ROLES[a.role] || '')}</div></td>
     <td class="small"><span class="tag ${/denied|fail/.test(a.action) ? 'bad' : ''} mini">${esc(audAr(a.action))}</span></td>
     <td class="small muted">${esc(AUD_SUBJ[a.type] || a.type || '—')}</td>
@@ -8354,166 +8186,380 @@ view = function () {
   return _viewTm.apply(this, arguments);
 };
 
-/* ================= المرشد: يطلب فعلًا وينتظره ================= */
-// الجولة الأولى كانت شرائح: التالي، التالي، ثم «تمّت» — يمرّ عليها المستخدم
-// ولا يتعلّم شيئًا. وهذي تطلب منه أن يضغط بنفسه، وتبقى حتى يضغط، ثم تنتقل.
-// ولا تُظلم الشاشة ولا تحجب النقر، لأن المقصود أن ينقر هو.
-// والموضع محفوظ في متصفّحه لا في القاعدة، فالموظف لا يكتب في حسابه.
+/* ================= الترحيب والجولات التعريفية ================= */
+// كان المرشد يفاجئ الداخل بأمرٍ قبل أي تعريف: «اضغط تعلّم»، وينتظر حتى
+// يضغط. والآن: ترحيبٌ هادئ أول دخولٍ بكل صفة، ثم سؤال «وين تبي تاخذ
+// جولة؟». والجولة تشرح ولا تأمر: كل محطة تقول ما هذا العنصر ولماذا يهمّ،
+// والانتقال بـ«التالي» و«السابق»، والجولة هي التي تنقل بين الشاشات.
+// الموضع محفوظ في متصفّحه لا في القاعدة، فالموظف لا يكتب في حسابه.
+// المفتاح لكل مستخدمٍ ولكل صفة: dal.guide.v2.<id>.<الصفة> = 1
 
-const COACH_KEY = 'dal.coach.v1.';
-const coachAt = () => { try { const v = localStorage.getItem(COACH_KEY + S.me); return v === null ? 0 : +v } catch (e) { return 99 } };
-const coachPut = i => { try { localStorage.setItem(COACH_KEY + S.me, String(i)) } catch (e) { } };
+const GUIDE_KEY = 'dal.guide.v2.';
+// «الاعتماد المبدئي للزيارات» علمٌ لا صفة: صاحبه موظف، فيُعرَّف بشاشته
+const guideRole = () => S.view === 'commvisits' ? 'comm' : S.role;
+const guideSeen = r => { try { return localStorage.getItem(GUIDE_KEY + S.me + '.' + r) === '1' } catch (e) { return true } };
+const guideMark = r => { try { localStorage.setItem(GUIDE_KEY + S.me + '.' + r, '1'); localStorage.removeItem('dal.coach.v1.' + S.me) } catch (e) { } };
+const guideFirst = u => (String((u && u.name) || '').trim().split(/\s+/).find(w => !/\.$/.test(w)) || '');
+const guideHasTrack = () => typeof myTracks === 'function' && (myTracks(S.me) || []).length > 0;
 
-function coachMissions() {
-  // الشرط كان «له صفة موظف»، لا «يعمل بها الآن». فرئيسُ القسم يفتح
-  // «فريقي» فيطارده مرشدُ الموظف: «اضغط تعلّم — فيه مسارك ودوراتك».
-  // المرشد يشرح مساحة الموظف، فلا يتبعه إلى مساحةٍ أخرى.
-  const u = ME(); if (!u || !u.roles.includes('employee') || S.role !== 'employee') return [];
-  const grp = () => EMP_GROUP_OF[S.view];
-  // لا مسار لكل موظف: الشؤون المالية والموارد البشرية بلا مسارٍ مبنيّ.
-  // وكانت خطوات المسار تُعرض عليهم فيقف المرشد عند بابٍ لا يُفتح.
-  const hasTrack = typeof myTracks === 'function' && (myTracks(S.me) || []).length > 0;
-  const m = [
-    { sel: '[data-v="learn"]', say: 'اضغط «تعلّم»', why: 'فيه مسارك ودوراتك والمكتبة.', done: () => grp() === 'learn' },
-    ...(hasTrack ? [
-    { sel: '[data-v="track"]', say: 'افتح «مساري التدريبي»', why: 'مسارٌ واحد يخصّك، مرتّب على مسمّاك الوظيفي.', done: () => S.view === 'track' },
-    { sel: '.tr-ax', say: 'افتح أول محور', why: 'المحور هو وحدة التدريب هنا، لا الدورة.', done: () => S.view === 'track' && S.trackAxis != null },
-    /* مسارٌ محاضراتُه هنا لا دوراتٍ خارجية: خطوتان، ولا `.tr-step-hero` فيه */
-    (((TRACK.axes || [])[0] || {}).c
-      ? { sel: '.tr-step-hero', say: 'هذي خطوات المحور الثلاث', why: '<b>دورة</b> تعرف بها · <b>حلقة</b> تقتنع بها · <b>بطاقة تطبيق</b> تكتب فيها ماذا طبّقت في عملك — وهي التي يطّلع عليها رئيسك.', hold: true }
-      : { sel: '.tr-step', say: 'هذي خطوتا المحور', why: '<b>محاضرة</b> تسمعها هنا · <b>بطاقة تطبيق</b> تكتب فيها ما نقلته إلى عملك — وهي التي يطّلع عليها رئيسك.', hold: true })] : [
-    { sel: '[data-v="library"]', say: 'افتح «الدورات المسجّلة والمواد»', why: 'دوراتٌ تشاهدها متى شئت، ولك فيها شهادة.', done: () => S.view === 'library' || S.view === 'player' }]),
-    { sel: '[data-v="myrec"]', say: 'اضغط «سجلي»', why: 'ساعاتك وشهاداتك وزياراتك، مجموعة في مكان واحد.', done: () => grp() === 'myrec' },
-    { sel: '[data-v="ideas"]', say: 'افتح «منجم الأفكار»', why: 'دوّن فكرةً أو ملاحظةً تعلّمتها في عملك — باسمك أو بدونه — فتبقى لمن بعدك.', done: () => S.view === 'ideas' },
-    { sel: '[data-v="account"]', say: 'اضغط «حسابي»', why: 'ملفك ومهاراتك وإشعاراتك.', done: () => grp() === 'account' }
-  ];
-  if (u.roles.includes('linemgr'))
-    m.push({ sel: '[data-v="team"]', say: 'اضغط «فريقي»', why: 'أين وصل كل واحد من فريقك، وما الذي ينتظر اعتمادك.', done: () => S.role === 'linemgr' && S.view === 'team' });
-  return m;
-}
-
-function coachPick(sel) {
-  return [...document.querySelectorAll(sel)].find(e => {
-    const r = e.getBoundingClientRect();
-    return r.width > 4 && r.height > 4 && r.right > 0 && r.left < innerWidth;
-  }) || null;
-}
-function coachHide() { const e = document.getElementById('coach'); if (e) e.remove() }
-
-function coachRender(m, i, just) {
-  const st = m[i];
-  let host = document.getElementById('coach');
-  if (!host) { host = document.createElement('div'); host.id = 'coach'; document.body.appendChild(host) }
-  const tgt = coachPick(st.sel);
-  const r = tgt ? tgt.getBoundingClientRect() : null;
-  const ring = r ? `<span class="coach-ring" style="top:${r.top - 5}px;left:${r.left - 5}px;width:${r.width + 10}px;height:${r.height + 10}px"></span>` : '';
-  // المطلوب ليس على الشاشة أصلًا: لا يُطلب من أحدٍ ضغط ما لا يراه،
-  // فيُعرض مخرجٌ لهذه الخطوة وحدها بدل أن تحبس الجولة
-  host.innerHTML = `${ring}
-  <div class="coach-bar${just ? ' coach-just' : ''}">
-   <span class="coach-n">${num(i + 1)}<i>/</i>${num(m.length)}</span>
-   <div class="coach-t"><b>${st.say}</b><span>${st.why}</span></div>
-   ${st.hold ? '<button class="btn sm" data-act="coach-ok">فهمت</button>'
-    : tgt ? '<span class="coach-wait" aria-hidden="true"></span>'
-    : '<button class="coach-skip" data-act="coach-ok">تخطّ</button>'}
-   <button class="coach-x" data-act="coach-off" aria-label="إخفاء المرشد">${ico('x')}</button>
-  </div>`;
-}
-
-let _coachLast = -1, _coachBring = -1, _coachBringTill = 0;
-/* جلبُ المطلوب إلى الشاشة: الطلب بلا رؤية المطلوب لا ينفع. ولا يكفي
-   تمريرٌ واحد — go() يُرجع التمرير إلى الأعلى، ورسمةٌ لاحقة من المزامنة
-   تُفرغ الصفحة فيُقصّ التمرير. فيُعاد حتى يستقرّ المطلوب في الشاشة.
-   ويسقط فورًا إذا مرّر المستخدم بنفسه: الجولة تعين ولا تنازع. */
-function coachBring(m, i) {
-  if (_coachBring !== i) return;
-  // الوصول لا يُقاس بلحظة: أثناء التمرير الناعم يبدو المطلوب داخل الشاشة
-  // ثم تُعيده رسمةٌ لاحقة إلى أسفلها. فنُلحّ مدّةً قصيرة ثم نكفّ.
-  if (Date.now() > _coachBringTill) { _coachBring = -1; return }
-  const t = coachPick(m[i].sel);
-  if (t) {
-    const r = t.getBoundingClientRect();
-    if (r.top < 8 || r.bottom > innerHeight - 110)
-      try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }) } catch (e) { t.scrollIntoView() }
-  }
-  setTimeout(() => { if (_coachBring === i) try { coachTick() } catch (e) { } }, 420);
-}
-['wheel', 'touchmove', 'keydown'].forEach(e => addEventListener(e, () => { _coachBring = -1 }, { passive: true }));
-
-function coachTick() {
-  // نافذةٌ منبثقة مفتوحة: المرشد يعلو عليها ويضيء زرًّا خلفها، فيُخفى
-  // حتى تُغلق — ولا يتقدّم في أثنائها لأن المستخدم في شغلٍ آخر
-  if (document.querySelector('#layer .mask')) return coachHide();
-  const m = coachMissions();
-  if (!m.length) return coachHide();
-  let i = coachAt();
-  if (i >= m.length) return coachHide();
-  while (i < m.length && m[i].done && m[i].done()) i++;
-  if (i !== coachAt()) coachPut(i);
-  if (i >= m.length) { coachHide(); _coachLast = -1; toast('خلصت الجولة', 'تقدر تعيدها من «حسابي ← ملفي»'); return }
-  const just = _coachLast !== -1 && _coachLast !== i;
-  const fresh = _coachLast !== i;
-  _coachLast = i;
-  coachRender(m, i, just);
-  // الحلقة قد تُرسم تحت الطيّة فيقرأ الطلب ولا يرى المطلوب. تُجلب مرّةً
-  // عند دخول الخطوة لا في كل نبضة، حتى لا تنازع المستخدم في تمريره.
-  if (fresh) { _coachBring = i; _coachBringTill = Date.now() + 2600 }
-  coachBring(m, i);
-}
-
-Object.assign(ACT, {
-  'coach-ok'() { coachPut(coachAt() + 1); coachTick() },
-  'coach-off'() { coachPut(99); coachHide() },
-  'coach-again'() { coachPut(0); _coachLast = -1; _coachBring = -1; S.role = 'employee'; S.view = 'home'; draw() }
-});
-
-const _drawCoach = draw;
-draw = function () { _drawCoach.apply(this, arguments); try { coachTick() } catch (e) { } };
-addEventListener('resize', () => { if (document.getElementById('coach')) coachTick() });
-// فتح نافذةٍ منبثقة لا يستدعي draw، فلا يَعلم المرشد أنها فُتحت فوقه
-(() => {
-  const go = () => {
-    const lay = document.getElementById('layer'); if (!lay) return setTimeout(go, 300);
-    new MutationObserver(() => { try { coachTick() } catch (e) { } }).observe(lay, { childList: true, subtree: true });
-  };
-  go();
-})();
-addEventListener('scroll', () => { if (document.getElementById('coach')) coachTick() }, { passive: true });
-
-/* زرّ الإعادة في «ملفي» */
-const _vProfileCoach = VIEWS.profile;
-VIEWS.profile = function () {
-  return `${_vProfileCoach.apply(this, arguments)}
-  <div class="card pad" style="margin-top:16px"><h3>المرشد</h3>
-   <p class="small muted" style="margin:6px 0 10px">يمشي معك في أقسام المنصة، وينتظر عند كل خطوة حتى تجرّبها بنفسك.</p>
-   <button class="btn sec" data-act="coach-again">${ico('spark')} شغّل المرشد من جديد</button></div>`;
+/* ---------- الترحيب: سطرٌ لما هي المنصة لهذه الصفة، وثلاث نقاط من شاشاتها ---------- */
+const GUIDE_WELCOME = {
+  employee: () => ({
+    line: 'هنا تدريبك في مكانٍ واحد: مسارك ودوراتك وساعاتك وشهاداتك.',
+    pts: [['home', 'الرئيسية', 'ما المطلوب منك الآن، ورصيد ساعاتك هذا العام.'],
+      ['book', 'تعلّم', guideHasTrack() ? 'مسارك التدريبي، والدورات المسجّلة والحضورية.' : 'الدورات المسجّلة والحضورية، ودوراتك.'],
+      ['award', 'سجلي', 'ساعاتك وشهاداتك، والدورات الخارجية والزيارات.']]
+  }),
+  linemgr: () => ({
+    line: 'هنا فريقك: أين وصل كل واحد، وما الذي ينتظر اعتمادك.',
+    pts: [['users', 'فريقي', 'طلبات التسجيل، وتقييم كفايات فريقك، والترشيح وتقييم الأثر.'],
+      ['pin', 'اعتماد الزيارات', 'تعتمد الزيارة قبل تنفيذها، ثم تقريرها وشاهدها بعده.'],
+      ['flag', 'بطاقات فريقي', 'ما كتبه فريقك أنه طبّقه في عمله من مساره.']]
+  }),
+  comm: () => ({
+    line: 'هنا موافقتك المبدئية على الزيارات الميدانية، قبل اعتماد الرئيس المباشر.',
+    pts: [['pin', 'ما ينتظر موافقتك', 'الزيارات التي قدّمها الموظفون وتنتظر رأيك.'],
+      ['user', 'تفويض الاعتماد', 'تفوّض زميلًا بالموافقة عنك حتى تاريخٍ تحدّده.'],
+      ['file', 'التقارير', 'تصلك نسخةٌ من تقرير كل زيارة بعد إغلاقها.']]
+  }),
+  trainer: () => ({
+    line: 'هنا برامجك التدريبية ومتدربوك في مكانٍ واحد.',
+    pts: [['layers', 'برامجي', 'البرامج التي تقدّمها في الجمعية.'],
+      ['users', 'المتدربون', 'من سجّل في برامجك.'],
+      ['msg', 'التعليقات والاستفسارات', 'أسئلة المتدربين على دوراتك وموادك، تردّ عليها من هنا.']]
+  }),
+  trainmgr: () => ({
+    line: 'هنا إدارة التدريب: الطلبات والمحتوى والمتدربون والتقارير.',
+    pts: [['chart', 'لوحة التحكم', 'الساعات المعتمدة، وما يحتاج انتباهك.'],
+      ['inbox', 'الطلبات والمتابعة', 'الدورات الخارجية، وشهادات المسار، وطلبات الإعادة.'],
+      ['layers', 'المحتوى', 'الدورات والمكتبة والمسارات والخطط.']]
+  }),
+  gm: () => ({
+    line: 'هنا صورة التدريب في الجمعية كلها، للاطلاع والمتابعة.',
+    pts: [['chart', 'لوحة التحكم', 'الساعات المعتمدة شهريًّا، وما يحتاج انتباهك.'],
+      ['users', 'إنجاز المتدربين', 'أين وصل كل موظف، ومعه تحليل الاحتياج.'],
+      ['trend', 'قياس الأثر والتقارير', 'أثر التدريب ومؤشراته.']]
+  }),
+  sysadmin: () => ({
+    line: 'هنا إدارة المنصة نفسها: من يدخل، وبأي صفة، وكيف تُضبط.',
+    pts: [['users', 'المستخدمون والصلاحيات', 'الحسابات وصفاتها.'],
+      ['layers', 'الهيكل والإعدادات', 'الإدارات والأقسام، وضبط المنصة.'],
+      ['shield', 'سجل التدقيق والنسخ الاحتياطي', 'من غيّر ماذا ومتى، ونسخ البيانات.']]
+  })
 };
 
-(() => {
-  const st = document.createElement('style'); st.textContent = `
-#coach{position:fixed;inset:0;z-index:118;pointer-events:none}
-.coach-ring{position:fixed;border-radius:12px;outline:3px solid var(--teal);box-shadow:0 0 0 5px rgba(0,116,151,.16);
- pointer-events:none;transition:top .25s,left .25s,width .25s,height .25s;animation:coachPulse 1.9s ease-in-out infinite}
-@keyframes coachPulse{0%,100%{box-shadow:0 0 0 5px rgba(0,116,151,.16)}50%{box-shadow:0 0 0 11px rgba(0,116,151,.05)}}
-.coach-bar{position:fixed;inset-inline:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));margin-inline:auto;max-width:520px;
- display:flex;align-items:center;gap:12px;background:var(--navy);color:#fff;border-radius:16px;padding:12px 14px;
- box-shadow:0 10px 34px rgba(7,44,73,.34);pointer-events:auto}
-.coach-n{flex:0 0 auto;background:rgba(157,218,229,.16);color:var(--sky);border-radius:10px;padding:6px 9px;font-size:13px;font-weight:700}
-.coach-n i{opacity:.5;font-style:normal;margin:0 1px}
-.coach-t{flex:1;min-width:0}
-.coach-t b{display:block;font-size:14.5px;font-weight:700;line-height:1.5}
-.coach-t span{display:block;font-size:12px;color:#BFD7E3;line-height:1.7;margin-top:2px}
-.coach-t span b{display:inline;font-size:inherit;color:var(--sky)}
-.coach-wait{flex:0 0 auto;width:9px;height:9px;border-radius:50%;background:var(--sky);animation:coachBlink 1.2s infinite}
-@keyframes coachBlink{0%,100%{opacity:1}50%{opacity:.25}}
-.coach-skip{flex:0 0 auto;color:var(--sky);font-size:13px;font-weight:700;padding:6px 10px;border-radius:9px;background:rgba(157,218,229,.14)}
-.coach-x{flex:0 0 auto;color:#8FB0C4;padding:4px}
-.coach-x svg{width:16px;height:16px}
-.coach-just{animation:coachPop .45s}
-@keyframes coachPop{from{transform:translateY(8px);opacity:.4}to{transform:none;opacity:1}}
-@media(prefers-reduced-motion:reduce){.coach-ring,.coach-wait,.coach-just{animation:none}}
-`; document.head.appendChild(st)
-})();
+/* ---------- الجولة ----------
+   جولةٌ واحدة قصيرة بترتيبٍ يبني الفهم، لا سؤال «وين تبي تروح؟»: الداخل لا
+   يعرف المكان بعد فكيف يختار منه. أربع بطاقات للموظف، وثلاث للرئيس.
+   وما سوى ذلك نصيحةٌ عند أول زيارةٍ للشاشة نفسها (أسفل الملف).
+   كل محطة: to() تنقل إلى شاشتها، وel() تجد عنصرها (أو عناصرها فتُضاء معًا). */
+const gNav = (r, v) => ACT.nav({ dataset: { r, v } });
+const gGo = v => { const [r, x] = v.includes(':') ? v.split(':') : [null, v]; if (S.view !== x || (r && S.role !== r)) go(v) };
+const gVis = e => { if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 && r.right > 0 && r.left < innerWidth };
+const gPick = (...sels) => { for (const s of sels) { const e = [...document.querySelectorAll(s)].find(gVis); if (e) return e } return null };
+const gCard = h => [...document.querySelectorAll('main .card h3')].filter(gVis).find(x => x.textContent.trim().startsWith(h));
+const gNavEl = v => gPick(`.dl-tabbar [data-act="nav"][data-v="${v}"]`, `.side [data-act="nav"][data-v="${v}"]`, `[data-act="nav"][data-v="${v}"]`);
+const gHead = () => gPick('main .page-h', 'main h1');
+const gNext = () => gPick('.eh-next', '.tr-feat');
+
+const GUIDE_TOURS = {
+  employee: () => [
+    // في الجوال لا تتّسع المساحة فوق اللوح للوحة الأرقام ودرس اليوم معًا،
+    // فتُضاء اللوحة وحدها، ودرسك التالي له البطاقة الأخيرة
+    { to: () => gNav('employee', 'home'), el: () => (gSheet() ? [gPick('.eh-num'), gPick('.eh-stats')] : [gPick('.eh-num'), gPick('.eh-stats'), gNext()]).filter(Boolean),
+      t: 'هنا تبدأ', d: gSheet() ? 'ساعاتك هالسنة من المستهدف، وشهاداتك. ودرسك التالي تحتها.' : 'ساعاتك هالسنة من المستهدف، ودرسك التالي.' },
+    guideHasTrack()
+      ? { to: () => { S.trackAxis = null; gNav('employee', 'learn'); gGo('track') }, el: () => gPick('.tr-hero'),
+        t: 'مسارك', d: ((TRACK.axes || [])[0] || {}).c ? 'مسارك محاور، ولكل محور دورة ثم حلقة ثم بطاقة تطبيق.' : 'مسارك محاور، ولكل محور محاضرة ثم بطاقة تطبيق.' }
+      : { to: () => { gNav('employee', 'learn'); gGo('library') }, el: () => gNavEl('learn') || gHead(),
+        t: 'تعلّم', d: 'دوراتٌ مسجّلة تشاهدها متى شئت، ولك في كل دورةٍ شهادة.' },
+    { to: () => { gNav('employee', 'myrec'); gGo('record') }, el: () => gNavEl('myrec') || (gCard('الرصيد السنوي') || {}).parentElement || gHead(),
+      t: 'سجلي', d: 'كل اللي تنجزه ينحفظ هنا: ساعاتك وشهاداتك، وتقدر تسجّل إنجازًا خارجيًا.' },
+    { to: () => gNav('employee', 'home'), el: () => gNext(), t: 'جاهز', d: 'ابدأ من درسك التالي.', end: 'ابدأ درسي', go: 'lesson' }
+  ],
+  linemgr: () => [
+    { to: () => { S.tab.team = 'assess'; gGo('linemgr:team'); draw() }, el: () => gPick('main .grid > .card') || gHead(),
+      t: 'فريقك', d: 'موظفوك المباشرون، ولكل واحدٍ بطاقة بكفاياته وما يحتاج منها تدريبًا.' },
+    { to: () => gGo('linemgr:team'), el: () => gPick('main .tabs'),
+      t: 'ما تتابعه لهم', d: 'طلبات التسجيل، وتقييم الكفايات، والترشيح، وتقييم الأثر. والرقم بجانب التبويب ما ينتظرك فيه.' },
+    { to: () => gGo('linemgr:lmvisits'), el: () => gPick('main .grid.g3') || gHead(),
+      t: 'ما ينتظر اعتمادك', d: 'طلبات الزيارات وتقاريرها. وكل ما ينتظرك يظهر أيضًا في «المطلوب منك» على رئيسيتك.' }
+  ]
+};
+const guideTour = r => (GUIDE_TOURS[r] ? GUIDE_TOURS[r]() : []).filter(Boolean);
+
+/* ---------- الحالة ---------- */
+const G = { w: null, tour: null, i: 0, role: null, back: null, raf: 0, enter: false, tip: null, tipOk: null };
+
+function gDim(on) { document.documentElement.classList.toggle('dg-on', !!on) }
+function gClose() { const e = document.getElementById('dg'); if (e) e.remove(); G.w = null; gDim(!!G.tour) }
+
+/* ---------- الترحيب ---------- */
+function guideOpen(r) {
+  r = r || guideRole();
+  const f = GUIDE_WELCOME[r]; if (!f) return;
+  const u = ME(); if (!u) return;
+  const tour = guideTour(r).length > 0, c = f();
+  G.w = { r }; G.back = document.activeElement;
+  // قائمةٌ مفتوحة (الحساب أو الجرس) تُغلق قبل الترحيب، لا تبقى تحت الغشاء
+  if (S.um || S.dd || S.umenu) { S.um = false; S.dd = false; S.umenu = null; draw() }
+  let el = document.getElementById('dg');
+  if (!el) { el = document.createElement('div'); el.id = 'dg'; document.body.appendChild(el) }
+  // من له جولة: سطرٌ واحد ثم الجولة تُعرّفه بالترتيب. ومن لا جولة له: النقاط الثلاث تعريفه
+  el.innerHTML = `<div class="dg-scrim" data-act="dg-off"></div>
+   <section class="dg-card dg-welcome${tour ? ' dg-short' : ''}" role="dialog" aria-modal="true" aria-labelledby="dg-t" aria-describedby="dg-l">
+    <button class="dg-x" data-act="dg-off" aria-label="لاحقًا">${ico('x')}</button>
+    <div class="dg-mark" aria-hidden="true"><img src="/dal-navy.svg" alt=""></div>
+    <h2 id="dg-t">أهلًا بك يا ${esc(guideFirst(u))}</h2>
+    <p class="dg-line" id="dg-l">${c.line}</p>
+    ${tour ? '' : `<ul class="dg-pts">${c.pts.map(([i, b, s]) => `<li><span class="dg-ic">${ico(i)}</span><div><b>${b}</b><span>${s}</span></div></li>`).join('')}</ul>`}
+    <div class="dg-f">${tour
+      ? `<button class="btn" data-act="dg-tour">ابدأ الجولة</button><button class="dg-link" data-act="dg-off">لاحقًا</button>`
+      : `<button class="btn" data-act="dg-off">ابدأ</button>`}</div></section>`;
+  gDim(true); gPlaceSheet();
+  const fb = el.querySelector('.btn'); if (fb) try { fb.focus({ preventScroll: true }) } catch (e) { }
+}
+// في الجوال: اللوح فوق الشريط السفلي لا تحته
+function gPlaceSheet() {
+  const tb = document.querySelector('.dl-tabbar'), r = tb && gVis(tb) ? tb.getBoundingClientRect() : null;
+  document.documentElement.style.setProperty('--dg-bot', r ? Math.max(8, innerHeight - r.top + 10) + 'px' : '12px');
+}
+
+/* ---------- تشغيل الجولة ---------- */
+function tourStart(r) {
+  const steps = guideTour(r); if (!steps.length) return;
+  guideMark(G.w ? G.w.r : r); gClose(); document.querySelectorAll('.dg-tip').forEach(e => e.remove());
+  // إشعار «خلصت الجولة» من جولةٍ سابقة لا يبقى تحت اللوح
+  document.querySelectorAll('#toasts .toast').forEach(e => e.remove());
+  if (S.um || S.dd || S.umenu) { S.um = false; S.dd = false; S.umenu = null; draw() }
+  G.tour = steps; G.role = r; G.i = 0; G.enter = true; gDim(true);
+  tourStep(0);
+}
+function tourEnd(how) {
+  const e = document.getElementById('dgt'); if (e) e.remove();
+  const st = G.tour && G.tour[G.i];
+  G.tour = null; gDim(false);
+  if (how === 'go' && st && st.go === 'lesson') {
+    const b = gNext(); const t = b && (b.matches('[data-act]') ? b : b.querySelector('[data-act]'));
+    if (t) t.click(); else gNav('employee', 'learn');
+    return;
+  }
+  toast(how === 'skip' ? 'أوقفت الجولة' : 'خلصت الجولة', 'تقدر تعيدها من قائمة حسابك ← «جولة تعريفية»');
+}
+function tourStep(i) {
+  const t = G.tour; if (!t) return;
+  G.i = Math.max(0, Math.min(i, t.length - 1));
+  try { t[G.i].to() } catch (e) { }
+  // الشاشة تُرسم ثم يُطلب عنصرها، ثم يُجلب إلى الشاشة مرّةً واحدة
+  setTimeout(() => { if (!G.tour) return; tourRender(); G.enter = false }, 90);
+}
+// العنصر أو العناصر: مستطيلٌ واحد يحيط بها
+function gRect(x) {
+  const L = (Array.isArray(x) ? x : [x]).filter(gVis); if (!L.length) return null;
+  const R = L.map(e => e.getBoundingClientRect());
+  const top = Math.min(...R.map(r => r.top)), bottom = Math.max(...R.map(r => r.bottom)), left = Math.min(...R.map(r => r.left)), right = Math.max(...R.map(r => r.right));
+  return { top, bottom, left, right, width: right - left, height: bottom - top, el: L[0] };
+}
+function gSheet() { return innerWidth <= 900 }
+const gFixed = tg => !!(tg && (tg.closest('.dl-tabbar,.side,.topbar') || getComputedStyle(tg).position === 'fixed'));
+// المساحة الظاهرة للعنصر: بين الشريط العلوي واللوح في الجوال، وبين الشريط
+// العلوي ومكان البطاقة تحته على الكمبيوتر
+function gArea(card) {
+  const top = 76;
+  if (gSheet()) return { top, bot: card.offsetTop - 14 };
+  return { top, bot: innerHeight - card.offsetHeight - 40 };
+}
+// يُجلب العنصر إلى تلك المساحة مرّةً واحدة عند دخول المحطة، بلا تمريرٍ ناعم
+function gBring(x, card) {
+  const r = gRect(x); if (!r || gFixed(r.el)) return;
+  const A = gArea(card);
+  if (!gSheet() && r.left > innerWidth * .6) return; // بجانبه متّسع للبطاقة
+  if (r.top >= A.top && r.bottom <= A.bot) return;
+  const want = r.height > A.bot - A.top ? r.top - A.top : r.top - (A.top + (A.bot - A.top - r.height) / 2);
+  scrollBy({ top: want, behavior: 'instant' });
+}
+function tourRender() {
+  const t = G.tour; if (!t) return;
+  const n = t.length, st = t[G.i], last = G.i === n - 1;
+  let host = document.getElementById('dgt');
+  if (!host) { host = document.createElement('div'); host.id = 'dgt'; document.body.appendChild(host) }
+  host.innerHTML = `<div class="dgt-catch"></div><span class="dgt-spot"></span>
+   <section class="dgt-card${G.enter ? ' dgt-in' : ''}${gSheet() ? ' dgt-sheet' : ''}" role="dialog" aria-modal="true" aria-labelledby="dgt-t" aria-describedby="dgt-d">
+    <span class="dgt-arw" aria-hidden="true"></span>
+    <div class="dgt-top"><span class="dgt-dots" aria-hidden="true">${t.map((_, k) => `<i class="${k === G.i ? 'on' : k < G.i ? 'done' : ''}"></i>`).join('')}</span><span class="dgt-n"><bdi>${G.i + 1}</bdi> من <bdi>${n}</bdi></span></div>
+    <h3 id="dgt-t">${st.t}</h3>
+    <p id="dgt-d">${st.d}${last ? `<span class="dgt-again">وتقدر تعيد الجولة متى شئت من قائمة حسابك ← «جولة تعريفية».</span>` : ''}</p>
+    <div class="dgt-f">
+     <button class="btn" data-act="dgt-next">${last ? (st.end || 'تمّ') : 'التالي'}</button>
+     ${G.i ? '<button class="btn sec" data-act="dgt-prev">السابق</button>' : ''}
+     <button class="dg-link" data-act="dgt-skip">${last ? 'إنهاء' : 'تخطّ'}</button>
+    </div></section>`;
+  gPlaceSheet();
+  gBring(st.el(), host.querySelector('.dgt-card'));
+  tourPlace();
+  const b = host.querySelector('[data-act="dgt-next"]'); if (b) try { b.focus({ preventScroll: true }) } catch (e) { }
+}
+function tourPlace() {
+  const host = document.getElementById('dgt'); if (!host || !G.tour) return;
+  const st = G.tour[G.i], R0 = gRect(st.el()), tg = R0 && R0.el;
+  const spot = host.querySelector('.dgt-spot'), card = host.querySelector('.dgt-card'), arw = host.querySelector('.dgt-arw');
+  const sheet = gSheet();
+  gPlaceSheet();
+  card.classList.toggle('dgt-sheet', sheet);
+  // المقاسات من التخطيط لا من الشاشة: حركة الدخول تُزيح البطاقة لحظةً فتكذب
+  const W = card.offsetWidth, H = card.offsetHeight, gap = 18, m = 12;
+  const raw = R0;
+  const fits = raw ? {
+    left: raw.left - gap - W >= m, right: raw.right + gap + W <= innerWidth - m,
+    below: raw.bottom + gap + H <= innerHeight - m, above: raw.top - gap - H >= m
+  } : {};
+  // لا يُضاء ما تحت البطاقة: يُقصّ العنصر الطويل إلى جزئه الظاهر فوقها.
+  // وما في الشريط السفلي يبقى كاملًا، فاللوح فوقه لا عليه.
+  let lim = innerHeight - 8;
+  if (raw && !gFixed(tg)) {
+    if (sheet) lim = card.offsetTop - 14;
+    else if (!(raw.left > innerWidth * .6 && fits.left) && !fits.below && !fits.above) lim = innerHeight - m - H - gap - 8;
+  }
+  let r = null;
+  if (raw) {
+    const top = Math.max(raw.top, 6), bot = Math.min(raw.bottom, lim);
+    if (bot - top >= 12) r = { top, bottom: bot, left: raw.left, right: raw.right, width: raw.width, height: bot - top };
+  }
+  if (r) {
+    const p = 8;
+    Object.assign(spot.style, { display: 'block', top: (r.top - p) + 'px', left: (r.left - p) + 'px', width: (r.width + 2 * p) + 'px', height: (r.height + 2 * p) + 'px' });
+  } else spot.style.display = 'none';
+  host.classList.toggle('dgt-nospot', !r);
+  if (sheet) { card.style.top = card.style.left = ''; arw.style.display = 'none'; card.dataset.side = ''; return }
+  // على الكمبيوتر: البطاقة بجانب العنصر، والسهم يشير إليه
+  let x, y, side;
+  if (!r) { x = (innerWidth - W) / 2; y = (innerHeight - H) / 2; side = '' }
+  else {
+    const cy = (r.top + r.bottom) / 2, cx = (r.left + r.right) / 2;
+    const below = r.bottom + gap + H <= innerHeight - m, above = r.top - gap - H >= m;
+    side = r.left > innerWidth * .6 && fits.left ? 'left' : below ? 'below' : above ? 'above' : fits.left ? 'left' : fits.right ? 'right' : 'below';
+    if (side === 'left' || side === 'right') {
+      x = side === 'left' ? r.left - gap - W : r.right + gap;
+      y = Math.max(m, Math.min(cy - H / 2, innerHeight - H - m));
+      Object.assign(arw.style, { display: 'block', top: Math.max(16, Math.min(cy - y, H - 16)) + 'px', left: '' });
+    } else {
+      y = side === 'below' ? r.bottom + gap : r.top - gap - H;
+      y = Math.max(m, Math.min(y, innerHeight - H - m));
+      x = Math.max(m, Math.min(cx - W / 2, innerWidth - W - m));
+      Object.assign(arw.style, { display: 'block', left: Math.max(18, Math.min(cx - x, W - 18)) + 'px', top: '' });
+    }
+  }
+  card.dataset.side = side; if (!side) arw.style.display = 'none';
+  card.style.left = Math.round(x) + 'px'; card.style.top = Math.round(y) + 'px';
+}
+const gReplace = () => { if (G.raf) return; G.raf = requestAnimationFrame(() => { G.raf = 0; if (G.tour) tourPlace(); else if (G.w) gPlaceSheet() }) };
+addEventListener('resize', gReplace); addEventListener('scroll', gReplace, { passive: true });
+
+Object.assign(ACT, {
+  'dg-off'() { if (G.w) guideMark(G.w.r); const b = G.back; gClose(); if (b && b.focus) try { b.focus({ preventScroll: true }) } catch (e) { } },
+  'dg-tour'() { tourStart(G.w ? G.w.r : guideRole()) },
+  'dgt-next'() { if (!G.tour) return; if (G.i >= G.tour.length - 1) tourEnd(G.tour[G.i].go ? 'go' : 'done'); else tourStep(G.i + 1) },
+  'dgt-prev'() { if (G.tour && G.i > 0) tourStep(G.i - 1) },
+  'dgt-skip'() { tourEnd(G.tour && G.i >= G.tour.length - 1 ? 'done' : 'skip') },
+  // من قائمة الحساب ومن «ملفي»: جولة الصفة الحالية مباشرة، أو ترحيبها إن لم تكن لها جولة
+  'guide-menu'() {
+    S.um = false; S.dd = false; draw();
+    const r = guideRole() === 'comm' ? 'employee' : guideRole();
+    if (guideTour(r).length) tourStart(r); else guideOpen(guideRole());
+  },
+  'coach-again'() { ACT['guide-menu']() },
+  'dg-tip-ok'() { G.tipOk = G.tip; document.querySelectorAll('.dg-tip').forEach(e => e.remove()) }
+});
+
+// المفاتيح: Esc = «ليس الآن» أو إيقاف الجولة، والسهمان للتنقّل (اليسار هو التالي في العربية)
+addEventListener('keydown', e => {
+  // Tab لا يخرج من البطاقة إلى الصفحة خلف الغشاء
+  if (e.key === 'Tab' && (G.tour || G.w)) {
+    const box = document.querySelector(G.tour ? '#dgt .dgt-card' : '#dg .dg-card');
+    const f = box ? [...box.querySelectorAll('button')] : [];
+    if (f.length) {
+      const k = f.indexOf(document.activeElement);
+      e.preventDefault(); f[(k + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+    }
+    return;
+  }
+  if (G.tour) {
+    if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); tourEnd('skip') }
+    else if (e.key === 'ArrowLeft' && !e.target.matches('input,textarea,select')) { e.preventDefault(); ACT['dgt-next']() }
+    else if (e.key === 'ArrowRight' && !e.target.matches('input,textarea,select')) { e.preventDefault(); ACT['dgt-prev']() }
+  } else if (G.w && e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); ACT['dg-off']() }
+}, true);
+
+/* ---------- متى يظهر الترحيب ----------
+   بعد كل رسم: مستخدمٌ داخل، ولا نافذة مفتوحة، ولا جولة جارية، ولم يرَ
+   ترحيب هذه الصفة من قبل. ويُمهَل قليلًا حتى تستقرّ الشاشة خلفه. */
+let _gT = 0;
+function guideTick() {
+  if (G.tour) { gReplace(); return }
+  gTip();
+  if (G.w || _gT) return;
+  if (!S.me || !ME() || !GUIDE_WELCOME[guideRole()] || guideSeen(guideRole())) return;
+  _gT = setTimeout(() => {
+    _gT = 0;
+    if (G.w || G.tour || !S.me || !ME() || document.querySelector('#layer .mask')) return;
+    const r = guideRole(); if (GUIDE_WELCOME[r] && !guideSeen(r)) guideOpen(r);
+  }, 650);
+}
+const _drawGuide = draw;
+draw = function () { _drawGuide.apply(this, arguments); try { guideTick() } catch (e) { } };
+// خروجٌ والجولة أو الترحيب مفتوح: لا يبقى شيءٌ منهما فوق شاشة الدخول
+const _logoutGuide = ACT.logout;
+if (_logoutGuide) ACT.logout = function () { if (G.tour) { const e = document.getElementById('dgt'); if (e) e.remove(); G.tour = null } gClose(); gDim(false); return _logoutGuide.apply(this, arguments) };
+
+/* «جولة تعريفية» في قائمة الحساب، قبل تسجيل الخروج */
+const _umenuGuide = umenuHtml;
+umenuHtml = function (u) {
+  const h = _umenuGuide.apply(this, arguments);
+  if (!GUIDE_WELCOME[guideRole()]) return h;
+  return h.replace('<button class="um-i um-out"', `<button class="um-i" role="menuitem" data-act="guide-menu">${ico('spark')}جولة تعريفية</button><button class="um-i um-out"`);
+};
+
+/* وفي «ملفي» زرٌّ يفتح المكان نفسه */
+const _vProfileGuide = VIEWS.profile;
+VIEWS.profile = function () {
+  return `${_vProfileGuide.apply(this, arguments)}
+  <div class="card pad" style="margin-top:16px"><h3>جولة تعريفية</h3>
+   <p class="small muted" style="margin:6px 0 10px">أربع محطاتٍ تعرّفك بالمنصة، وتجدها أيضًا في قائمة حسابك أعلى الصفحة.</p>
+   <button class="btn sec" data-act="guide-menu">${ico('spark')} ابدأ الجولة</button></div>`;
+};
+
+/* ---------- نصيحة أول زيارة ----------
+   ما لم تمرّ عليه الجولة يُشرح في مكانه حين يحتاجه الموظف: بطاقةٌ صغيرة
+   تحت عنوان الشاشة، بسطرٍ واحد و«فهمت». تُحفظ «مرئية» أول ما تظهر، وتبقى
+   ما دام في الشاشة نفسها (الرسم يُعاد مع كل مزامنة)، ثم لا تعود. */
+const GUIDE_TIPS = {
+  library: ['video', 'دوراتٌ تشاهدها متى شئت: تسجّل في الدورة ثم تبدأ، ولك في كل دورةٍ شهادة.'],
+  ideas: ['spark', 'هنا تدوّن فكرةً أو ملاحظةً تعلّمتها في عملك، باسمك أو بدونه، فتبقى لمن بعدك.'],
+  account: ['user', 'ملفك ومهاراتك وإشعاراتك. ومن قائمة حسابك أعلى الصفحة تعيد الجولة التعريفية.']
+};
+const gTipKey = n => GUIDE_KEY + S.me + '.tip.' + n;
+const gTipSeen = n => { try { return localStorage.getItem(gTipKey(n)) === '1' } catch (e) { return true } };
+const gTipMark = n => { try { localStorage.setItem(gTipKey(n), '1') } catch (e) { } };
+function gTipFor() {
+  if (S.role !== 'employee') return null;
+  if (S.view === 'library' || S.view === 'ideas') return S.view;
+  return EMP_GROUP_OF[S.view] === 'account' ? 'account' : null;
+}
+function gTip() {
+  const n = gTipFor();
+  if (G.tip !== n) G.tip = null;          // غادر الشاشة: انتهت زيارتها
+  if (!n || G.w || G.tour || document.querySelector('#layer .mask')) return;
+  if (!G.tip) {
+    // الترحيب أولًا، ثم النصيحة مرّةً واحدة
+    if (gTipSeen(n) || !guideSeen('employee')) return;
+    gTipMark(n); G.tip = n;
+  }
+  if (G.tipOk === n || document.querySelector('main .dg-tip')) return;
+  const [i, txt] = GUIDE_TIPS[n], html = `<aside class="dg-tip" role="note"><span class="dg-ic">${ico(i)}</span><p>${txt}</p><button class="dg-link" data-act="dg-tip-ok">فهمت</button></aside>`;
+  const h = gPick('main .page-h');
+  if (h) h.insertAdjacentHTML('afterend', html);
+  else { const m = gPick('main section.mn', 'main > *'); if (m) m.insertAdjacentHTML('beforebegin', html) }
+}
 
 /* ================= منجم الأفكار ================= */
 // فكرة مسؤول الجمعية: مكانٌ يدخله الموظف فيجد نفسه في منجمٍ حقيقي —
@@ -8705,8 +8751,11 @@ Object.assign(ACT, {
  box-shadow:0 14px 40px rgba(0,0,0,.45)}
 .mn-dig-h{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:#F0C79B;margin-bottom:10px}
 .mn-pick svg{width:19px;height:19px;fill:none;stroke:#DEA470;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}
-.mn-dig .inp{background:rgba(3,12,20,.75);border-color:rgba(157,218,229,.2);color:#EAF3F7}
-.mn-dig .inp::placeholder{color:#6B8396}
+/* خانة الكتابة داكنة بنصٍّ فاتح في كل حالاتها (#3). .app قبلها لأن «.app .inp» و«.app .inp:focus»
+   في design.css كانا يغلبانها فتصير بيجًا ثم بيضاء والنص أبيض لا يُقرأ */
+.app .mn-dig .inp{background:rgba(3,12,20,.75);border-color:rgba(157,218,229,.22);color:#EAF3F7;caret-color:#F0C79B}
+.app .mn-dig .inp:focus{background:rgba(3,12,20,.9);border-color:rgba(222,164,112,.75);box-shadow:0 0 0 4px rgba(222,164,112,.14)}
+.app .mn-dig .inp::placeholder{color:#93A9B9;opacity:1}
 .mn-sign{display:flex;background:rgba(3,12,20,.7);border:1px solid rgba(157,218,229,.18);border-radius:11px;padding:3px}
 .mn-sign button{padding:7px 15px;border-radius:9px;font-size:13px;color:#9FB8C8;font-weight:700}
 .mn-sign button.on{background:rgba(222,164,112,.9);color:#2A1A0C}
@@ -8726,7 +8775,7 @@ Object.assign(ACT, {
  border:1px solid rgba(157,218,229,.14);border-radius:14px;padding:13px 15px;transform:rotate(var(--tilt,0deg));
  box-shadow:0 10px 26px rgba(0,0,0,.42)}
 .mn-card p{font-size:13.5px;line-height:1.95;color:#E9EFF3;margin:0}
-.mn-by{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:9px;font-size:11.5px;color:#88A3B5}
+.mn-by{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:9px;font-size:13px;color:#93A9B9}
 .mn-by b{color:#CFE0EA;font-weight:700}
 .mn-tag{background:rgba(222,164,112,.18);color:#F0C79B;border-radius:999px;padding:2px 9px}
 .mn-ore{position:absolute;top:8px;width:54px;height:49px;filter:drop-shadow(0 0 9px rgba(222,164,112,.45))}
@@ -8750,7 +8799,7 @@ Object.assign(ACT, {
 .mn-bottom{position:relative;z-index:1;height:120px;margin:0 -16px -1px;
  background:linear-gradient(#040C14,#0A1A26);
  clip-path:polygon(0 38%,7% 22%,15% 40%,24% 18%,33% 36%,42% 20%,51% 38%,60% 22%,69% 40%,78% 20%,87% 36%,95% 22%,100% 38%,100% 100%,0 100%)}
-.mn-floor{position:relative;z-index:1;text-align:center;font-size:11.5px;color:#5E7788;background:#0A1A26;margin:0 -16px;padding:0 0 22px}
+.mn-floor{position:relative;z-index:1;text-align:center;font-size:13px;color:#7F98AA;background:#0A1A26;margin:0 -16px;padding:0 0 22px}
 @media(max-width:760px){
  .mn-shaft{max-width:none;margin-top:26px}
  .mn-v{width:auto;margin-inline-start:62px!important;margin-inline-end:0!important}
@@ -8975,17 +9024,1171 @@ empTabsHtml = function () {
   }
 })();
 
+/* ================= محادثة التصميم: الشريط السفلي واللوح الجانبي ================= */
+// الشكل وحده: لا يغيّر صلاحيةً ولا مسارًا. الأزرار نفسها (data-act="nav")
+// والقائمة الكاملة نفسها (navopen)، وإنما يتغيّر موضعها وهيئتها.
+
+// الشريط السفلي في الجوال، يحلّ محلّ زر القائمة: خمس خاناتٍ على الأكثر.
+// من له شاشاتٌ كثيرة يأخذ أهمّ أربع، وتفتح «المزيد» بقية القائمة.
+const DL_SHORT = {
+  'adm-users': 'المستخدمون', 'adm-org': 'الهيكل', 'adm-set': 'الإعدادات', 'adm-audit': 'التدقيق',
+  'adm-data': 'البيانات', requests: 'الطلبات', lmvisits: 'الزيارات', commvisits: 'الاعتماد',
+  tmreports: 'التقارير', tmpeople: 'المتدربون', tmcontent: 'المحتوى', ideas: 'المنجم',
+  needs: 'الاحتياج', trainees: 'الإنجاز', impact: 'الأثر'
+};
+function dlTabItems(u) {
+  const secs = navSections(u), all = [];
+  secs.forEach(s => s.items.forEach(([k, l, i]) => all.push({ r: s.role, k, l, i })));
+  if (all.length <= 5) return { items: all, more: false };
+  const R = u.roles || [], emp = secs.find(s => s.role === 'employee');
+  const big = secs.find(s => ['trainmgr', 'gm', 'sysadmin'].includes(s.role));
+  let pick = [];
+  if (big) {
+    if (emp) pick.push(all.find(x => x.r === 'employee' && x.k === 'home'));
+    big.items.forEach(([k, l, i]) => { if (pick.length < 4) pick.push({ r: big.role, k, l, i }) });
+  } else {
+    const base = all.filter(x => x.r === 'employee').slice(0, 3);
+    const extra = all.find(x => x.r !== 'employee');
+    pick = base.concat(extra ? [extra] : []);
+  }
+  return { items: pick.filter(Boolean).slice(0, 4), more: true };
+}
+empTabsHtml = function () {
+  const u = ME(); if (!u) return '';
+  const { items, more } = dlTabItems(u);
+  const n = items.length + (more ? 1 : 0);
+  return `<nav class="emp-tabs dl-tabbar" aria-label="الأقسام" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${items.map(({ r, k, l, i }) => {
+    const on = S.role === r && navOn(k), b = navBadge(r, k);
+    return `<button data-act="nav" data-r="${r}" data-v="${k}" class="${on ? 'on' : ''}" ${on ? 'aria-current="page"' : ''}>${ico(i)}<span>${DL_SHORT[k] || l}</span>${b ? `<span class="badge num">${b}</span>` : ''}</button>`;
+  }).join('')}${more ? `<button data-act="navopen" aria-label="بقية القائمة">${ico('menu')}<span>المزيد</span></button>` : ''}</nav>`;
+};
+
+// النماذج الطويلة تُفتح لوحًا جانبيًّا (ومن الأسفل في الجوال)، والقصيرة تبقى نافذة.
+(function () {
+  const LONG = 6; // عدد الحقول الذي يصير به النموذج «طويلًا»
+  function mark() {
+    const m = document.querySelector('#layer .mask'); if (!m) return;
+    const md = m.querySelector('.modal'); if (!md || md.dataset.dlSeen) return;
+    md.dataset.dlSeen = '1';
+    if (md.querySelectorAll('.field').length >= LONG) { m.classList.add('dl-drawer'); md.classList.add('dl-drawer') }
+  }
+  const start = () => { const L = document.getElementById('layer'); if (L) new MutationObserver(mark).observe(L, { childList: true, subtree: true }) };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+
+// تقدّم المسار درجاتٌ تصعد: عدد الدرجات من «س من ع محاور» المعروض في البطاقة نفسها.
+(function () {
+  function stepsMask(n) {
+    const g = 1.2, w = (100 - g * (n - 1)) / n;
+    let r = '';
+    for (let i = 0; i < n; i++) { const h = 22 + 78 * (i / Math.max(1, n - 1)); r += `<rect x='${(i * (w + g)).toFixed(2)}' y='${(100 - h).toFixed(2)}' width='${w.toFixed(2)}' height='${h.toFixed(2)}' rx='2.4'/>` }
+    return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'>${r}</svg>`)}")`;
+  }
+  let q = 0;
+  function run() {
+    q = 0;
+    document.querySelectorAll('.tr-feat-bar:not(.dl-steps)').forEach(bar => {
+      const m = (bar.parentElement.querySelector('.tr-feat-m') || {}).textContent || '';
+      const nums = (m.match(/\d+/g) || []).map(Number), n = nums[1];
+      if (!n || n < 2 || n > 14) return;
+      bar.style.setProperty('--dl-steps', stepsMask(n)); bar.classList.add('dl-steps');
+    });
+  }
+  const start = () => new MutationObserver(() => { if (!q) q = requestAnimationFrame(run) }).observe(document.body, { childList: true, subtree: true });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+
+// الجداول في الجوال تصير بطاقات: كل خلية تحمل اسم عمودها (data-th) من رأس الجدول.
+// وعلى الكمبيوتر لا أثر لذلك؛ الصنف dl-stack لا يعمل إلا تحت 600px في design.css.
+(function () {
+  let q = 0;
+  function run() {
+    q = 0;
+    document.querySelectorAll('.app table:not(.dl-stack)').forEach(t => {
+      const head = t.tHead && t.tHead.rows[0]; if (!head) return;
+      const names = [...head.cells].map(c => c.textContent.replace(/\s+/g, ' ').trim());
+      [...t.tBodies].forEach(tb => [...tb.rows].forEach(r => {
+        let i = 0;
+        [...r.cells].forEach(c => { if (!c.hasAttribute('data-th')) c.setAttribute('data-th', c.colSpan > 1 ? '' : (names[i] || '')); i += c.colSpan || 1 });
+      }));
+      t.classList.add('dl-stack');
+    });
+    // عنصرٌ رقميّ (.num) فيه كلمةٌ عربية يُقرأ من اليمين، وإلا انقلب «2.5 ساعة» إلى «ساعة 2.5»
+    document.querySelectorAll('#view .num, .mask .num').forEach(e => {
+      if (e.dataset.dlDir || e.querySelector('.num')) return;
+      e.dataset.dlDir = '1';
+      if (/[\u0621-\u064A]{2,}/.test(e.textContent)) e.style.direction = 'rtl';
+      else if (/[A-Za-z]/.test(e.textContent)) e.classList.add('dl-latin');
+    });
+    // حقل التاريخ يعرضه المتصفح بترتيبه (12/23/2026)؛ فيُكتب تحته بالعربية
+    document.querySelectorAll('.app input[type=date], .mask input[type=date]').forEach(inp => {
+      if (inp.dataset.dlDate) return; inp.dataset.dlDate = '1';
+      // الحقل يُلفّ في حاويةٍ بحجمه، والسطر العربي تحتها خارج التدفق، فلا ينكسر صفّ الفلاتر
+      const wrap = document.createElement('span'); wrap.className = 'dl-dwrap';
+      if (inp.style.width) wrap.style.width = inp.style.width;
+      if (inp.style.flex) wrap.style.flex = inp.style.flex;
+      if (inp.style.maxWidth) wrap.style.maxWidth = inp.style.maxWidth;
+      inp.parentNode.insertBefore(wrap, inp); wrap.appendChild(inp);
+      const tip = document.createElement('span'); tip.className = 'dl-date';
+      const put = () => { tip.textContent = inp.value && typeof fmt === 'function' ? fmt(inp.value) : '' };
+      put(); inp.addEventListener('input', put); inp.addEventListener('change', put);
+      wrap.appendChild(tip);
+    });
+    // تلاشي حافة التبويبات عند الفيضان فقط، والبريد بخطٍّ لاتيني (هُويّة ترسم «1» كأنها «l»)
+    document.querySelectorAll('.app .tabs, .app .emp-sub').forEach(t => t.classList.toggle('dl-ovf', t.scrollWidth > t.clientWidth + 2));
+    document.querySelectorAll('#view td, #view .small, #view small, #view dd, #view .kv b, .uc-t small').forEach(e => {
+      if (e.dataset.dlLat) return; e.dataset.dlLat = '1';
+      [...e.childNodes].forEach(n => { if (n.nodeType === 3 && /[A-Za-z0-9._-]+@[A-Za-z0-9.-]+|\b[A-Z]{2,}-[A-Z0-9-]*\d/.test(n.textContent)) { const sp = document.createElement('span'); sp.className = 'dl-latin'; sp.dir = 'ltr'; sp.textContent = n.textContent; n.replaceWith(sp) } });
+    });
+    // التاريخ «26 سبتمبر 2026» لا يُكسر على سطرين
+    document.querySelectorAll('#view td, #view .small, #view span').forEach(e => {
+      if (e.dataset.dlNw || e.children.length) return; e.dataset.dlNw = '1';
+      if (/^\s*\d{1,2} [\u0621-\u064A]+ \d{4}\s*$/.test(e.textContent)) e.classList.add('dl-nw');
+    });
+    // «المزيد» يُضاء حين تكون الشاشة المفتوحة من خارج الشريط
+    const bar = document.querySelector('.dl-tabbar');
+    if (bar) { const more = bar.querySelector('[data-act="navopen"]'); if (more) more.classList.toggle('on', !bar.querySelector('button.on[data-act="nav"]')) }
+  }
+  const start = () => new MutationObserver(() => { if (!q) q = requestAnimationFrame(run) }).observe(document.body, { childList: true, subtree: true });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+
+/* ================= شاشة الدخول (أُعيد تشكيلها من الصفر 2026-12-10) =================
+   ورقةٌ هادئة بعمودٍ واحد: الشعار وهالةُ زخرفة الهوية خلفه، ثم بطاقة الدخول،
+   ثم التذييل. لا صورة ولا حركةٌ دائمة: صورة الدرج للواجهة التعريفية وحدها.
+   المنطق كما هو في patch.py (login-email وpw-eye وlg-help وto-home)، فالمعرّفات
+   lg_form وlg_email وlg_pw وlg_err وlg_btn ثابتة. */
+/* شاشة الإقلاع (#5، اختيار صاحب المشروع «أ» 2026-12-11): ورقة الدخول نفسها، والبطل
+   شعار المنصة يضيء جزءًا جزءًا على مسار حرف الدال. طبقة «gh» بلون الورقة تحت الأجزاء
+   حتى لا تظهر زخرفة الهالة من خلالها وهي خافتة. والجملة تتبدّل إن طال الانتظار (boot في patch.py) */
+function bootView(){
+  const g='<path d="M39.5,1.0 H87 V44.0 H39.5 A21.5,21.5 0 0 1 39.5,1.0 Z"/><path class="s" d="M95.0,22.5 A65.5,65.5 0 0 1 160.5,88.0"/><path class="s" d="M160.5,97.0 A65.5,65.5 0 0 1 95.0,162.5"/><path d="M22.5,141.0 H87 V184.0 H22.5 A21.5,21.5 0 0 1 22.5,141.0 Z"/>';
+  return `<div class="dl-boot" role="status" aria-live="polite"><span class="dl-bt-band" aria-hidden="true"></span>
+ <div class="dl-bt-col"><span class="dl-bt-mark" aria-hidden="true"><svg viewBox="0 0 184 186"><g class="gh">${g}</g><g class="lt">${g}</g></svg></span>
+ <h1>منصة دال</h1><p class="dl-bt-msg">نجهّز لك المنصة…</p></div>
+ <span class="dl-bt-sig">Powered by Abdulrahman Alomar</span></div>`;
+}
+/* من دخل من هذا المتصفح ثم حدّث الصفحة يرى شاشة الإقلاع لا الواجهة التعريفية، حتى لا
+   يظنّ أنه خرج. علامةٌ للعرض وحده، والخادم هو الحَكَم: إن لم تكن جلسة عاد إلى الواجهة. */
+function wasIn(){return lsGet('dal.in')==='1'}
+function markIn(on){try{on?localStorage.setItem('dal.in','1'):localStorage.removeItem('dal.in')}catch(e){}}
+function loginView(){
+  if(S.booting)return bootView();
+  const trainer=S.portal==='trainer';
+  const eyeOff='<svg class="i eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.2A9.6 9.6 0 0 1 12 5c5 0 9 4.5 10 7-.4 1-1.5 2.6-3.1 4M6.1 6.3C4 7.8 2.4 9.9 2 12c1 2.5 5 7 10 7 1.7 0 3.2-.5 4.5-1.2"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+  return `<div class="dl-login">
+ <span class="dl-lg-band" aria-hidden="true"></span>
+ <button class="dl-lg-back" data-act="to-home"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>الرئيسية</button>
+ <main class="dl-lg-col">
+  <header class="dl-lg-brand">
+   <span class="dl-lg-mark"><img src="/dal.svg?v=2" alt="شعار منصة دال"></span>
+   <h1>منصة دال</h1>
+   <p>تحفيظ بريدة</p>
+  </header>
+
+  <form class="dl-lg-card" id="lg_form" novalidate>
+   <h2>${trainer?'دخول المدربين':'تسجيل الدخول'}</h2>
+   <div class="dl-lg-f"><label for="lg_email">البريد الرسمي</label>
+    <input id="lg_email" type="email" dir="ltr" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="name@qb.org.sa" autocomplete="username"></div>
+   <div class="dl-lg-f"><label for="lg_pw">كلمة المرور</label>
+    <div class="pw-wrap"><input id="lg_pw" type="password" dir="ltr" enterkeyhint="go" autocomplete="current-password"><button type="button" class="pw-eye" data-act="pw-eye" aria-label="إظهار كلمة المرور" aria-pressed="false">${ico('eye')}${eyeOff}</button></div></div>
+   <p class="lg-err" id="lg_err" role="alert"></p>
+   <button class="dl-lg-go" type="submit" id="lg_btn"><span class="t">تسجيل الدخول</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg></button>
+   <button type="button" class="dl-lg-help" data-act="lg-help">نسيت كلمة المرور؟</button>
+   <p class="dl-lg-hint">الموظفون والمدربون يدخلون من هنا بالبريد الرسمي نفسه.</p>
+  </form>
+
+  <footer class="dl-lg-foot">
+   <b>الجمعية الخيرية لتحفيظ القرآن الكريم ببريدة</b>
+   <span>إدارة التطوير والتدريب · جميع الحقوق محفوظة <bdi>${new Date().getFullYear()}</bdi></span>
+   <span class="dl-lg-sig">Powered by Abdulrahman Alomar</span>
+  </footer>
+ </main>
+</div>`;
+}
+
+/* رابط ‎#trainers أو ‎#login يُفتح في تبويبٍ قائم (يتغيّر الوسم بلا إعادة تحميل):
+   الإقلاع وحده كان يقرؤه، فتبقى البوابة على حالها. لا أثر له بعد الدخول. */
+window.addEventListener('hashchange',()=>{
+  if(S.me||S.booting)return;
+  const h=location.hash;
+  if(h==='#trainers'){S.portal='trainer';S.gate='login'}
+  else if(h==='#login'){S.portal='staff';S.gate='login'}
+  else return;
+  draw();window.scrollTo({top:0});
+});
+
 
 (async function boot(){
   if(location.hash==='#trainers'){S.portal='trainer';S.gate='login'}
   if(location.hash==='#login')S.gate='login';
   S.booting=true;draw();
-  try{const m=await api('/api/me');S.role=m.role;S.mustChange=!!m.mustChange;await loadAll();S.booting=false;doLogin(m.user.id);if(S.mustChange)askPwChange(true)}
-  catch(e){S.booting=false;draw();loadPublicStats()}
+  const slow=setTimeout(()=>{const m=document.querySelector('.dl-bt-msg');if(m)m.textContent='الاتصال أبطأ من المعتاد… ما زلنا نحاول'},6000);
+  try{const m=await api('/api/me');S.role=m.role;S.mustChange=!!m.mustChange;await loadAll();clearTimeout(slow);S.booting=false;doLogin(m.user.id);if(S.mustChange)askPwChange(true)}
+  catch(e){clearTimeout(slow);markIn(0);S.booting=false;draw();loadPublicStats()}
   setInterval(poll,3000);
   window.addEventListener('beforeunload',()=>{if(ALLC().some(c=>diffCol(c).length))flush()});
 })();
 
 </script>
+<style id="dal-design">
+/* ======================================================================
+   منصة دال — الأساس المشترك للداخل (محادثة التصميم، المرحلة الثانية)
+   امتدادٌ للواجهة العامة: زنبرك للعناوين، هُويّة خفيفة للنص، بطاقاتٌ
+   ورقية، قائمةٌ فاتحة، بطلٌ كحلي واحد. يُضمّ آخر الصفحة فيعلو ما قبله.
+   الشكل وحده: لا يغيّر سلوكًا ولا نصًّا ولا ترتيبًا.
+   ⛔ لا letter-spacing مع نصٍّ عربي. وword-spacing مسموح (لا يكسر الاتصال).
+   ====================================================================== */
+:root{
+  --hd:"Zunburk","Huwiya",system-ui,sans-serif;
+  --pp:#F7F3ED;            /* الورقي: القائمة والحقول والرؤوس */
+  --wm-d:#B9773F;          /* الدافئ الداكن: الرقم البطل وعناوين الأقسام الصغيرة */
+  --hair:rgba(7,44,73,.12);
+  --hair-2:rgba(7,44,73,.07);
+  --card-sh:0 18px 40px -28px rgba(7,44,73,.4);
+  --r:18px;
+  --shadow:var(--card-sh);
+}
+
+/* ===== النص: ذنَب «ر ز و» في الأوزان العريضة كان يأكل المسافة ===== */
+.app,.mask{word-spacing:.12em}
+.app button,.mask button,.app select,.mask select{word-spacing:inherit}
+.app input,.app textarea,.mask input,.mask textarea,.num,[dir=ltr]{word-spacing:normal}
+
+/* ================= الهيكل ================= */
+.app{background:#fff}
+.main{background:#fff}
+
+/* القائمة الجانبية: كحلية بلا نقش، والعنصر النشط أبيض (اختيار صاحب المشروع 2026-12-10) */
+.side{background:var(--navy);color:#fff}
+.side .pattern{display:none}
+/* العلامة: الشعار و«منصة دال» بسطرٍ واحد كما في الواجهة التعريفية، بلا سطرٍ تحتها
+   (اختيار صاحب المشروع 2026-12-11). !important لأن .logo-w.dal في patch.py يفرض 30px */
+.side .brand{padding:30px 22px 26px;gap:12px;align-items:center}
+.side .brand img.dal{content:url(/dal-white.svg);filter:none;height:42px!important}
+html.side-off .side .brand img.dal{height:30px!important}
+.side .brand div b{color:#fff;font-weight:800;font-size:28px;line-height:1.15;white-space:nowrap}
+.nav{padding:4px 14px}
+.nav-h,.nav-g{display:flex;align-items:center;gap:10px;color:var(--gold);font-weight:700;font-size:13px;letter-spacing:0;padding:20px 12px 8px}
+.nav-h::after,.nav-g::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.14)}
+.nav button{color:rgba(255,255,255,.86);font-size:15.5px;font-weight:500;padding:12px 14px;border-radius:13px;min-height:48px}
+.nav button .i{color:var(--sky)}
+.nav button:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav button.on{color:var(--navy);font-weight:700}
+.nav button.on .i{color:var(--teal)}
+.nav>.ui-pill{background:#fff;border-radius:13px;box-shadow:0 8px 20px -12px rgba(0,0,0,.5)}
+.nav>.ui-pill:before{display:none}
+.side-foot{border-top:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.55)}
+.side-foot .save-st,.side-foot .save-st *{color:rgba(255,255,255,.55)}
+.side .switch-l{color:rgba(255,255,255,.55)}
+html.side-off .nav-h::after{display:none}
+/* «منجم الأفكار» مميَّزٌ بين البنود: نجمته وكلمته بالذهبي، لون المنجم في صفحته
+   (اختيار صاحب المشروع 2026-12-11). وهو مفتوحٌ كبقية البنود: أبيض بنصٍّ كحلي ونجمةٍ دافئة */
+.nav button[data-v="ideas"],.nav button[data-v="ideas"]:not(.on){color:var(--gold);background:transparent}
+.nav button[data-v="ideas"] svg{stroke:var(--gold)}
+.nav button[data-v="ideas"].on{background:transparent;color:var(--navy)}
+.nav button[data-v="ideas"].on svg{stroke:var(--wm-d)}
+.emp-tabs.dl-tabbar button[data-v="ideas"]{color:rgba(255,255,255,.72)}
+.emp-tabs.dl-tabbar button[data-v="ideas"].on{color:#fff}
+@media(min-width:901px){.app{background:linear-gradient(270deg,var(--navy) var(--sidew,268px),#fff var(--sidew,268px))}}
+
+/* الشريط العلوي: أبيض، والحقول والأزرار ورقية بلا حدود */
+.top{background:rgba(255,255,255,.9);border-bottom:0;padding:16px 40px;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.gsearch{max-width:520px}
+.gsearch input{border:0;background:var(--pp);border-radius:14px;height:48px;padding:0 46px 0 16px;font-size:15px}
+.gsearch input:focus{outline:2px solid var(--teal);outline-offset:0;background:#fff}
+.gsearch svg{top:13px;right:15px}
+.icon-btn{border:0;background:var(--pp);width:48px;height:48px;border-radius:14px}
+.icon-btn:hover{background:var(--sand)}
+.icon-btn .dot{border:2px solid #fff}
+.user-chip{border:0;background:var(--pp);border-radius:14px;min-height:48px;padding:4px 6px 4px 12px}
+.user-chip:hover{border:0;background:var(--sand)}
+.user-chip .av{border-radius:11px;background:var(--navy)!important}
+
+/* شريط «بيانات تجريبية»: سطرٌ ورقيٌّ رفيع بدل الأصفر العريض */
+.demo-bar{background:var(--pp);border-bottom:0;color:var(--ink-2);padding:6px 40px;font-size:12.5px}
+.demo-bar b{color:var(--wm-d);font-weight:700}
+.demo-bar b .i{display:none}
+.demo-bar b::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--wm-d);margin-inline-end:7px;vertical-align:1px}
+.demo-bar button{color:var(--teal)}
+
+/* المحتوى */
+.content{padding:22px 40px 72px;max-width:1240px}
+
+/* ================= العناوين ================= */
+.app .page-h{margin:6px 0 30px;align-items:flex-end}
+.app .page-h h1{font-family:var(--hd);font-weight:900;font-size:clamp(32px,3.8vw,50px);line-height:1.2;color:var(--navy)}
+.app .page-h p{font-size:16.5px;color:var(--ink-2);margin-top:6px}
+.app h2{color:var(--navy)}
+.app .card h3,.app .card>.pad>h3{font-size:19px;font-weight:700;color:var(--navy)}
+.app .h-sub{font-size:14px;color:var(--ink-3)}
+
+/* ================= البطاقات ================= */
+.app .card{border:1px solid #F0EEEA;border-radius:var(--r);box-shadow:var(--card-sh)}
+.app .card.pad,.app .card .pad{padding:24px}
+
+/* أبطال الشاشات: كحليٌّ بتدرّجٍ ناعم وتوهّج، بلا نقشٍ مكرّر */
+.app .hero,.app .eh-hero{background:linear-gradient(170deg,#0C3A5E,#072C49);border-radius:24px;box-shadow:0 24px 50px -30px rgba(7,44,73,.6)}
+.app .hero .pattern,.app .eh-pat{display:none}
+.app .hero::after{content:"";position:absolute;width:460px;height:460px;border-radius:50%;inset-inline-start:-140px;top:-200px;pointer-events:none;
+  background:radial-gradient(circle,rgba(14,110,144,.5),rgba(14,110,144,0) 70%)}
+.app .hero h1{font-family:var(--hd);font-weight:900;font-size:clamp(30px,3.6vw,46px);line-height:1.2}
+.app .eh-hero h1{font-family:var(--hd);font-weight:900;font-size:clamp(40px,5vw,64px);line-height:1.1;color:var(--sky)}
+.app .eh-hero p{font-size:17px;color:rgba(255,255,255,.88)}
+/* الزر الدافئ داخل الكحلي يصير أبيض بنصٍّ أزرق كما في الواجهة */
+.app .hero .btn.gold,.app .eh-hero .btn.gold{background:#fff;color:var(--teal);box-shadow:0 14px 30px -18px rgba(0,0,0,.55)}
+.app .hero .btn.gold:hover,.app .eh-hero .btn.gold:hover{background:#fff;transform:translateY(-1px)}
+.app .hero .btn.ghost,.app .eh-hero .btn.ghost,.app .hero .btn.sec,.app .eh-hero .btn.sec{background:rgba(255,255,255,.1);color:#fff;border:0}
+.app .btn.gold{background:var(--teal);color:#fff}
+
+/* رئيسية الموظف */
+.app .eh-orn{display:none}
+.app .eh-stats span{color:rgba(255,255,255,.75);font-size:14px}
+.app .eh-day{font-size:14px}
+.app .eh-go1{background:#fff;color:var(--teal);box-shadow:0 14px 30px -18px rgba(0,0,0,.55)}
+.app .eh-go1:hover{background:#fff;transform:translateY(-1px)}
+.app .eh-go1 svg{stroke:currentColor}
+.app .eh-add{color:#fff;font-size:15px}
+.app .emp-h2{font-family:var(--hd);font-weight:900;font-size:clamp(24px,2.4vw,32px);color:var(--navy);line-height:1.3}
+.app .tk{padding:20px 22px;gap:16px}
+.app .tk-ic{background:var(--sky)!important;color:var(--teal)!important;border-radius:14px}
+.app .tk-alert .tk-ic{background:rgba(195,111,97,.16)!important;color:var(--clay)!important}
+.app .tk-body b{font-size:17px}
+.app .tk-body span{font-size:15px}
+
+.app .emp-rec-i{background:transparent;border-radius:0;padding:14px 2px;margin:0;border-bottom:1.5px dotted rgba(7,44,73,.2)}
+.app .emp-rec-i b{font-size:16px}
+/* البطل بصورة الدرج، ولوح أرقامٍ ورقيٌّ متراكبٌ على ذيله بدل الحلقة.
+   الأرقام نفسها (eh-num وeh-stats)، يتغيّر موضعها لا مصدرها. */
+.app .eh-hero{overflow:visible;padding:46px 52px 108px;margin-bottom:92px;min-height:0;
+  background:linear-gradient(170deg,#0C3A5E,#072C49)}
+/* زخرفة الهوية خفيفةً جدًّا كما في بطل الواجهة (hm-mesh) */
+.app .eh-hero::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:url(/brand-mesh-l.svg) 0 0/210px;opacity:.035;filter:invert(1)}
+.app .eh-glow{display:none}
+.app .eh-in{position:static;display:block;max-width:none;margin:0}
+.app .eh-txt{max-width:640px;min-width:0}
+.app .eh-in::after{content:"";position:absolute;z-index:1;inset-inline:32px;bottom:-62px;height:124px;border-radius:20px;
+  background:var(--sand);box-shadow:0 12px 26px -18px rgba(7,44,73,.35)}
+.app .eh-num{position:absolute;z-index:2;inset-inline-start:32px;bottom:-62px;height:124px;width:calc((100% - 64px)/4);
+  justify-content:center;gap:4px}
+.app .eh-ring{width:auto;height:auto;display:block}
+.app .eh-num svg{display:none}
+.app .eh-num b{font-family:var(--font);font-weight:900;font-size:clamp(40px,4.4vw,58px);color:var(--wm-d);line-height:1.05}
+.app .eh-num>span{font-size:15.5px;color:var(--navy)}
+.app .eh-stats{position:absolute;z-index:2;inset-inline-start:calc(32px + (100% - 64px)/4);inset-inline-end:32px;bottom:-62px;height:124px;
+  margin:0;display:grid;grid-template-columns:repeat(3,1fr)}
+.app .eh-stats span{flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;border:0;position:relative;
+  font-size:15.5px;color:var(--navy)}
+.app .eh-stats span::before{content:"";position:absolute;inset-inline-start:0;top:20%;bottom:20%;width:1px;background:var(--hair)}
+.app .eh-stats span:first-child{padding:0}
+.app .eh-stats span:nth-child(3){order:-1}
+.app .eh-stats b{font-family:var(--font);font-weight:900;font-size:clamp(30px,3.2vw,44px);color:var(--teal);line-height:1.05}
+
+/* بطاقة المسار: ورقيةٌ متدرّجة كبطاقات الواجهة، لا كحليٌّ ثانٍ تحت البطل */
+.app .tr-feat{background:linear-gradient(180deg,var(--sand) 0%,#FEF9F0 100%);box-shadow:none;border-radius:var(--r);padding:28px}
+.app .tr-feat-pat{display:none}
+.app .tr-feat-k{color:var(--teal)}
+.app .tr-feat h2{font-family:var(--hd);font-weight:900;font-size:clamp(26px,2.6vw,36px);color:var(--navy);line-height:1.3}
+.app .tr-feat p{color:var(--ink-2);font-size:16px}
+.app .tr-feat-bar{background:rgba(0,116,151,.13);height:8px}
+.app .tr-feat-bar.dl-steps{height:64px;max-width:520px;border-radius:0;background:rgba(0,116,151,.13);
+  -webkit-mask:var(--dl-steps) 0 0/100% 100% no-repeat;mask:var(--dl-steps) 0 0/100% 100% no-repeat}
+.app .tr-feat-bar.dl-steps i{border-radius:0}
+.app .tr-feat-bar i{background:var(--teal)}
+.app .tr-feat-m{color:var(--ink-3);font-size:14px}
+
+/* ================= الأرقام ================= */
+.app .kpi{padding:22px}
+.app .kpi .ic,.app .kpi-c .ic{background:var(--sky)!important;color:var(--teal)!important;width:46px;height:46px;border-radius:13px}
+.app .kpi .v,.app .kpi-c .v{font-family:var(--font);font-weight:900;color:var(--navy);font-size:clamp(28px,2.8vw,40px)}
+.app .kpi .l{font-size:15px;color:var(--navy);font-weight:500}
+.app .kpi .d{font-size:13.5px}
+/* لوحة إدارة التدريب: البطاقات الأربع بعد البطل تصير لوح أرقامٍ ورقيًّا يتراكب على ذيله */
+.app .hero:has(+ .grid.g4){padding-bottom:96px}
+.app .hero + .grid.g4{position:relative;z-index:2;width:calc(100% - 64px);margin:-64px auto 40px!important;gap:0;
+  background:var(--sand);border-radius:20px;padding:22px 10px;box-shadow:0 22px 48px -24px rgba(7,44,73,.35)}
+.app .hero + .grid.g4>.kpi{background:transparent;border:0;box-shadow:none;border-radius:0;padding:4px 18px;text-align:center;position:relative}
+.app .hero + .grid.g4>.kpi+.kpi::before{content:"";position:absolute;inset-inline-start:0;top:12%;bottom:12%;width:1px;background:var(--hair)}
+.app .hero + .grid.g4>.kpi .ic{display:none}
+.app .hero + .grid.g4>.kpi .v{color:var(--teal);font-size:clamp(30px,3.2vw,44px);text-align:center!important;justify-content:center}
+.app .hero + .grid.g4>.kpi .l{font-size:15.5px}
+.app .hero + .grid.g4>.kpi .d{font-size:13.5px;color:var(--ink-3)!important}
+.app .hero .ring b{color:var(--gold)}
+
+/* أرقامٌ في صناديق سماوية متراصّة (مثل «سجلي») ← صفّ أرقام بفواصل رفيعة */
+.app .grid>div[style*="background:var(--sky-3)"]{background:transparent!important;border-radius:0!important;position:relative;text-align:center}
+.app .grid:has(> div[style*="background:var(--sky-3)"]){gap:0!important}
+.app .grid>div[style*="background:var(--sky-3)"]+div::before{content:"";position:absolute;inset-inline-start:0;top:12%;bottom:12%;width:1px;background:var(--hair)}
+.app .grid>div[style*="background:var(--sky-3)"] b{font-weight:900!important;font-size:28px!important;color:var(--teal)!important}
+
+/* ================= الأزرار ================= */
+.app .btn,.mask .btn{border-radius:13px;min-height:46px;padding:0 20px;font-weight:700;font-size:15px}
+.app .btn.sm,.mask .btn.sm{min-height:38px;padding:0 14px;font-size:14px;border-radius:11px}
+.app .btn.sec,.mask .btn.sec{background:#fff;color:var(--teal);border:1.5px solid rgba(0,116,151,.35)}
+.app .btn.sec:hover,.mask .btn.sec:hover{background:var(--sky-3);color:var(--teal)}
+.app .btn.ghost,.mask .btn.ghost{background:var(--pp);color:var(--navy)}
+.app .btn.ghost:hover,.mask .btn.ghost:hover{background:var(--sand)}
+.app .btn:not(.ghost):not(.sec):not(.gold):hover{box-shadow:0 10px 22px -12px rgba(0,116,151,.7)}
+
+/* ================= الشارات والتنبيهات ================= */
+.app .tag,.mask .tag{border-radius:9px;padding:3px 10px;font-size:13px;background:var(--pp);color:var(--navy)}
+.app .tag.demo,.mask .tag.demo{background:var(--pp);border:0;color:var(--ink-3);font-size:12px}
+.app .tag.navy{background:var(--navy);color:#fff}
+.app .tag.ok,.mask .tag.ok{background:#E2F3EB;color:#1E6B4E}
+.app .tag.warn,.mask .tag.warn{background:rgba(222,164,112,.22);color:#7A4A18}
+.app .tag.bad,.mask .tag.bad{background:rgba(195,111,97,.16);color:#8F3B2B}
+.app .tag.gold,.mask .tag.gold{background:rgba(222,164,112,.22);color:#7A4A18}
+.app .note,.mask .note{background:rgba(157,218,229,.26);border:0;border-radius:14px;font-size:14.5px;padding:14px 16px}
+.app .note.warn,.mask .note.warn{background:rgba(222,164,112,.18);color:#7A4A18}
+.app .note.bad,.mask .note.bad{background:rgba(195,111,97,.14);color:#7A2E20}
+
+/* ================= التبويبات ================= */
+.app .emp-sub button{border:0;background:var(--pp);color:var(--ink-2);min-height:44px;border-radius:13px;font-size:15px}
+.app .emp-sub button.on{color:#fff;background:transparent}
+.app .emp-sub>.ui-pill{border-radius:13px}
+.app .tabs{border-bottom:1px solid var(--hair)}
+.app .tabs button{font-size:15.5px;padding:12px 18px}
+.app .pill{border:0;background:var(--pp);border-radius:12px;font-size:14.5px;padding:8px 16px}
+.app .pill.on{background:var(--navy);color:#fff}
+
+/* ================= الجداول ================= */
+.app th{background:var(--pp);border-bottom:0;color:var(--ink-2);font-weight:700;font-size:13.5px;padding:13px 14px}
+.app thead tr>th{border-radius:0}
+.app thead tr>th:first-child{border-start-start-radius:12px}
+.app thead tr>th:last-child{border-start-end-radius:12px}
+.app table{border-collapse:separate;border-spacing:0}
+.app td{border-bottom:1px solid var(--hair-2);padding:15px 14px;font-size:15px}
+.app tbody tr:hover td{background:rgba(247,243,237,.5)}
+.app .list-i{border-bottom:1px solid var(--hair-2)}
+
+/* المستخدمون: الحالة نقطةٌ ملوّنة، وأزرار الصف بلا إطار */
+
+.app .urow-b{border:0!important;background:transparent!important;color:var(--ink-3)}
+.app .urow-b:hover{background:var(--pp)!important}
+.app td .btn.ghost.sm{background:transparent;color:var(--teal)}
+.app td .btn.ghost.sm:hover{background:var(--pp)}
+
+/* ================= الحقول ================= */
+.app .field label,.mask .field label{font-size:14.5px;color:var(--navy);font-weight:500}
+.app .inp,.mask .inp{border:1.5px solid transparent;background:var(--pp);border-radius:12px;min-height:48px;padding:10px 14px;font-size:15.5px}
+.app textarea.inp,.mask textarea.inp{min-height:96px}
+.app .inp:focus,.mask .inp:focus{background:#fff;border-color:var(--teal);box-shadow:0 0 0 4px rgba(0,116,151,.1)}
+.app .pbar,.mask .pbar{background:rgba(0,116,151,.12)}
+
+/* ================= النوافذ ================= */
+.mask{background:rgba(7,44,73,.38);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.mask .modal{border-radius:24px;box-shadow:0 30px 80px -20px rgba(7,44,73,.45)}
+.mask .m-h{background:#fff;color:var(--navy);padding:26px 28px 12px}
+.mask .m-h .pattern{display:none}
+.mask .m-h,.mask .m-f{flex:none}
+.mask .m-h>div[style*="color:var(--sky)"]{color:var(--ink-3)!important}
+.mask .m-h h3{font-family:var(--hd);font-weight:900;font-size:30px;line-height:1.25;color:var(--navy)}
+.mask .m-h p,.mask .m-h small,.mask .m-h .small{color:var(--ink-3)!important}
+.mask .m-x{background:var(--pp);color:var(--navy);border-radius:12px}
+.mask .m-x:hover{background:var(--sand)}
+.mask .m-f{background:#fff;border-top:1px solid var(--hair-2)}
+/* اللوح الجانبي للنماذج الطويلة (يضعه design.js) */
+.mask.dl-drawer{display:block;padding:0}
+.mask.dl-drawer .modal.dl-drawer{position:fixed;inset-block:0;left:0;max-width:600px;width:100%;max-height:none;height:100%;
+  border-radius:0 28px 28px 0;display:flex;flex-direction:column;animation:dlIn .26s cubic-bezier(.2,.8,.3,1)}
+.mask.dl-drawer .modal.dl-drawer .m-b{flex:1;overflow:auto}
+.mask .modal.dl-drawer .m-h{display:flex;flex-direction:column}
+.mask .modal.dl-drawer .m-h h3{order:-1;padding-inline-end:56px}
+.mask .modal.dl-drawer .m-h .m-x{position:absolute;top:24px;inset-inline-end:24px}
+.mask .modal.dl-drawer .m-f{justify-content:flex-start}
+.mask .modal.dl-drawer .m-f .btn:not(.sec):not(.ghost){order:-1;flex:1;min-height:52px}
+/* اختيارات متعددة قصيرة في اللوح (مثل الصفات) أزرارُ اختيارٍ لا مربعات */
+.mask .modal.dl-drawer .row.wrap>.chk{position:relative;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;
+  background:var(--pp);color:var(--navy);font-size:15px;font-weight:500;cursor:pointer}
+.mask .modal.dl-drawer .row.wrap>.chk input{position:absolute;opacity:0;pointer-events:none}
+.mask .modal.dl-drawer .row.wrap>.chk:has(input:checked){background:var(--navy);color:#fff;font-weight:700}
+.mask .modal.dl-drawer .row.wrap>.chk:has(input:checked)::before{content:"✓";color:var(--sky);font-weight:800}
+.mask .modal.dl-drawer .row.wrap>.chk:has(input:focus-visible){outline:2px solid var(--teal);outline-offset:2px}
+@keyframes dlIn{from{transform:translateX(-40px);opacity:0}to{transform:none;opacity:1}}
+
+/* ================= الجوال ================= */
+@media(max-width:900px){
+  .side{background:var(--navy)}
+  .top{padding:10px 16px}
+  .top::before{content:"";flex:none;width:36px;height:36px;background:url(/dal.svg) center/contain no-repeat}
+  /* «بيانات تجريبية» سطرٌ واحد في الجوال: الشارة وحدها (وزرّ الإخفاء لمن له) */
+  .demo-bar{flex-wrap:nowrap;white-space:nowrap;overflow:hidden;font-size:12px;padding:6px 16px;line-height:1.5}
+  .demo-bar>span{display:none}
+  .demo-bar button{margin-inline-start:auto;overflow:hidden;text-overflow:clip}
+  /* بطاقة الجولة التعريفية فوق الشريط السفلي لا عليه */
+  .coach-bar{bottom:calc(92px + env(safe-area-inset-bottom,0px))!important}
+  /* رئيسية الموظف: الصورة أعلى البطل، والأرقام لوحٌ ٢×٢ متراكب */
+  .app .eh-hero{padding:30px 22px 150px;margin-bottom:150px;min-height:0}
+  .app .eh-txt{max-width:none}
+  .app .eh-in::after{inset-inline:12px;bottom:-130px;height:220px}
+  .app .eh-num{inset-inline-start:12px;bottom:-20px;height:110px;width:calc((100% - 24px)/2);order:0;margin:0}
+  .app .eh-stats{inset-inline:12px;bottom:-130px;height:220px;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+  .app .eh-stats span:nth-child(3){grid-column:2;grid-row:1}
+  .app .eh-stats span:nth-child(1){grid-column:1;grid-row:2}
+  .app .eh-stats span:nth-child(2){grid-column:2;grid-row:2}
+  .app .eh-stats span:nth-child(1)::before{display:none}
+  .app .eh-stats span{font-size:14px}
+  .app .eh-num>span{font-size:14px}
+  .app .eh-cta{gap:12px}
+  /* لوحة إدارة التدريب: لوح الأرقام ٢×٢ */
+  .app .hero:has(+ .grid.g4){padding-bottom:80px}
+  .app .hero + .grid.g4{width:calc(100% - 24px);grid-template-columns:1fr 1fr!important;row-gap:16px;padding:16px 4px}
+  .app .hero + .grid.g4>.kpi:nth-child(3)::before{display:none}
+  .app .hero + .grid.g4>.kpi{padding:4px 10px}
+  .icon-btn,.user-chip{background:none}
+  .content{padding:14px 16px calc(110px + env(safe-area-inset-bottom,0px))}
+  .demo-bar{padding:6px 16px}
+  .app .page-h{margin:4px 0 22px}
+  .app .page-h h1{font-size:34px}
+  .app .card.pad,.app .card .pad{padding:18px}
+  /* تقرير أداء المدرب: كل برنامج بطاقة، وأرقامه الأربعة ظاهرة بلا تمرير.
+     التسميات هي رؤوس الجدول نفسها، فلا نصّ جديد. */
+  #trrep table{min-width:0}
+  #trrep thead{display:none}
+  #trrep tbody,#trrep tr{display:block}
+  #trrep tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;padding:14px 18px;border-bottom:1px solid var(--hair-2)}
+  #trrep td{display:block;min-width:0!important;border:0;padding:0;font-size:15px;text-align:start}
+  #trrep td:nth-child(1){grid-column:1/-1;font-size:12.5px;color:var(--ink-3)}
+  #trrep td:nth-child(2){grid-column:1/-1;font-weight:700;font-size:16px;margin-top:-6px}
+  #trrep td:nth-child(n+3){font-weight:800;font-size:18px;color:var(--teal)}
+  #trrep td:nth-child(n+3)::before{display:block;font-size:12.5px;font-weight:500;color:var(--ink-3)}
+  #trrep td:nth-child(3)::before{content:"المسجلون"}
+  #trrep td:nth-child(4)::before{content:"نسبة الإكمال"}
+  #trrep td:nth-child(5)::before{content:"متوسط نتائج الاختبارات"}
+  #trrep td:nth-child(6)::before{content:"الرضا"}
+  #trrep td[colspan]{grid-column:1/-1}
+  #trrep td[colspan]::before{content:none}
+  /* الشريط السفلي يحلّ محلّ زر القائمة */
+  .hamb{display:none!important}
+  .app:has(.side.open) .dl-tabbar{display:none}
+  .emp-tabs.dl-tabbar{display:grid;position:fixed;top:auto;inset-inline:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:40;
+    padding:7px;gap:2px;background:var(--navy);border-radius:20px;box-shadow:0 18px 40px -14px rgba(7,44,73,.6)}
+  .emp-tabs.dl-tabbar>.ui-pill{display:none}
+  /* الإشعارات فوق الشريط السفلي لا عليه (الشريط: 10px من الأسفل + 68px ارتفاعه)، لكل إشعارٍ في المنصة */
+  body:has(.dl-tabbar) .toasts{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+  .emp-tabs.dl-tabbar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;padding:4px 2px;
+    border:0;border-radius:14px;color:rgba(255,255,255,.72);font-size:11.5px;font-weight:500;line-height:1.25;text-align:center;position:relative}
+  .emp-tabs.dl-tabbar button .i{width:22px;height:22px;color:inherit}
+  .emp-tabs.dl-tabbar button.on{background:rgba(157,218,229,.16);color:#fff;font-weight:700}
+  .emp-tabs.dl-tabbar button.on .i{color:var(--sky)}
+  .emp-tabs.dl-tabbar .badge{position:absolute;top:3px;inset-inline-end:calc(50% - 22px);margin:0;min-width:18px;height:18px;font-size:10.5px;
+    background:var(--gold);color:var(--navy)}
+  .mask.dl-drawer .modal.dl-drawer{inset:auto 0 0 0;height:auto;max-height:92vh;max-width:none;border-radius:24px 24px 0 0;animation:dlUp .26s cubic-bezier(.2,.8,.3,1)}
+  .mask .m-h h3{font-size:26px}
+  @keyframes dlUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+}
+
+
+/* ======================================================================
+   مراجعة شاملة (المحادثة العامة، 2026-12-09): تحاذٍ وتوحيد
+   ====================================================================== */
+/* النص المساعد: تباينٌ أعلى وحجمٌ أدنى 13px */
+.app,.mask{--ink-3:#5B6B7B}
+.app .small,.app small,.app .h-sub,.app .ins,.mask .small,.mask .ins{font-size:max(13px,1em)}
+.app .muted{color:var(--ink-3)}
+
+/* كلماتٌ عريضة ما زالت تلتصق: مسافةٌ أوسع للأوزان 600 فما فوق */
+.app b,.app strong,.app h1,.app h2,.app h3,.app h4,.app th,.app .btn,.app .nav button,.app .tabs button,.app .emp-sub button,
+.mask b,.mask strong,.mask h3,.mask .btn{word-spacing:.2em}
+.app .num,.app b.num,.mask .num{word-spacing:normal}
+/* ذيل «ر» في الخط العريض يأكل المسافة في النص الجاري، والعناوين الكبيرة لا تحتاج تفريجًا */
+.app td b,.app td strong,.app th,.app .tag,.app .list-i b,.app .tk-body b,.app .card b,.app td:first-child{word-spacing:.28em}
+.app h1,.app .page-h h1,.app .hero h1,.app .eh-hero h1,.app h2,.app .card h3,.app .emp-h2,.app h3.sec-h,.mask .m-h h3{word-spacing:.05em}
+/* لا كلماتٍ يتيمة في آخر السطر */
+.app p,.app .small,.app .h-sub,.app .ins,.app td,.app .d,.app .l,.app h1,.app h2,.app h3,.app li{text-wrap:pretty}
+
+/* عناوين البطاقات والأقسام بزنبرك كما في النموذج */
+.app .card h3,.app .card>.pad>h3,.app .emp-h2,.mask .m-b h3{font-family:var(--hd);font-weight:900;font-size:clamp(21px,1.9vw,26px);line-height:1.35;color:var(--navy);word-spacing:normal}
+.app .card h3 .tag,.app .card h3 small{font-family:var(--font)}
+
+/* البطاقات لا تتمطّط لتساوي جارتها فتترك فراغًا تحتها */
+.app .grid.g-21,.app .grid.g-12,.app .grid.g2,.app .grid.g3:not(:has(> .kpi)),.app .emp-cols{align-items:start}
+
+/* ظلٌّ أخفّ وأقصر */
+.app .card{box-shadow:0 10px 24px -20px rgba(7,44,73,.35)}
+.app .hero,.app .eh-hero{box-shadow:0 16px 32px -26px rgba(7,44,73,.55)}
+
+/* آخر عنصر في القائمة بلا خطٍّ تحته */
+.app .list-i:last-child,.app .dl>*:last-child,.app .rate-row:last-child{border-bottom:0}
+
+/* حجمٌ افتراضي للصورة الرمزية؛ تغلبه القواعد الأخصّ (user-chip وum-h وrole-opt) والأنماط المضمّنة */
+.av{width:40px;height:40px;font-size:14px}
+/* الصور الرمزية: دائرةٌ لا تنضغط، سماويةٌ بحرفٍ كحلي */
+.app .av,.mask .av{flex:0 0 auto;aspect-ratio:1;border-radius:50%;background:var(--sky)!important;color:var(--navy)!important;
+  font-weight:800;letter-spacing:0;overflow:hidden;white-space:nowrap;line-height:1}
+.app .user-chip .av{background:var(--navy)!important;color:#fff!important;border-radius:11px}
+
+/* شارات العدد: لونٌ واحد (المرجاني للتنبيه)، وفي القائمة عند الحافة */
+.app .badge,.app .icon-btn .dot,.app .nav .badge,.emp-tabs .badge{background:var(--clay)!important;color:#fff!important}
+.app .nav button.on .badge{background:var(--clay)!important;color:#fff!important}
+.app .nav button>span:not(.badge){flex:1;min-width:0}
+.app .nav .badge{margin-inline-start:auto}
+
+/* الأزرار الثانوية شكلٌ واحد: ورقي */
+.app .btn.sec,.mask .btn.sec{background:var(--pp);color:var(--navy);border:0}
+.app .btn.sec:hover,.mask .btn.sec:hover{background:var(--sand);color:var(--navy)}
+.app .hero .btn.sec,.app .eh-hero .btn.sec{background:rgba(255,255,255,.1);color:#fff}
+.app .btn,.mask .btn{min-height:44px}
+.app .btn.sm,.mask .btn.sm{min-height:38px}
+.app .card .btn.sm,.app .card .btn.ghost{align-self:center}
+.app .page-h .btn{align-self:flex-end}
+
+/* أرقامٌ متجاورة: لوحٌ واحد بفواصل رفيعة، لا صناديق منفصلة */
+.app .grid:has(> .kpi):not(.hero + .grid),.app .grid:has(> .kpi-c){gap:0;background:#fff;border:1px solid #F0EEEA;border-radius:var(--r);
+  box-shadow:0 10px 24px -20px rgba(7,44,73,.35);padding:8px 0;margin-bottom:24px}
+.app .grid:has(> .kpi):not(.hero + .grid)>.kpi,.app .grid:has(> .kpi-c)>.kpi-c{background:transparent;border:0;box-shadow:none;border-radius:0;position:relative;padding:14px 22px}
+.app .grid:has(> .kpi):not(.hero + .grid)>.kpi+.kpi::before,.app .grid:has(> .kpi-c)>.kpi-c+.kpi-c::before{content:"";position:absolute;inset-inline-start:0;top:16%;bottom:16%;width:1px;background:var(--hair)}
+.app .grid:has(> .kpi):not(.hero + .grid)>.kpi .ic{display:none}
+.app .grid:has(> .kpi):not(.hero + .grid)>.kpi .v,.app .grid:has(> .kpi-c)>.kpi-c .v{color:var(--teal)}
+.app .kpi .v.num,.app .kpi-c .v.num,.app .kpi .v,.app .kpi-c .v{direction:rtl;text-align:start;unicode-bidi:normal}
+.app .kpi-c .t{font-size:15px;font-weight:600}
+.app .kpi-c{align-items:flex-start;text-align:start}
+.app h3.sec-h{font-family:var(--hd);font-weight:900;font-size:clamp(22px,2vw,28px);margin:32px 2px 14px!important;color:var(--navy)}
+.app .btn[data-act="rb-export"],.app .btn[data-act="tr-export"]{background:var(--pp);color:var(--navy)}
+.app b + .tag,.app b + .tag.demo,.app td .tag.demo,.app .num + .tag{margin-inline-start:8px}
+/* غلاف التقرير: بلا خلفيةٍ ورقية ملاصقة، والحاشية بهامش */
+.app #rbrep{background:transparent!important}
+.app #rbrep>.ins{padding:0 4px;margin-top:4px}
+/* دليل التشغيل: عمودان متساويان */
+.app .grid.g-12:has(> .card > ol){grid-template-columns:1fr 1fr}
+/* كيركباتريك: ورقيٌّ بلا إطار في اللوحة وفي شاشة الأثر معًا */
+.app .card.pad:has(> div > .kv-val){background:var(--pp);border:0;box-shadow:none;display:flex;flex-direction:column;align-items:flex-start}
+.app .card.pad:has(> div > .kv-val)>.btn{margin-top:auto!important;background:#fff;color:var(--teal);border:1.5px solid rgba(0,116,151,.3)}
+.app .card.pad:has(> div > .kv-val)>.small{margin-bottom:12px}
+.app .grid:has(> .card.pad > div > .kv-val){align-items:stretch}
+.app input.inp:not([type=checkbox]):not([type=radio]),.app select.inp,.mask input.inp:not([type=checkbox]):not([type=radio]),.mask select.inp{height:48px;min-height:48px;box-sizing:border-box}
+.app .card:has(input[type=date]) .btn{min-height:48px}
+.app .sel-bar>*{align-self:flex-end!important}
+.app .sel-bar:has(.dl-date),.app .row:has(> .field .dl-date),.app .fgrid:has(.dl-date){margin-bottom:18px}
+.dl-dwrap{position:relative;display:inline-block;vertical-align:top;min-width:0}
+.dl-dwrap>input{width:100%}
+.dl-date{position:absolute;top:100%;inset-inline-start:4px;margin-top:3px;font-size:13px;line-height:1.3;color:var(--ink-3);white-space:nowrap;pointer-events:none}
+.app .kpi-c .v{font-family:var(--font);font-weight:900}
+/* صناديق «سجلي» و«حسابي» السماوية الصغيرة */
+.app [style*="background:var(--sky-3)"][style*="text-align:center"]{background:transparent!important}
+
+/* حجم المجموعات: العنوان فوق رقمه، بفواصل */
+.app .grid.g4>.rate-row[style*="border:0"]{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:2px;padding:10px 14px!important;
+  border-inline-start:1px solid var(--hair)!important;min-height:0}
+.app .grid.g4>.rate-row[style*="border:0"] b{font-weight:900;font-size:22px;color:var(--teal)}
+
+/* الملاحظات: سماويةٌ بأيقونة (i)، والتحذير دافئٌ خفيف بأيقونته */
+.app .note,.mask .note{position:relative;padding-inline-start:44px}
+.app .note::before,.mask .note::before{content:"i";position:absolute;inset-inline-start:14px;top:13px;width:20px;height:20px;border-radius:50%;
+  border:1.6px solid currentColor;display:grid;place-items:center;font:700 12px/1 var(--font);opacity:.8}
+.app .note.warn::before,.mask .note.warn::before,.app .note.bad::before,.mask .note.bad::before{content:"!"}
+.app .outlook-tag{background:var(--pp);color:var(--navy);border-radius:9px}
+
+/* «يحتاج انتباهك»: أيقونةٌ زرقاء على سماوي، والمرجاني للتأخّر وحده */
+.app .list-i>.tag[style*="width:36px"]{background:var(--sky)!important;color:var(--teal)!important}
+.app .list-i>.tag.bad[style*="width:36px"]{background:rgba(195,111,97,.16)!important;color:var(--clay)!important}
+
+/* «تعلّم»: أرقام المحاور مربعٌ سماوي بأيقونةٍ زرقاء لا كحليٌّ أصم */
+.app .tr-n{background:var(--sky)!important;color:var(--teal)!important}
+/* الدرس التالي: مصغّرةٌ صافية وزرّ تشغيلٍ واحد */
+.app .eh-thumb{background:linear-gradient(170deg,#0C3A5E,#072C49)!important}
+.app .eh-thumb img{opacity:.12}
+.app .eh-next>.eh-play,.app .eh-next>i:last-child{display:none}
+
+/* كيركباتريك وأشباهها: صناديقٌ سماوية بإطار ← ورقيةٌ بلا إطار */
+.app .card [style*="background:var(--sky-3)"][style*="border"]{background:var(--pp)!important;border:0!important}
+
+/* الخط الزمني في «سجلي»: على مراكز النقاط، ولا يتجاوز آخرها */
+.app .tl:before{inset-inline-start:12px;bottom:28px}
+
+/* الحلقة: الرقم في المركز */
+.app .ring b,.app .ring div{line-height:1}
+
+/* حقول النص: بلا مقبض تكبير، والقوائم المنسدلة بسهمٍ رفيع */
+.app textarea.inp,.mask textarea.inp{resize:none}
+.app select.inp,.mask select.inp,.app select:not([multiple]),.mask select:not([multiple]){-webkit-appearance:none;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B6B7B' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-size:18px;background-position:left 14px center;padding-inline-end:42px}
+
+/* التواريخ بأرقامٍ جدولية */
+.app input[type=date],.mask input[type=date]{font-variant-numeric:tabular-nums}
+
+/* الرسم البياني: الأشهر كاملة و13px على الأقل، والمحور يمينًا */
+.app .chart text{font-size:13px;fill:var(--ink-3)}
+.app .chart text.mo{font-size:13px}
+
+/* رئيسية الموظف: «المطلوب منك» و«مقترح لك» بحافةٍ واحدة، والأيقونات أعلى البطاقة */
+.app .emp-rec{background:transparent;border:0;box-shadow:none;padding:0!important}
+.app .emp-rec .emp-h2{margin:10px 2px 10px!important}
+.app .tk{align-items:flex-start}
+.app .tk .tk-btn{align-self:center}
+
+/* الإشعارات الفارغة */
+.app .mail .empty,.app .mail-l .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:200px}
+
+/* التوقيع ثابتٌ تحت حالة الحفظ */
+.side-foot::after{content:"Powered by Abdulrahman Alomar";display:block;direction:ltr;text-align:right;font-size:11px;color:rgba(255,255,255,.55);margin-top:4px;word-spacing:normal}
+html.side-off .side-foot::after{display:none}
+
+/* التبويبات: صفٌّ واحدٌ يتمرّر أفقيًّا مع تلاشٍ عند الحافة، بشكلٍ واحد (تسطير) */
+.app .tabs,.app .emp-sub{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none;
+  -webkit-mask-image:linear-gradient(to left,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 28px),transparent)}
+.app .tabs::-webkit-scrollbar,.app .emp-sub::-webkit-scrollbar{display:none}
+.app .tabs button,.app .emp-sub button{flex:none}
+.app .emp-sub{gap:4px;margin:0 0 22px;border-bottom:1px solid var(--hair)}
+.app .emp-sub button{background:transparent;border:0;border-radius:0;color:var(--ink-2);font-size:15.5px;padding:12px 18px;min-height:0}
+.app .emp-sub button.on{color:var(--navy);font-weight:700}
+.app .emp-sub>.ui-pill{background:transparent;border-radius:0;border-bottom:3px solid var(--teal)}
+/* العنوان أولًا ثم التبويبات */
+#view:has(> .emp-sub + .page-h),#view>div:has(> .emp-sub + .page-h){display:flex;flex-direction:column}
+#view:has(> .emp-sub + .page-h)>.page-h,#view>div:has(> .emp-sub + .page-h)>.page-h{order:-1;margin-bottom:18px}
+#view:has(> .emp-sub + .page-h)>*,#view>div:has(> .emp-sub + .page-h)>*{min-width:0;flex-shrink:0}
+
+/* منجم الأفكار: داخل عمود المحتوى بزوايا مستديرة، ونصّ الفراغ تحت العارضة */
+.app .mn{margin:0;border-radius:24px}
+.app .mn-empty{margin-top:56px}
+.app .mn-empty b{color:#fff}
+
+/* الإشعارات: بلا رسائل ← لوحٌ واحد بحالة فراغٍ موسّطة */
+.app .mail:has(.mail-l > .empty:only-child){grid-template-columns:1fr;min-height:0}
+.app .mail:has(.mail-l > .empty:only-child)>.mail-r{display:none}
+.app .mail .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:180px;width:100%}
+
+/* بطاقة فلاتر شبه فارغة ← بلا صندوق */
+.app .card.pad:has(> .row.wrap:only-child > .inp){background:transparent;border:0;box-shadow:none;padding:0!important}
+/* الملاحظات كلها سماوية بأيقونة؛ الخطر وحده مرجاني */
+.app .note.warn,.mask .note.warn{background:rgba(157,218,229,.26);color:var(--navy)}
+
+@media(max-width:900px){
+  /* بطاقات الرسائل: لوح القراءة يُخفى حتى تُفتح رسالة */
+  .app .mail-r:has(> .empty:only-child){display:none}
+  .app .row.wrap:has(> .inp){display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .app .row.wrap:has(> .inp)>*{width:100%!important;min-width:0!important;max-width:none!important;flex:none!important}
+  .app .row.wrap:has(> .inp)>input.inp{grid-column:1/-1}
+  .content{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))!important}
+  /* الفلاتر: عرضٌ كامل أو عمودان */
+  .app .adm-bar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .app .adm-bar>*{width:100%!important;min-width:0!important;max-width:none!important}
+  .app .adm-bar>.adm-search,.app .adm-bar>.btn{grid-column:1/-1}
+  .app .grid:has(> .kpi):not(.hero + .grid),.app .grid:has(> .kpi-c){grid-template-columns:1fr 1fr!important}
+  .app .grid:has(> .kpi):not(.hero + .grid)>.kpi:nth-child(odd)::before,.app .grid:has(> .kpi-c)>.kpi-c:nth-child(odd)::before{display:none}
+  .app .grid.g4:has(> .rate-row){grid-template-columns:1fr 1fr!important}
+  .app .grid.g-12:has(> .card > ol){grid-template-columns:1fr}
+  /* في الجوال: شهرٌ بعد شهر بحجمٍ يُقرأ (11px فعليًّا)، بلا قصٍّ ولا تراكب */
+  .app .chart text.mo{font-size:25px}
+  .app .chart text.mo:nth-of-type(even){display:none}
+  .app .chart text.ax{font-size:24px}
+}
+/* الجداول في الجوال: كل صفٍّ بطاقة، والتسمية من رأس العمود (data-th يضعه design.js) */
+@media(max-width:600px){
+  .app table.dl-stack{min-width:0!important}
+  .app table.dl-stack thead{display:none}
+  .app table.dl-stack,.app table.dl-stack tbody,.app table.dl-stack tr,.app table.dl-stack td{display:block;width:auto!important}
+  .app .tbl-wrap:has(table.dl-stack){overflow:visible}
+  .app table.dl-stack tr{padding:12px 16px;border-bottom:1px solid var(--hair-2)}
+  .app table.dl-stack tr:last-child{border-bottom:0}
+  /* كل الخلايا اتجاهها يمين ولو كانت رقمية (td.num ltr في الأصل)، والعنوان عمودٌ ثابت والقيمة بجانبه */
+  .app table.dl-stack td{border:0;padding:4px 0;min-width:0!important;white-space:normal;display:grid;grid-template-columns:8rem minmax(0,1fr);column-gap:12px;align-items:baseline;
+    direction:rtl;text-align:right}
+  .app table.dl-stack td>*{grid-column:2;min-width:0}
+  .app table.dl-stack td[data-th]:not([data-th=""])::before{content:attr(data-th);grid-column:1;grid-row:1 / span 9;font-size:13px;font-weight:500;color:var(--ink-3);word-spacing:normal}
+  .app table.dl-stack td:first-child,.app table.dl-stack td[data-th=""]{display:block}
+  .app table.dl-stack td .bar,.app table.dl-stack td .pbar{width:100%;min-width:120px}
+  .app table.dl-stack td .tag{justify-self:start}
+  .app table.dl-stack td:first-child{font-size:16px;font-weight:700;padding-bottom:6px}
+  .app table.dl-stack td:first-child::before{display:none}
+  .app table.dl-stack td[data-th=""]{justify-content:flex-start;padding-top:8px}
+  .app table.dl-stack td:empty{display:none}
+  .app tbody tr:hover td{background:transparent}
+}
+
+/* حدٌّ أدنى 13px للنص المقروء (أرقام الشارات خارجه) */
+.side-foot .save-st,.side-foot .save-st *{font-size:13px}
+.app .eh-nt em,.app .eh-nm,.app .tr-feat-k,.app .trk em,.app .trk b,.app .tr-pill,.app .tag.mini,.app .tag.demo,
+.app .outlook-tag,.app .ring span,.app .mn span,.app .mn .num{font-size:13px}
+.app [style*="font-size:10px"],.app [style*="font-size:10.5px"],.app [style*="font-size:11px"],.app [style*="font-size:11.5px"],.app [style*="font-size:12px"],
+.mask [style*="font-size:11px"],.mask [style*="font-size:11.5px"],.mask [style*="font-size:12px"]{font-size:13px!important}
+.app .tr-ring span{font-size:13px}
+
+
+/* ===== المراجعة الثانية (2026-12-10) ===== */
+/* M2: المستوى الثاني من التبويبات شرائح صغيرة لا تسطيرٌ ثانٍ */
+#view:has(> .emp-sub) .tabs{border-bottom:0;gap:6px;-webkit-mask-image:none;mask-image:none}
+#view:has(> .emp-sub) .tabs>.ui-pill{display:none}
+#view:has(> .emp-sub) .tabs button{background:var(--pp);border:0;border-radius:10px;padding:8px 14px;font-size:14.5px}
+#view:has(> .emp-sub) .tabs button.on{background:var(--navy);color:#fff}
+/* التلاشي على حافة التبويبات عند الفيضان فقط (design.js يضع dl-ovf) */
+.app .tabs:not(.dl-ovf),.app .emp-sub:not(.dl-ovf){-webkit-mask-image:none;mask-image:none}
+/* M3: كيركباتريك في اللوحة لوحٌ واحد بزاوية 16 وخطوطٍ داخلية */
+.app .grid:has(> div[style*="sky-3"][style*="border"]){gap:0!important;background:var(--pp);border-radius:16px;padding:6px 0}
+.app .grid>div[style*="sky-3"][style*="border"]{background:transparent!important;border:0!important;border-radius:0!important;text-align:start;padding:14px 18px!important}
+.app .grid>div[style*="sky-3"] .unit,.app .kv-val .unit,.app .kv-val small{font-size:14px}
+/* M4: لا خطّ قبل أول عنصرٍ في الصف */
+.app .grid.g4>.kpi-c:nth-child(4n+1)::before,.app .grid.g4>.kpi:nth-child(4n+1)::before,.app .grid.g4>div:nth-child(4n+1)::before{display:none}
+.app .grid.g4>.rate-row[style*="border:0"]:nth-child(4n+1){border-inline-start:0!important}
+/* M6: عناوين أرقام التقارير بارتفاعٍ واحد */
+.app .kpi-c .t{min-height:2.7em;line-height:1.35}
+.app .kpi-c .ins{text-wrap:balance}
+/* M7: «المطلوب منك» و«مقترح لك» على خطٍّ واحد */
+.app .emp-cols .emp-h2{margin:0 2px 14px!important;line-height:1.3}
+/* M8: مقدّمة «تعلّم» في الوسط رأسيًّا */
+.app .tr-hero{align-items:center}
+.app .tr-hero-t>h2{margin-top:0}
+.app .tr-hero-t>:empty{display:none}
+/* M9: منطقة الخطر بفجوةٍ قياسية */
+.app section.card[style*="border-color: var(--clay"],.app section.card[style*="border-color:var(--clay"]{margin-block:24px}
+/* M10: صفوف الأقسام */
+.app .rate-row .small{white-space:nowrap}
+.app .rate-row>span:first-child{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+/* M15: ترويسة الجدول بلا تدوير (ملاصقةٌ لحدّي البطاقة) */
+.app thead tr>th:first-child,.app thead tr>th:last-child{border-radius:0}
+/* M16: بطاقة فلاتر شبه فارغة بلا صندوق */
+.app .card.pad:has(> .sel-bar:only-child){background:transparent;border:0;box-shadow:none;padding:0!important}
+/* M17: هامش تحت عنوان البطاقة قبل الجدول */
+.app .card>.pad:has(+ .tbl-wrap),.app .card>.pad:has(+ table){padding-bottom:16px!important}
+/* M19 وما يشبهه: «تجريبي» داخل صفٍّ مرن */
+.app td:first-child:has(.tag){row-gap:4px}
+/* منخفضة */
+.app .side-foot .save-st{white-space:nowrap}
+.app .tl{padding-bottom:0}
+.app .tl:before{bottom:34px}
+
+.app .chart text{fill:var(--ink-2)}
+.app .row:has(> .inp) .btn,.app .row:has(> input) .btn{min-height:48px}
+.app .chk{align-items:flex-start}
+.app .chk>input+*{flex:1}
+[dir=ltr].num,.app input[type=email],.app .dl-latin,.app [dir=ltr],.app .uc-t small,.app .um-h small,.app .user-chip small,.mask [dir=ltr],.mask input[type=email]{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,var(--font)}
+@media(max-width:900px){
+  /* M4/M5: ثلاثة أرقام في صفٍّ واحد حيث تتّسع */
+  .app .grid:has(> .kpi:nth-child(3):last-child):not(.hero + .grid){grid-template-columns:repeat(3,1fr)!important}
+  .app .grid:has(> .kpi:nth-child(3):last-child):not(.hero + .grid)>.kpi:nth-child(3)::before{display:block}
+  .app .grid:has(> .kpi:nth-child(3):last-child)>.kpi{padding:12px 10px}
+  .app .grid.g3:has(> div[style*="sky-3"]){grid-template-columns:repeat(3,1fr)!important}
+  .app .grid:has(> div[style*="sky-3"][style*="border"]){grid-template-columns:1fr 1fr!important}
+  .app .grid>div[style*="sky-3"]:nth-child(odd)::before{display:none}
+  .app .grid.g4>.rate-row[style*="border:0"]:nth-child(odd){border-inline-start:0!important}
+  .app .grid.g4>.rate-row[style*="border:0"]:nth-child(4n+3){border-inline-start:0!important}
+  .app .grid.g4>.rate-row[style*="border:0"]:nth-child(even){border-inline-start:1px solid var(--hair)!important}
+  .app .grid.g4>.kpi-c:nth-child(odd)::before{display:none}
+  .app .grid.g4>.kpi-c:nth-child(even)::before{display:block}
+  /* M12/M13: البريد والمسمى تحت الاسم بخطٍّ عادي */
+  .app table.dl-stack td:first-child .small,.app table.dl-stack td:first-child small,.app table.dl-stack td:first-child .muted{display:block;font-size:13.5px;font-weight:400;color:var(--ink-3)}
+  .app table.dl-stack td .av{display:grid;font-size:14px;font-weight:800;color:var(--navy)}
+  .app table.dl-stack td .small.num,.app table.dl-stack td.num .small{font-size:13.5px;font-weight:400;color:var(--ink-3)}
+  /* M14/M16: الفلاتر وأزرار التصدير */
+  .app .sel-bar{display:grid!important;grid-template-columns:1fr 1fr;gap:26px 8px}
+  .app .sel-bar>*{width:100%!important;min-width:0!important;margin:0!important}
+  .app .sel-bar>*:has(.btn){display:grid;grid-template-columns:1fr 1fr;gap:8px;grid-column:1/-1}
+  .app .sel-bar .field,.app .sel-bar .dl-dwrap,.app .sel-bar .inp{width:100%!important}
+  /* M18: رأس لوحة التحكم */
+  .app .hero{flex-direction:column;align-items:stretch}
+  .app .hero .ring{align-self:center}
+  .app .hero div[style*="display:flex"]>.btn{flex:1 1 100%}
+  .app .eh-hero{padding-bottom:118px}
+}
+
+/* فحص dal-visual-qa: عنوان مقدّمة «تعلّم» كان كحليًّا على الكحلي (تباين 1.00) */
+.app .tr-hero h2,.app .hero h2,.app .eh-hero h2{color:#fff}
+@media(max-width:900px){
+  /* القائمة الكاملة خارج الشاشة مخفيةٌ تمامًا حتى تُفتح، فلا تُعدّ عنصرًا خارج العرض ولا يصلها التنقّل بالمفاتيح */
+  .side:not(.open){visibility:hidden;transition:transform .25s,visibility 0s .25s}
+  .side.open{visibility:visible;transition:transform .25s}
+}
+
+/* ===== من الفحص بالعين (dal-visual-qa، 375 شريحة) ===== */
+/* لوحات الأرقام: الرقم فوق العنوان في كل مكان */
+.app .grid.g4>.rate-row[style*="border:0"]{flex-direction:column-reverse;justify-content:flex-end}
+.app .kpi-c .v{order:-1}
+.app .kpi-c .t{min-height:0}
+/* لوحات الأرقام محاذاتها واحدة: في الوسط */
+.app .grid:has(> .kpi):not(.hero + .grid)>.kpi,.app .grid:has(> .kpi-c)>.kpi-c{text-align:center;align-items:center}
+.app .grid:has(> .kpi):not(.hero + .grid)>.kpi .v,.app .grid:has(> .kpi-c)>.kpi-c .v{text-align:center!important}
+/* لوحة الرئيسية: العناوين على خطٍّ واحد مهما اختلف حجم الرقم */
+.app .eh-num,.app .eh-stats span{justify-content:flex-end!important;padding-bottom:22px!important}
+/* البريد أصغر من الاسم وبوزنٍ عادي */
+.app td .dl-latin,.app td.num .dl-latin{font-size:14px;font-weight:400;color:var(--ink-2)}
+.app td .tag.demo,.app td .dl-latin + .tag,.app .tag + .tag{margin-inline-start:6px}
+/* ما لا يُكسر: التواريخ (dl-nw من design.js)، والعدد ووحدته، والنسب */
+.app .dl-nw,.app td.num{white-space:nowrap}
+/* التوقيع */
+.side-foot::after{font-size:12px}
+/* أيقونة تصدير لكل زرّ تصدير (Excel/PDF) بلا أيقونة */
+.app .btn[data-fmt]:not(:has(svg))::before,.app .btn[data-act="exp-audit"]:not(:has(svg))::before{content:"";width:16px;height:16px;flex:none;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h9l4 4v14H6z'/%3E%3Cpath d='M14 3v5h5M9 13h7M9 17h5'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h9l4 4v14H6z'/%3E%3Cpath d='M14 3v5h5M9 13h7M9 17h5'/%3E%3C/svg%3E") center/contain no-repeat}
+@media(max-width:900px){
+  /* القيم الطويلة (البريد) لا تخرج عن عمودها */
+  .app table.dl-stack td{overflow-wrap:anywhere}
+  .app table.dl-stack td .dl-latin{overflow-wrap:anywhere;word-break:break-all}
+  /* لوحة من ثلاثة أرقام: ثلاثة أعمدة */
+  .app .grid:has(> :nth-child(3):last-child)>div[style*="sky-3"]{min-width:0}
+  .app .grid:has(> div[style*="sky-3"]:nth-child(3):last-child){grid-template-columns:repeat(3,1fr)!important}
+  .app .grid:has(> div[style*="sky-3"]:nth-child(3):last-child)>div:nth-child(odd)::before{display:none}
+  .app .grid:has(> div[style*="sky-3"]:nth-child(3):last-child)>div+div::before{display:block!important}
+  /* الفلاتر: العنصر الأخير الفرد يأخذ الصف كاملًا */
+  .app .adm-bar>*:last-child:nth-child(odd),.app .row.wrap:has(> .inp)>*:last-child:nth-child(odd){grid-column:1/-1}
+  /* «عرض» في صناديق الشهادات لا يخرج عن حدّها */
+  .app .tl-i .row,.app .tl-i>div{flex-wrap:wrap;min-width:0}
+  .app .tl{padding-inline-start:26px}
+}
+
+/* ===== الترحيب والجولات التعريفية (scripts/tour.js) =====
+   بطاقةٌ بيضاء ونصٌّ كحلي وزرٌّ تركوازي. الخلفية تُخفَّت بكحليٍّ شفيف لا بالأسود.
+   حركةٌ واحدة عند الدخول ثم سكون: لا نبض ولا وميض. */
+#dg,#dgt{position:fixed;inset:0;z-index:140;word-spacing:.12em;color:var(--navy);font-family:inherit}
+#dg .dg-scrim{position:absolute;inset:0;background:rgba(7,44,73,.26)}
+.dg-card{position:absolute;inset-inline:0;margin-inline:auto;top:50%;transform:translateY(-50%);width:min(460px,calc(100vw - 32px));
+ max-height:calc(100vh - 48px);overflow:auto;background:#fff;border-radius:22px;padding:30px 28px 22px;
+ box-shadow:0 30px 70px -30px rgba(7,44,73,.55),0 0 0 1px var(--hair-2);animation:dgIn .32s ease-out both}
+@keyframes dgIn{from{opacity:0;transform:translateY(calc(-50% + 10px))}to{opacity:1;transform:translateY(-50%)}}
+.dg-x{position:absolute;top:14px;inset-inline-end:14px;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:#5B6B7B}
+.dg-x:hover{background:var(--pp);color:var(--navy)}
+.dg-x svg{width:18px;height:18px}
+.dg-mark{width:84px;height:84px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;
+ background:radial-gradient(circle,rgba(157,218,229,.55) 0,rgba(157,218,229,.22) 46%,rgba(157,218,229,0) 70%)}
+.dg-mark img{width:40px;height:auto;display:block}
+.dg-card h2{font-family:var(--hd);font-weight:900;font-size:26px;line-height:1.35;color:var(--navy);text-align:center;margin:0;word-spacing:.05em}
+.dg-line{margin:10px 0 0;font-size:15.5px;line-height:1.8;color:#3D5568;text-align:center}
+.dg-pts{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:4px}
+.dg-pts li{display:flex;gap:12px;align-items:flex-start;padding:10px 4px;border-top:1px solid var(--hair-2)}
+.dg-pts li:first-child{border-top:0}
+.dg-ic{flex:none;width:38px;height:38px;border-radius:11px;background:var(--sky-3,#EAF6F8);color:var(--teal);display:grid;place-items:center}
+.dg-ic svg{width:19px;height:19px}
+.dg-pts b{display:block;font-size:15px;font-weight:700;line-height:1.5;word-spacing:.28em}
+.dg-pts li span:not(.dg-ic){display:block;font-size:14px;line-height:1.7;color:#5B6B7B}
+.dg-f{display:flex;align-items:center;gap:12px;margin-top:20px;flex-wrap:wrap}
+#dg .btn,#dgt .btn{border-radius:13px;min-height:46px;padding:0 22px;font-weight:700;font-size:15px;word-spacing:inherit}
+#dg .dg-welcome .dg-f .btn{flex:1}
+.dg-short{width:min(420px,calc(100vw - 32px))}
+.dg-short .dg-f{margin-top:24px}
+/* نصيحة أول زيارة: بطاقةٌ هادئة تحت عنوان الشاشة، بلا تخفيتٍ ولا حركة */
+.app .dg-tip{display:flex;align-items:center;gap:12px;margin:0 0 18px;padding:12px 14px;border-radius:15px;
+ background:#fff;border:1px solid var(--hair);box-shadow:var(--card-sh)}
+.app .dg-tip p{flex:1;min-width:0;margin:0;font-size:14.5px;line-height:1.75;color:var(--navy)}
+.app .dg-tip .dg-ic{width:34px;height:34px}
+.app .dg-tip .dg-link{flex:none}
+#dg .btn:focus-visible,#dgt .btn:focus-visible,.dg-link:focus-visible{outline:2px solid var(--teal);outline-offset:2px;box-shadow:none}
+.dg-link{font:inherit;font-size:14.5px;font-weight:700;color:var(--teal);padding:10px 8px;border-radius:10px;word-spacing:inherit}
+.dg-link:hover{background:var(--sky-3,#EAF6F8)}
+/* الجولة: العنصر مُضاء، وما سواه مُخفَّتٌ بظلٍّ واسع حوله */
+#dgt .dgt-catch{position:absolute;inset:0}
+#dgt.dgt-nospot .dgt-catch{background:rgba(7,44,73,.26)}
+.dgt-spot{position:absolute;display:none;border-radius:14px;pointer-events:none;
+ box-shadow:0 0 0 2px var(--teal),0 0 0 6px rgba(157,218,229,.55),0 0 0 200vmax rgba(7,44,73,.26);
+ transition:top .28s ease,left .28s ease,width .28s ease,height .28s ease}
+.dgt-card{position:absolute;width:340px;background:#fff;border-radius:18px;padding:18px 20px 16px;
+ box-shadow:0 24px 54px -22px rgba(7,44,73,.55),0 0 0 1px var(--hair-2)}
+.dgt-in{animation:dgtIn .28s ease-out both}
+@keyframes dgtIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.dgt-arw{position:absolute;width:14px;height:14px;background:#fff;transform:rotate(45deg);box-shadow:0 0 0 1px var(--hair-2);clip-path:polygon(0 0,100% 0,0 100%)}
+.dgt-card[data-side="left"] .dgt-arw{right:-7px;margin-top:-7px;transform:rotate(135deg)}
+.dgt-card[data-side="right"] .dgt-arw{left:-7px;margin-top:-7px;transform:rotate(-45deg)}
+.dgt-card[data-side="below"] .dgt-arw{top:-7px!important;margin-left:-7px;transform:rotate(45deg)}
+.dgt-card[data-side="above"] .dgt-arw{bottom:-7px;top:auto!important;margin-left:-7px;transform:rotate(-135deg)}
+.dgt-top{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.dgt-n{font-size:13px;font-weight:700;color:var(--teal);background:var(--sky-3,#EAF6F8);border-radius:8px;padding:3px 9px;white-space:nowrap}
+.dgt-n bdi{font-family:"Huwiya",system-ui,sans-serif}
+.dgt-dots{display:flex;gap:6px;align-items:center}
+.dgt-dots i{width:7px;height:7px;border-radius:50%;background:var(--hair)}
+.dgt-dots i.done{background:rgba(0,116,151,.4)}
+.dgt-dots i.on{width:20px;border-radius:4px;background:var(--teal)}
+.dgt-card h3{font-family:var(--hd);font-weight:900;font-size:20px;line-height:1.4;margin:12px 0 0;color:var(--navy);word-spacing:.05em}
+.dgt-card p{margin:6px 0 0;font-size:14.5px;line-height:1.8;color:#3D5568}
+.dgt-again{display:block;margin-top:8px;padding-top:8px;border-top:1px solid var(--hair-2);font-size:13.5px;color:#5B6B7B}
+.dgt-f{display:flex;align-items:center;gap:8px;margin-top:14px}
+#dgt .dgt-f .btn{min-height:42px;padding:0 18px;font-size:14.5px}
+#dgt .dgt-f .btn.sec{background:var(--pp);color:var(--navy);border:0}
+#dgt .dgt-f .dg-link{margin-inline-start:auto;font-size:13.5px;color:#5B6B7B}
+
+@media(max-width:900px){
+  .dg-card{top:auto;bottom:var(--dg-bot,12px);transform:none;width:auto;inset-inline:10px;max-width:520px;
+   max-height:calc(100vh - var(--dg-bot,12px) - 24px);border-radius:22px;padding:24px 20px 16px;animation:dgUp .3s ease-out both}
+  @keyframes dgUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .dg-mark{width:68px;height:68px;margin-bottom:10px}
+  .dg-mark img{width:34px}
+  .dg-card h2{font-size:23px}
+  .dg-pts{margin-top:14px}
+  .dg-pts li{padding:8px 2px}
+  .dgt-card.dgt-sheet{left:10px!important;right:10px;top:auto!important;bottom:var(--dg-bot,12px);width:auto;max-width:520px;margin-inline:auto}
+}
+@media(prefers-reduced-motion:reduce){.dg-card,.dgt-in{animation:none}.dgt-spot{transition:none}}
+</style>
+<style id="dal-login">
+/* ================= شاشة الدخول (أُعيد تشكيلها من الصفر 2026-12-10) =================
+   ورقةٌ هادئة بعمودٍ واحد في الوسط. البطل واحد: شعار المنصة وهالةُ زخرفة
+   الهوية خلفه. الزخرفة بإيجابية وبشفافيةٍ منخفضة: هالةٌ سماوية خلف الشعار،
+   وشريطٌ رفيع أعلى الصفحة. لا صورة، ولا حركةٌ دائمة.
+   كل الأسماء بالبادئة dl-lg حتى لا يرث شيئًا من أنماط الدخول القديمة. */
+
+.dl-login{
+  --c-navy:#072C49; --c-teal:#007497; --c-teal-d:#005F7D; --c-pp:#F7F3ED; --c-line:#E3DCD1;
+  --c-ink:#0E2233; --c-ink-2:#47596A; --c-ink-3:#5B6B7B; --c-coral:#C36F61;
+  --c-latin:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --c-hd:"Zunburk","Huwiya",system-ui,sans-serif;
+  position:relative;min-height:100vh;min-height:100dvh;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:calc(76px + env(safe-area-inset-top,0px)) 20px calc(28px + env(safe-area-inset-bottom,0px));
+  background:radial-gradient(80% 56% at 50% 0%,#FFFFFF 0%,rgba(255,255,255,0) 72%),var(--c-pp);
+  color:var(--c-ink);font-family:var(--font);word-spacing:.2em;letter-spacing:0;
+}
+.dl-login *{box-sizing:border-box;letter-spacing:0}
+
+/* الزخرفة: شريطٌ رفيع أعلى الصفحة، والهالة خلف الشعار. لا غيرهما */
+.dl-lg-band{position:absolute;top:0;inset-inline:0;height:34px;pointer-events:none;
+  background:url("/brand-band-l.svg") center/auto 34px repeat-x;opacity:.11;
+  -webkit-mask-image:linear-gradient(to left,transparent,#000 18%,#000 82%,transparent);
+  mask-image:linear-gradient(to left,transparent,#000 18%,#000 82%,transparent)}
+
+/* الرجوع إلى الواجهة التعريفية */
+.dl-lg-back{position:absolute;z-index:2;top:calc(20px + env(safe-area-inset-top,0px));inset-inline-start:20px;
+  display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;
+  border:1px solid var(--c-line);background:rgba(255,255,255,.72);color:var(--c-navy);
+  font:600 15px/1 var(--font);word-spacing:inherit;cursor:pointer;transition:background .2s,border-color .2s}
+.dl-lg-back:hover{background:#fff;border-color:rgba(7,44,73,.18)}
+.dl-lg-back:focus-visible{outline:3px solid rgba(0,116,151,.3);outline-offset:2px}
+.dl-lg-back .i{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+
+/* العمود */
+.dl-lg-col{position:relative;z-index:1;width:100%;max-width:420px;display:flex;flex-direction:column;gap:28px}
+
+/* الشعار: البطل الوحيد، وخلفه هالة الزخرفة */
+.dl-lg-brand{display:flex;flex-direction:column;align-items:center;text-align:center}
+.dl-lg-mark{position:relative;display:grid;place-items:center;width:84px;height:84px;margin-bottom:14px}
+.dl-lg-mark::before{content:"";position:absolute;left:50%;top:50%;width:176px;aspect-ratio:272/315;
+  transform:translate(-50%,-60%);background:url("/brand-motif.svg") center/contain no-repeat;opacity:.34}
+.dl-lg-mark img{position:relative;width:66px;height:auto;display:block}
+.dl-lg-brand h1{margin:0;font-family:var(--c-hd);font-weight:900;font-size:38px;line-height:1.2;color:var(--c-navy);word-spacing:.08em}
+.dl-lg-brand p{margin:6px 0 0;font-size:16px;font-weight:500;line-height:1.4;color:var(--c-teal)}
+
+/* البطاقة */
+.dl-lg-card{background:#fff;border:1px solid var(--c-line);border-radius:24px;padding:28px 28px 22px;
+  box-shadow:0 24px 48px -34px rgba(7,44,73,.32)}
+.dl-lg-card h2{margin:0 0 20px;font-family:var(--c-hd);font-weight:900;font-size:23px;line-height:1.3;color:var(--c-navy);word-spacing:.08em}
+.dl-lg-f{display:grid;gap:8px;margin-bottom:16px}
+.dl-lg-f label{font-size:15px;font-weight:500;line-height:1.4;color:var(--c-navy)}
+/* البريد وكلمة المرور لاتينيّان: خطٌّ لاتيني، فلا تُقرأ «test1» «testl» */
+.dl-lg-f input{width:100%;min-height:54px;margin:0;padding:0 16px;border-radius:14px;border:1.5px solid transparent;
+  background:var(--c-pp);color:var(--c-ink);font:500 16px/1.2 var(--c-latin);text-align:left;word-spacing:normal;
+  -webkit-appearance:none;appearance:none;transition:background .2s,border-color .2s,box-shadow .2s}
+.dl-lg-f input::placeholder{color:#97A3AE;opacity:1}
+.dl-lg-f input:hover{border-color:rgba(7,44,73,.1)}
+.dl-lg-f input:focus{outline:none;background:#fff;border-color:var(--c-teal);box-shadow:0 0 0 4px rgba(0,116,151,.12)}
+.dl-lg-f input.bad{border-color:var(--c-coral)!important;box-shadow:0 0 0 4px rgba(195,111,97,.14)!important}
+.dl-lg-f input:-webkit-autofill{-webkit-text-fill-color:var(--c-ink);-webkit-box-shadow:0 0 0 1000px var(--c-pp) inset;caret-color:var(--c-ink)}
+.dl-lg-f input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 1000px #fff inset,0 0 0 4px rgba(0,116,151,.12)}
+
+/* إظهار كلمة المرور: الحقل لاتيني يبدأ من اليسار، فالعين على اليمين */
+.dl-login .pw-wrap{position:relative}
+.dl-login .pw-wrap input{padding-right:54px}
+.dl-login .pw-eye{position:absolute;top:50%;right:6px;transform:translateY(-50%);width:42px;height:42px;border-radius:10px;
+  display:grid;place-items:center;border:0;background:transparent;color:var(--c-ink-3);cursor:pointer;transition:color .2s,background .2s}
+.dl-login .pw-eye:hover,.dl-login .pw-wrap.show .pw-eye{color:var(--c-teal);background:rgba(7,44,73,.05)}
+.dl-login .pw-eye:focus-visible{outline:2px solid rgba(0,116,151,.4)}
+.dl-login .pw-eye .i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.dl-login .pw-eye .eye-off,.dl-login .pw-wrap.show .pw-eye .i:not(.eye-off){display:none}
+.dl-login .pw-wrap.show .pw-eye .eye-off{display:block}
+
+/* الخطأ */
+.dl-login .lg-err{display:none;margin:0 0 14px;padding:11px 14px;border-radius:12px;font-size:14.5px;line-height:1.6;
+  color:#9A4436;background:rgba(195,111,97,.09);border:1px solid rgba(195,111,97,.28)}
+.dl-login .lg-err.on{display:block}
+
+/* الزر */
+.dl-lg-go{position:relative;overflow:hidden;width:100%;min-height:56px;margin:4px 0 0;border:0;border-radius:14px;
+  display:flex;align-items:center;justify-content:center;gap:10px;background:var(--c-teal);color:#fff;
+  font:700 17px/1 var(--font);word-spacing:inherit;cursor:pointer;transition:background .2s,box-shadow .2s,transform .12s}
+.dl-lg-go:hover{background:var(--c-teal-d);box-shadow:0 12px 24px -14px rgba(0,116,151,.7)}
+.dl-lg-go:active{transform:scale(.99)}
+.dl-lg-go:focus-visible{outline:3px solid rgba(0,116,151,.35);outline-offset:3px}
+.dl-lg-go .i{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.dl-lg-go[disabled]{cursor:progress}
+
+.dl-lg-help{display:block;margin:14px auto 0;padding:6px 8px;border:0;background:none;cursor:pointer;
+  font:500 15px/1.4 var(--font);word-spacing:inherit;color:var(--c-teal);
+  text-decoration:underline;text-underline-offset:5px;text-decoration-color:rgba(0,116,151,.35)}
+.dl-lg-help:hover{text-decoration-color:currentColor}
+.dl-lg-hint{margin:16px 0 0;padding-top:16px;border-top:1px dashed var(--c-line);text-align:center;
+  font-size:14px;line-height:1.7;color:var(--c-ink-3)}
+
+/* التذييل */
+.dl-lg-foot{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;font-size:13px;line-height:1.7;color:var(--c-ink-3)}
+.dl-lg-foot b{font-weight:600;font-size:14px;color:var(--c-ink-2)}
+.dl-lg-sig{margin-top:6px;direction:ltr;unicode-bidi:isolate;font:400 12px/1.4 var(--c-latin);word-spacing:normal;color:var(--c-ink-3);opacity:.8}
+
+/* شاشة الإقلاع بنفس الورقة (#5، الخيار «أ»): الشعار يضيء جزءًا جزءًا، و«منصة دال» تحته */
+.dl-boot{position:relative;overflow:hidden;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:24px 20px calc(60px + env(safe-area-inset-bottom,0px));
+  background:radial-gradient(80% 56% at 50% 0%,#FFFFFF 0%,rgba(255,255,255,0) 72%),#F7F3ED;color:#47596A;font-family:var(--font);word-spacing:.2em;letter-spacing:0}
+.dl-bt-band{position:absolute;top:0;inset-inline:0;height:34px;pointer-events:none;
+  background:url("/brand-band-l.svg") center/auto 34px repeat-x;opacity:.11;
+  -webkit-mask-image:linear-gradient(to left,transparent,#000 18%,#000 82%,transparent);
+  mask-image:linear-gradient(to left,transparent,#000 18%,#000 82%,transparent)}
+.dl-bt-col{display:flex;flex-direction:column;align-items:center;text-align:center}
+.dl-bt-mark{position:relative;display:grid;place-items:center;width:96px;height:96px;margin-bottom:28px}
+.dl-bt-mark::before{content:"";position:absolute;left:50%;top:50%;width:170px;aspect-ratio:272/315;
+  transform:translate(-50%,-62%);background:url("/brand-motif.svg") center/contain no-repeat;opacity:.34}
+.dl-bt-mark svg{position:relative;width:76px;height:auto;display:block;overflow:visible}
+.dl-boot .s{fill:none;stroke-width:43}
+.dl-boot .gh path{fill:#F7F3ED;stroke:#F7F3ED}.dl-boot .gh .s{fill:none}
+.dl-boot .lt path:nth-child(1){fill:#9DDAE5}.dl-boot .lt path:nth-child(2){stroke:#072C49}
+.dl-boot .lt path:nth-child(3){stroke:#007497}.dl-boot .lt path:nth-child(4){fill:#DEA470}
+.dl-boot h1{margin:0;font-family:"Zunburk","Huwiya",system-ui,sans-serif;font-weight:900;font-size:36px;line-height:1.2;color:#072C49;word-spacing:.08em}
+.dl-bt-msg{margin:14px 0 0;font-size:16px;font-weight:500;line-height:1.5;color:#47596A}
+.dl-bt-sig{position:absolute;bottom:calc(22px + env(safe-area-inset-bottom,0px));inset-inline:0;text-align:center;direction:ltr;unicode-bidi:isolate;
+  font:400 12px/1.4 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;word-spacing:normal;color:#5B6B7B;opacity:.8}
+@media(max-width:600px){.dl-bt-mark{width:84px;height:84px;margin-bottom:26px}.dl-bt-mark svg{width:66px}.dl-bt-mark::before{width:150px}.dl-boot h1{font-size:30px}}
+
+/* شاشاتٌ قصيرة على المكتب */
+@media(min-width:601px) and (max-height:800px){
+  .dl-login{padding-top:calc(30px + env(safe-area-inset-top,0px));padding-bottom:18px}
+  .dl-lg-col{gap:18px}
+  .dl-lg-mark{width:60px;height:60px;margin-bottom:8px}.dl-lg-mark img{width:48px}.dl-lg-mark::before{width:128px}
+  .dl-lg-brand h1{font-size:30px}
+  .dl-lg-brand p{margin-top:2px}
+  .dl-lg-card{padding:22px 26px 16px}
+  .dl-lg-card h2{margin-bottom:14px}
+  .dl-lg-f{margin-bottom:12px}
+  .dl-lg-hint{margin-top:12px;padding-top:12px}
+}
+
+/* الجوال */
+@media(max-width:600px){
+  .dl-login{padding:calc(76px + env(safe-area-inset-top,0px)) 16px calc(24px + env(safe-area-inset-bottom,0px))}
+  .dl-lg-back{top:calc(16px + env(safe-area-inset-top,0px));inset-inline-start:16px}
+  .dl-lg-col{gap:22px}
+  .dl-lg-mark{width:68px;height:68px;margin-bottom:10px}.dl-lg-mark img{width:54px}.dl-lg-mark::before{width:144px}
+  .dl-lg-brand h1{font-size:31px}
+  .dl-lg-brand p{font-size:15px;margin-top:4px}
+  .dl-lg-card{padding:22px 18px 18px;border-radius:22px}
+  .dl-lg-card h2{font-size:21px;margin-bottom:16px}
+}
+@media(max-width:600px) and (max-height:700px){
+  .dl-login{padding-top:calc(68px + env(safe-area-inset-top,0px));padding-bottom:16px}
+  .dl-lg-col{gap:14px}
+  .dl-lg-card{padding:18px 16px 14px}
+  .dl-lg-card h2{margin-bottom:12px}
+  .dl-lg-hint{margin-top:12px;padding-top:12px}
+  .dl-lg-mark{width:56px;height:56px;margin-bottom:6px}.dl-lg-mark img{width:44px}.dl-lg-mark::before{width:118px}
+  .dl-lg-brand h1{font-size:27px}
+  .dl-lg-f{margin-bottom:12px}
+}
+
+/* حركةٌ هادئة مرّةً واحدة، ولا شيء يدور */
+@media(prefers-reduced-motion:no-preference){
+  @keyframes dlLgUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+  @keyframes dlLgErr{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+  @keyframes dlLgSweep{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+  @keyframes dlLgDot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-4px)}}
+  .dl-lg-brand{animation:dlLgUp .55s cubic-bezier(.2,.8,.3,1) both}
+  .dl-lg-card{animation:dlLgUp .55s cubic-bezier(.2,.8,.3,1) .08s both}
+  .dl-lg-foot{animation:dlLgUp .55s cubic-bezier(.2,.8,.3,1) .16s both}
+  .dl-login .lg-err.on{animation:dlLgErr .3s ease-out both}
+  .dl-lg-go[disabled]::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);animation:dlLgSweep 1s linear infinite}
+  .dl-login.out .dl-lg-col{opacity:0;transform:translateY(-8px);transition:opacity .24s ease-in,transform .24s ease-in}
+  /* الإقلاع: يظهر بعد لحظة حتى لا يومض إن كان التحميل سريعًا، ثم يضيء الشعار على مسار الدال */
+  @keyframes dlBtIn{from{opacity:0}to{opacity:1}}
+  @keyframes dlBtWave{0%,100%{opacity:.22}25%,45%{opacity:1}}
+  .dl-bt-col{animation:dlBtIn .4s ease-out .12s both}
+  .dl-boot .lt path{animation:dlBtWave 1.8s ease-in-out infinite}
+  .dl-boot .lt path:nth-child(2){animation-delay:.2s}
+  .dl-boot .lt path:nth-child(3){animation-delay:.4s}
+  .dl-boot .lt path:nth-child(4){animation-delay:.6s}
+}
+</style>
 </body>
 </html>

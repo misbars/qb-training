@@ -48,7 +48,7 @@ VIEWS['adm-users'] = function () {
     <select class="inp" data-act="uf-set" data-k="dept" aria-label="القسم">${options(DB.depts.map(d => [d.id, (d.parent ? '— ' : '') + d.name]), S.uf.dept, 'كل الأقسام')}</select>
     <select class="inp" data-act="uf-set" data-k="role" aria-label="الصفة">${options(Object.entries(ROLES), S.uf.role, 'كل الصفات')}</select>
     <select class="inp" data-act="uf-set" data-k="status" aria-label="الحالة">${options([['active', 'النشطون'], ['off', 'الموقوفون']], S.uf.status, 'الكل')}</select>
-    <button class="btn sec" data-act="imp-open">${ico('download')}استيراد من Excel</button>
+    <button class="btn sec" data-act="imp-open">${ico('upload')}استيراد من Excel</button>
   </div>
   <div class="small muted" style="margin:10px 0 2px">${L.length === all.length
       ? `${n(all.length, 'حساب واحد', 'حسابان', 'حسابًا')} · ${n(nOn, 'نشط واحد', 'نشطان', 'نشطًا')} · ${n(all.length - nOn, 'موقوف واحد', 'موقوفان', 'موقوفًا')}`
@@ -296,12 +296,12 @@ VIEWS['adm-audit'] = function () {
     <div class="adm-search"><input class="inp" id="aq" value="${esc(S.af.q)}" placeholder="بحث في الإجراء أو المستخدم أو التفاصيل" aria-label="بحث"></div>
     <select class="inp" data-act="af2-set" data-k="cat" aria-label="نوع العملية">${options(AUD_CATS.map(c => [c[0], c[1]]), f.cat, 'كل أنواع العمليات')}</select>
     <select class="inp" data-act="af2-set" data-k="user" aria-label="المستخدم">${options(who, f.user, 'كل المستخدمين')}</select>
-    <select class="inp" data-act="af2-set" data-k="days" aria-label="المدة">${options([['7', 'آخر ٧ أيام'], ['30', 'آخر ٣٠ يومًا'], ['90', 'آخر ٣ أشهر']], f.days, 'كل المدة')}</select>
+    <select class="inp" data-act="af2-set" data-k="days" aria-label="المدة">${options([['7', 'آخر 7 أيام'], ['30', 'آخر 30 يومًا'], ['90', 'آخر 3 أشهر']], f.days, 'كل المدة')}</select>
     <label class="chk" style="white-space:nowrap"><input type="checkbox" data-act="af2-logins" ${f.logins ? 'checked' : ''}> إظهار عمليات الدخول</label>
   </div>
   <div class="small muted" style="margin:10px 0 2px">${f.logins ? '' : 'عمليات الدخول والخروج مخفية · '}يُعرض ${num(Math.min(300, L.length))} من ${num(L.length)}</div>
   <div class="card tbl-wrap"><table class="sm-t"><thead><tr><th>الوقت</th><th>المستخدم</th><th>الإجراء</th><th>على</th><th>التفاصيل</th></tr></thead><tbody>${L.slice(0, 300).map(a => `<tr>
-    <td class="small num" style="white-space:nowrap">${esc(tLocal(a.at))}</td>
+    <td class="small" style="white-space:nowrap">${esc(fmt(tLocal(a.at).slice(0, 10)))} · <bdi class="num">${esc(tLocal(a.at).slice(11))}</bdi></td>
     <td class="small">${esc(a.byName)}<div class="muted" style="font-size:11px">${esc(ROLES[a.role] || '')}</div></td>
     <td class="small"><span class="tag ${/denied|fail/.test(a.action) ? 'bad' : ''} mini">${esc(audAr(a.action))}</span></td>
     <td class="small muted">${esc(AUD_SUBJ[a.type] || a.type || '—')}</td>

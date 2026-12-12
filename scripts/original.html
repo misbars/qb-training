@@ -433,6 +433,15 @@ const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const N=n=>`<span class="num">${Number(n).toLocaleString('en',{maximumFractionDigits:1})}</span>`;
 const num=(n,d=1)=>Number(n).toLocaleString('en',{maximumFractionDigits:d});
+/* العدد والمعدود بالعربي: f=[واحد، اثنان، ٣–١٠، ١١–٩٩، مئة فأكثر/صفر]. والمعدود قد يحمل
+   فعله معه ليتّفقا («موظفان يتبعان»). الواحد والاثنان بلا رقم، والكسر يأخذ المفرد المنصوب. */
+function arCount(n,f,fmt=N){
+  n=Number(n)||0;const m=n%100,h=f[4]||f[0];
+  if(!Number.isInteger(n))return `${fmt(n)} ${f[3]}`;
+  if(n===1)return f[0];if(n===2)return f[1];
+  if(n===0||(n>=100&&m<=2))return `${fmt(n)} ${h}`;
+  return `${fmt(n)} ${m>=3&&m<=10?f[2]:f[3]}`;
+}
 const MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const DAY=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const pad=n=>String(n).padStart(2,'0');
@@ -458,7 +467,8 @@ const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 const sum=a=>a.reduce((x,y)=>x+(+y||0),0);
 const pct=(a,b)=>b?Math.round(a/b*1000)/10:null;
 const palette=['#072C49','#007497','#C36F61','#B98250','#2C5A78','#3C8A8C','#8C5A6E','#5B7A99'];
-const initials=n=>{const p=String(n||'؟').replace(/^(د\.|م\.|أ\.)\s*/,'').split(' ');return (p[0][0]||'')+(p[1]?p[1][0]:'')};
+/* أول حرفٍ من الاسم الأول وأول حرفٍ من العائلة: يُتخطّى اللقب وبن/بنت، و«ال» أول العائلة */
+const initials=n=>{const p=String(n||'؟').trim().replace(/^(د\.|م\.|أ\.)\s*/,'').split(/\s+/).filter(w=>!['بن','بنت','ابن'].includes(w));const f=p[0]||'؟',last=p.length>1?p[p.length-1]:'';if(/^[\d٠-٩]+$/.test(last))return last;const l=last.replace(/^ال(?=..)/,'');return (f[0]||'')+(l[0]||'')};
 const clone=o=>JSON.parse(JSON.stringify(o));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -1146,7 +1156,7 @@ function loginView(){
 function doLogin(id){
   const u=U(id);if(!u||u.active===false){toast('الحساب غير متاح');return}
   if(S.portal==='trainer'&&!u.roles.includes('trainer')){toast('هذه البوابة للمدربين فقط','استخدم بوابة الموظفين والإدارة');return}
-  S.me=u.id;S.role=ROLE_PRI.find(r=>u.roles.includes(r))||'employee';S.view=HOME_OF[S.role];S.showDemo=DB.settings.showDemo!==false;
+  S.me=u.id;S.role=ROLE_PRI.find(r=>u.roles.includes(r))||'employee';S.view=HOME_OF[S.role];S.showDemo=DB.settings.showDemo!==false;markIn(1);
   audit('login','session',u.id,ROLES[S.role]);draw();window.scrollTo({top:0});
 }
 
@@ -1167,7 +1177,7 @@ function shell(){
   return `${hasDemo()&&S.showDemo?`<div class="demo-bar"><b>${ico('alert').replace('class="i "','class="i " style="width:16px;height:16px;vertical-align:-3px"')} بيانات تجريبية</b><span>الأسماء والأرقام المعروضة مولَّدة لأغراض التقييم وموسومة بوضوح، وليست نتائج تشغيل حقيقية.</span>${can('report.view')||S.role==='sysadmin'?'<button data-act="demo-toggle">إخفاء البيانات التجريبية من العرض</button>':''}</div>`:(hasDemo()&&!S.showDemo?`<div class="demo-bar"><b>العرض بلا بيانات تجريبية</b><button data-act="demo-toggle">إظهار البيانات التجريبية</button></div>`:'')}
   <div class="app">
   <aside class="side ${S.nav?'open':''}" id="side"><div class="pattern"></div>
-   <div class="brand"><img class="logo-w dal" src="/dal-white.svg?v=2" alt="دال"><div><b>منصة التطوير والتدريب</b><span>تحفيظ بريدة</span></div></div>
+   <div class="brand"><img class="logo-w dal" src="/dal-white.svg?v=2" alt=""><div><b>منصة دال</b></div></div>
    <nav class="nav" aria-label="القائمة الرئيسية"><div class="nav-h">${NAV_TITLE[S.role]}</div>
     ${nav.map(([k,l,i])=>`<button data-act="go" data-v="${k}" class="${S.view===k||(k==='library'&&S.view==='player')?'on':''}" ${S.view===k?'aria-current="page"':''}>${ico(i)}<span>${l}</span>${k==='inbox'&&ur?`<span class="badge">${ur}</span>`:''}</button>`).join('')}
    </nav>
@@ -1758,7 +1768,8 @@ function saveSelf(){
 function vTeam(){
   const tabs=[['req','الطلبات'],['assess','تقييم الكفايات'],['nom','الترشيح'],['eval','تقييم الأثر']];
   const pend=DB.enrolls.filter(e=>e.status==='pending_lm'&&(U(e.userId)||{}).managerId===S.me).length;
-  const due=evalsDue().filter(x=>x.u.managerId===S.me&&x.state==='due').length;
+  /* المتأخر أحقّ بالعدّ من المستحق، فهو أعلى الجدول. */
+  const due=evalsDue().filter(x=>x.u.managerId===S.me&&x.state!=='done').length;
   if(!S.tab.team){
     const w=directs(S.me).filter(u=>inc(u)&&gapsOfEmp(u).some(g=>g.a&&g.a.self!=null&&g.a.mgr==null)).length;
     S.tab.team = pend?'req' : w?'assess' : due?'eval' : 'req';
@@ -1771,7 +1782,7 @@ function vTeam(){
   const waiting=directs(S.me).filter(u=>inc(u)&&gapsOfEmp(u).some(g=>g.a&&g.a.self!=null&&g.a.mgr==null)).length;
   const CNT={req:pend,assess:waiting,eval:due,nom:0};
   const T=tabs.map(([k,l])=>[k,l+(CNT[k]?` (${CNT[k]})`:'')]);
-  return `${pg('فريقي',`${N(directs(S.me).length)} موظفًا يتبعون لك مباشرة`)}${tabsHtml('team',T)}${t==='req'?teamReq():t==='assess'?teamAssess():t==='nom'?teamNom():teamEval()}`;
+  return `${pg('فريقي',`${arCount(directs(S.me).length,['موظف واحد يتبع','موظفان يتبعان','موظفين يتبعون','موظفًا يتبعون','موظف يتبعون'])} لك مباشرة`)}${tabsHtml('team',T)}${t==='req'?teamReq():t==='assess'?teamAssess():t==='nom'?teamNom():teamEval()}`;
 }
 function teamReq(){
   const L=DB.enrolls.filter(e=>e.status==='pending_lm'&&(U(e.userId)||{}).managerId===S.me);
@@ -1786,7 +1797,7 @@ function teamAssess(){
   const waits=u=>gapsOfEmp(u).some(g=>g.a&&g.a.self!=null&&g.a.mgr==null);
   L.sort((a,b)=>(waits(b)?1:0)-(waits(a)?1:0));
   const nW=L.filter(waits).length;
-  return `${nW?`<div class="note" style="margin-bottom:12px;border-color:var(--teal)"><b>${N(nW)} ${nW===1?'موظف قيّم نفسه وينتظر تقييمك':nW===2?'موظفان قيّما أنفسهما وينتظران تقييمك':'موظفين قيّموا أنفسهم وينتظرون تقييمك'}</b> — موسومون أدناه بـ«ينتظرك».</div>`:''}
+  return `${nW?`<div class="note" style="margin-bottom:12px;border-color:var(--teal)"><b>${arCount(nW,['موظف واحد قيّم نفسه وينتظر تقييمك','موظفان قيّما أنفسهما وينتظران تقييمك','موظفين قيّموا أنفسهم وينتظرون تقييمك','موظفًا قيّموا أنفسهم وينتظرون تقييمك','موظف قيّموا أنفسهم وينتظرون تقييمك'])}</b> — ${nW===1?'موسومٌ':nW===2?'موسومان':'موسومون'} أدناه بـ«ينتظرك».</div>`:''}
   <div class="note" style="margin-bottom:14px">قيّم مستوى كل موظف في كفايات وصفه الوظيفي، وحدّد سبب أي فجوة: فالفجوة الناتجة عن ضعف الإجراءات أو الموارد أو الصلاحيات أو الدافعية <b>لا تُعالَج بالتدريب</b> وتُستبعد من الاحتياج التدريبي.</div>
   <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(330px,1fr))">${L.map(u=>{const gs=gapsOfEmp(u);const rated=gs.filter(g=>g.a&&g.a.mgr!=null).length;
    const w=waits(u);
@@ -1849,9 +1860,11 @@ function doNominate(){
   toast('أُرسل الترشيح','بانتظار اعتماد إدارة التدريب');draw();
 }
 function teamEval(){
-  const L=evalsDue().filter(x=>x.u.managerId===S.me).sort((a,b)=>a.due.localeCompare(b.due));
-  return `<div class="note" style="margin-bottom:14px">قيّم تطبيق الموظف لما تعلّمه بعد <b class="num">30</b> و<b class="num">60</b> و<b class="num">90</b> يومًا من إتمام التدريب. التقييم يتطلب <b>دليلًا ملاحظًا</b> (سلوك أو مخرج عمل محدد)، وليس انطباعًا عامًا.</div>
-  <div class="card tbl-wrap"><table><thead><tr><th>الموظف</th><th>الدورة</th><th>الفترة</th><th>الاستحقاق</th><th>التقييم</th><th></th></tr></thead><tbody>${L.length?L.map(x=>`<tr><td>${esc(x.u.name)}</td><td>${esc(titleOf(x.cp.kind,x.cp.refId))}</td><td class="num">${x.days} يومًا</td><td>${fmt(x.due)}</td><td>${x.ev?`${stars(x.ev.rating)} <div class="small muted">${esc(x.ev.evidence)}</div>`:x.state==='missed'?'<span class="tag bad">فائت (أكثر من 45 يومًا)</span>':'<span class="tag warn">بانتظار تقييمك</span>'}</td><td style="text-align:end">${x.ev?'':`<button class="btn sm" data-act="eval-open" data-cp="${x.cp.id}" data-d="${x.days}">قيّم</button>`}</td></tr>`).join(''):'<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">لا تقييمات مستحقة بعد</td></tr>'}</tbody></table></div>`;
+  /* المتأخر أكثر من ٤٥ يومًا أولًا ثم المستحق ثم المُقيَّم، فالأهم لا يضيع بين ما قُيّم. */
+  const RANK={missed:0,due:1,done:2},L=evalsDue().filter(x=>x.u.managerId===S.me).sort((a,b)=>RANK[a.state]-RANK[b.state]||a.due.localeCompare(b.due));
+  const late=L.filter(x=>x.state==='missed').length;
+  return `<div class="note" style="margin-bottom:14px">قيّم تطبيق الموظف لما تعلّمه بعد <b class="num">30</b> و<b class="num">60</b> و<b class="num">90</b> يومًا من إتمام التدريب. التقييم يتطلب <b>دليلًا ملاحظًا</b> (سلوك أو مخرج عمل محدد)، وليس انطباعًا عامًا.</div>${late?`<div class="note warn" style="margin-bottom:14px">${arCount(late,['تقييم واحد متأخر','تقييمان متأخران','تقييمات متأخرة','تقييمًا متأخرًا','تقييم متأخر'])} أكثر من <b class="num">45</b> يومًا عن موعدها، وهي أعلى الجدول.</div>`:''}
+  <div class="card tbl-wrap"><table><thead><tr><th>الموظف</th><th>الدورة</th><th>الفترة</th><th>الاستحقاق</th><th>التقييم</th><th></th></tr></thead><tbody>${L.length?L.map(x=>`<tr><td>${esc(x.u.name)}</td><td>${esc(titleOf(x.cp.kind,x.cp.refId))}</td><td class="num">${x.days} يومًا</td><td>${fmt(x.due)}</td><td>${x.ev?`${stars(x.ev.rating)} <div class="small muted">${esc(x.ev.evidence)}</div>`:x.state==='missed'?'<span class="tag bad">متأخر أكثر من 45 يومًا</span>':'<span class="tag warn">بانتظار تقييمك</span>'}</td><td style="text-align:end">${x.ev?'':`<button class="btn sm" data-act="eval-open" data-cp="${x.cp.id}" data-d="${x.days}">قيّم</button>`}</td></tr>`).join(''):'<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">لا تقييمات مستحقة بعد</td></tr>'}</tbody></table></div>`;
 }
 function evalModal(cpId,days){
   const cp=DB.completions.find(c=>c.id===cpId),u=cp&&U(cp.userId);
@@ -1892,7 +1905,7 @@ function needsGaps(){
   return `${scopeBar()}
   <div class="grid g4" style="margin-bottom:16px">${kpiTile('target','var(--sky-2)','var(--teal)',N(all.length),'تقييمات مطلوبة (موظف × كفاية)','')}${kpiTile('check','#E2F3EB','var(--ok)',pct(rated,all.length)==null?'—':num(pct(rated,all.length),0)+'%','نسبة التغطية بتقييم','ذاتي أو من الرئيس')}${kpiTile('users','#F7E7D4','#9A5F22',pct(mg,all.length)==null?'—':num(pct(mg,all.length),0)+'%','مُعتمَدة من الرئيس المباشر','')}${kpiTile('alert','#F8E4DF','var(--clay)',N(all.filter(g=>g.type==='unclassified').length),'فجوات بلا تحليل سبب','لا تدخل في الاحتياج التدريبي حتى تُصنَّف')}</div>
   ${rated===0?'<div class="card empty">لا توجد تقييمات كافية في هذا النطاق لحساب الاحتياج.</div>':`<div class="card tbl-wrap"><table><thead><tr><th>الكفاية</th><th>الموظفون</th><th>التغطية</th><th>احتياج تدريبي</th><th>غير تدريبي</th><th>بانتظار تحليل</th><th>متوسط الفجوة</th><th>الأولوية</th><th></th></tr></thead><tbody>${rows.sort((a,b)=>b.score-a.score).map(r=>`<tr><td><b style="color:var(--navy);font-weight:600">${esc(r.comp.name)}</b></td><td class="num">${r.n}</td><td style="white-space:nowrap"><span class="num">${r.rated}</span> / <span class="num">${r.n}</span>${r.rated/r.n<.6?' <span class="tag warn mini">تغطية ضعيفة</span>':''}</td><td><b class="num">${r.train}</b></td><td class="num">${r.nonTrain}</td><td class="num">${r.uncl}</td><td class="num">${r.avgGap==null?'—':num(r.avgGap,2)}</td><td><span class="tag ${bandTag(r.maxBand)}">${r.train?bandAr(r.maxBand):'—'}</span> <span class="small muted num">${r.score}</span></td><td style="text-align:end;white-space:nowrap"><button class="btn ghost sm" data-act="need-detail" data-c="${r.comp.id}">تفاصيل</button> ${r.train&&S.role==='trainmgr'?`<button class="btn sm" data-act="need-prog" data-c="${r.comp.id}">إلى الخطة</button>`:''}</td></tr>`).join('')}</tbody></table></div>`}
-  <p class="ins" style="margin-top:10px">مجموع الأولوية = مجموع (الفجوة × الأهمية) للحالات التدريبية فقط. الحدود: ≥9 عالية، 4–8 متوسطة، 1–3 منخفضة.</p>`;
+  <p class="ins" style="margin-top:10px">مجموع الأولوية = مجموع (الفجوة × الأهمية) للحالات التدريبية فقط. الحدود: 9 فأكثر عالية، ومن 4 إلى 8 متوسطة، ومن 1 إلى 3 منخفضة.</p>`;
 }
 function needDetail(compId,secId){
   const gs=gapsInScope(secId?{type:'sec',id:secId}:scopeObj()).filter(g=>g.jc.compId===compId);
@@ -1919,7 +1932,7 @@ function needsReport(){
   <h3 style="margin:16px 0 8px">الأولويات بحسب الكفاية</h3><div class="tbl-wrap"><table class="sm-t"><thead><tr><th>#</th><th>الكفاية</th><th>موظفون بحاجة</th><th>مجموع الأولوية</th><th>برامج مقترحة من الكتالوج الحالي</th></tr></thead><tbody>${rows.slice(0,8).map((r,i)=>{const cat=mapCompToCat(r.comp.id);const rec=DB.courses.filter(c=>c.cat===cat&&c.status==='open'&&inc(c)).map(c=>c.title);return `<tr><td class="num">${i+1}</td><td><b>${esc(r.comp.name)}</b></td><td class="num">${r.train}</td><td><span class="tag ${bandTag(r.maxBand)}">${bandAr(r.maxBand)}</span> <span class="num small">${r.score}</span></td><td class="small">${rec.length?esc(rec.slice(0,2).join('، ')):'<span style="color:var(--bad)">لا برنامج مطابق — يُقترح إضافة برنامج</span>'}</td></tr>`}).join('')}</tbody></table></div>
   <h3 style="margin:16px 0 8px">الأقسام الأعلى احتياجًا</h3>${topDept.map(([d,v])=>`<div class="hb" style="grid-template-columns:170px 1fr 40px"><span class="t">${esc(d)}</span><div class="bar navy"><i style="width:${v/topDept[0][1]*100}%"></i></div><b class="num">${v}</b></div>`).join('')}
   <h3 style="margin:16px 0 8px">أسباب غير تدريبية تحتاج معالجة إدارية</h3>${Object.keys(causeCount).length?Object.entries(causeCount).map(([c,n])=>`<div class="rate-row"><span>${CAUSES[c][0]}</span><b class="num">${n}</b></div>`).join(''):'<div class="muted">لا حالات.</div>'}`}</div>
-  <div class="row wrap" style="gap:10px;margin-top:14px">${enough?'<button class="btn" data-act="need-draftplan">إنشاء مسودة برامج الخطة من الأولويات</button>':''}<button class="btn ghost" data-act="exp-needs" data-fmt="xlsx">تصدير Excel</button><button class="btn ghost" data-act="exp-pdf" data-sel="#needrep" data-name="التقرير التحليلي للاحتياج.pdf">تصدير PDF</button></div>`;
+  <div class="row wrap" style="gap:10px;margin-top:14px">${enough&&can('plan.write')?'<button class="btn" data-act="need-draftplan">إنشاء مسودة برامج الخطة من الأولويات</button>':''}<button class="btn ghost" data-act="exp-needs" data-fmt="xlsx">تصدير Excel</button><button class="btn ghost" data-act="exp-pdf" data-sel="#needrep" data-name="التقرير التحليلي للاحتياج.pdf">تصدير PDF</button></div>`;
 }
 function ensureDraftPlan(){
   let pl=DB.plans.filter(p=>p.status==='draft').sort((a,b)=>b.year-a.year)[0];
@@ -1935,8 +1948,8 @@ function addProgramFromNeed(compId){
   DB.programs.push(pr);commit('programs');audit('program.create','program',pr.id,pr.title+' (من تحليل الاحتياج)');return pl;
 }
 function needsJobs(){
-  return `<div class="row between center" style="margin-bottom:12px"><div class="small muted">الأوصاف الوظيفية وكفاياتها المطلوبة هي أساس حساب الفجوة.</div><div class="row" style="gap:8px"><button class="btn ghost sm" data-act="newcomp">${ico('plus')}كفاية</button><button class="btn sm" data-act="newjob">${ico('plus')}وصف وظيفي</button></div></div>
-  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">${DB.jobs.filter(inc).map(j=>`<div class="card pad"><div class="row between"><b style="color:var(--navy)">${esc(j.title)}</b>${demoTag(j)}</div><p class="small muted" style="margin:6px 0 10px;line-height:1.8">${esc(j.summary)}</p>${j.comps.map(jc=>`<div class="rate-row"><span class="small">${esc((compById(jc.compId)||{}).name)}</span><span class="small">مطلوب <b class="num">${jc.req}</b> · أهمية <b class="num">${jc.imp}</b></span></div>`).join('')}<div class="small muted" style="margin:8px 0"><span class="num">${DB.users.filter(u=>u.jobId===j.id).length}</span> موظفين على هذا الوصف</div><button class="btn ghost sm" data-act="editjob" data-id="${j.id}">تحرير</button></div>`).join('')}</div>`;
+  return `<div class="row between center" style="margin-bottom:12px"><div class="small muted">الأوصاف الوظيفية وكفاياتها المطلوبة هي أساس حساب الفجوة.</div><div class="row" style="gap:8px">${can('comp.write')?`<button class="btn ghost sm" data-act="newcomp">${ico('plus')}كفاية</button>`:''}${can('job.write')?`<button class="btn sm" data-act="newjob">${ico('plus')}وصف وظيفي</button>`:''}</div></div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">${DB.jobs.filter(inc).map(j=>`<div class="card pad"><div class="row between"><b style="color:var(--navy)">${esc(j.title)}</b>${demoTag(j)}</div><p class="small muted" style="margin:6px 0 10px;line-height:1.8">${esc(j.summary)}</p>${j.comps.map(jc=>`<div class="rate-row"><span class="small">${esc((compById(jc.compId)||{}).name)}</span><span class="small">مطلوب <b class="num">${jc.req}</b> · أهمية <b class="num">${jc.imp}</b></span></div>`).join('')}<div class="small muted" style="margin:8px 0"><span class="num">${DB.users.filter(u=>u.jobId===j.id).length}</span> موظفين على هذا الوصف</div>${can('job.write')?`<button class="btn ghost sm" data-act="editjob" data-id="${j.id}">تحرير</button>`:''}</div>`).join('')}</div>`;
 }
 function jobModal(id){
   if(!guard('job.write'))return;
@@ -2170,7 +2183,7 @@ function empDrawer(id){
   <div style="margin:0 -4px">${recordExtra(id)}</div>
   <h3 style="margin-bottom:6px;display:none">السجل التدريبي</h3>${false&&L.length?L.map(c=>`<div class="list-i"><div style="flex:1"><b style="color:var(--navy);font-weight:600">${esc(titleOf(c.kind,c.refId))}</b><div class="small muted">${fmt(c.date)} · ${c.kind==='l'?'مكتبة إلكترونية':'دورة'}</div></div><span class="tag"><span class="num">${num(c.hours)}</span> س</span></div>`).join(''):'<div class="empty">لا إنجازات</div>'}
   <h3 style="margin:18px 0 6px">احتياجات تدريبية مؤكدة</h3>${gs.length?gs.map(g=>`<div class="rate-row"><span class="small">${esc((compById(g.jc.compId)||{}).name)}</span><span class="tag ${bandTag(g.band)} mini">${bandAr(g.band)}</span></div>`).join(''):'<div class="small muted">لا احتياجات مؤكدة (أو لم يُقيَّم).</div>'}
-  <button class="btn" style="margin-top:18px;width:100%" data-act="nudge" data-id="${e.id}">${ico('mail')}إرسال تذكير ودعوة لفرص مناسبة</button></div></aside></div>`;
+  ${S.role!=='gm'?`<button class="btn" style="margin-top:18px;width:100%" data-act="nudge" data-id="${e.id}">${ico('mail')}إرسال تذكير ودعوة لفرص مناسبة</button>`:''}</div></aside></div>`;
 }
 
 /* ================= قياس الأثر (كيركباتريك) — بأدلة موثّقة فقط + المدربون ================= */
@@ -2227,12 +2240,12 @@ function impL3(){
   const byCourse={};s.done.forEach(x=>{const k=x.cp.kind+'|'+x.cp.refId;(byCourse[k]=byCourse[k]||[]).push(x.ev.rating)});
   return `<div class="grid g4" style="margin-bottom:16px">${kpiTile('clip','var(--sky-2)','var(--teal)',N(s.all.length),'تقييمات مستحقة','30/60/90 يومًا بعد الإتمام')}${kpiTile('check','#E2F3EB','var(--ok)',N(s.done.length),'تقييمات منجزة',s.all.length?num(s.done.length/s.all.length*100,0)+'% معدل الاستجابة':'')}${kpiTile('alert','#F8E4DF','var(--clay)',N(s.overdue.length),'متأخرة (14–45 يومًا)',`فائتة بعد 45 يومًا: ${N(s.missed.length)}`)}${kpiTile('trend','#F7E7D4','#9A5F22',s.done.length>=MIN_N.l3?num(s.avg,2)+' / 5':'—','متوسط تطبيق السلوك',s.done.length>=MIN_N.l3?'':'بيانات غير كافية')}</div>
   <div class="card tbl-wrap"><table class="sm-t"><thead><tr><th>البرنامج</th><th>عدد التقييمات</th><th>متوسط التقييم</th></tr></thead><tbody>${Object.keys(byCourse).length?Object.entries(byCourse).map(([k,v])=>{const [kind,id]=k.split('|');return `<tr><td>${esc(titleOf(kind,id))}</td><td class="num">${v.length}</td><td>${v.length>=MIN_N.l3?`<b class="num">${num(avg(v),2)}</b>`:'<span class="small muted">غير كافٍ</span>'}</td></tr>`}).join(''):'<tr><td colspan="3" class="muted" style="text-align:center;padding:20px">لا تقييمات</td></tr>'}</tbody></table></div>
-  ${s.overdue.length?`<div class="card pad" style="margin-top:16px"><h3>تقييمات متأخرة</h3>${s.overdue.slice(0,8).map(x=>`<div class="list-i"><div style="flex:1"><b>${esc(x.u.name)}</b> — ${esc(titleOf(x.cp.kind,x.cp.refId))}<div class="small muted">${x.days} يومًا · استحق ${fmt(x.due)} · الرئيس: ${esc((U(x.u.managerId)||{}).name||'—')}</div></div><button class="btn ghost sm" data-act="remind-eval" data-cp="${x.cp.id}" data-d="${x.days}">تذكير الرئيس</button></div>`).join('')}</div>`:''}`;
+  ${s.overdue.length?`<div class="card pad" style="margin-top:16px"><h3>تقييمات متأخرة</h3>${s.overdue.slice(0,8).map(x=>`<div class="list-i"><div style="flex:1"><b>${esc(x.u.name)}</b> — ${esc(titleOf(x.cp.kind,x.cp.refId))}<div class="small muted">${x.days} يومًا · استحق ${fmt(x.due)} · الرئيس: ${esc((U(x.u.managerId)||{}).name||'—')}</div></div>${can('impact.view')?`<button class="btn ghost sm" data-act="remind-eval" data-cp="${x.cp.id}" data-d="${x.days}">تذكير الرئيس</button>`:''}</div>`).join('')}</div>`:''}`;
 }
 function impL4(){
   const links=DB.kpiLinks.filter(inc);
   return `<div class="note warn" style="margin-bottom:14px">ربط أثر التدريب بمؤشر الأداء يحتاج حذرًا: قد تتغير المؤشرات لأسباب أخرى. لذلك يُسجَّل لكل ربط <b>العوامل المتزامنة المحتملة</b>، ولا يُنسب التغيّر للتدريب وحده.</div>
-  <div class="row wrap" style="gap:10px;margin-bottom:14px"><button class="btn sm" data-act="newkpi">${ico('plus')}مؤشر أداء</button><button class="btn ghost sm" data-act="newmeas">${ico('plus')}قياس جديد</button><button class="btn ghost sm" data-act="newlink">${ico('plus')}ربط برنامج بمؤشر</button></div>
+  ${can('impact.view')?`<div class="row wrap" style="gap:10px;margin-bottom:14px"><button class="btn sm" data-act="newkpi">${ico('plus')}مؤشر أداء</button><button class="btn ghost sm" data-act="newmeas">${ico('plus')}قياس جديد</button><button class="btn ghost sm" data-act="newlink">${ico('plus')}ربط برنامج بمؤشر</button></div>`:''}
   <div class="card tbl-wrap"><table><thead><tr><th>البرنامج</th><th>المؤشر</th><th>قبل</th><th>بعد</th><th>التغيّر</th><th>عوامل متزامنة</th></tr></thead><tbody>${links.length?links.map(l=>{const r=kpiImpact(l);if(!r)return '';return `<tr><td>${esc(r.p.title)}</td><td>${esc(r.k.name)}<div class="small muted">${r.k.dir==='down'?'الأفضل أقل':'الأفضل أعلى'} · ${esc(deptName(r.k.deptId))}</div></td>${r.ok?`<td class="num">${r.before.value}${esc(r.k.unit)}<div class="small muted">${fmtS(r.before.date)}</div></td><td class="num">${r.after.value}${esc(r.k.unit)}<div class="small muted">${fmtS(r.after.date)}</div></td><td><b class="num" style="color:${r.good?'var(--ok)':'var(--bad)'}">${r.diff>0?'+':''}${num(r.diff,1)}${esc(r.k.unit)}</b>${r.rel!=null?`<div class="small muted">(${num(r.rel,0)}% نسبيًا)</div>`:''}</td>`:'<td colspan="3"><span class="tag warn">بيانات غير كافية (تلزم قياسات قبل وبعد)</span></td>'}<td class="small" style="max-width:240px">${esc(l.confounders)}</td></tr>`}).join(''):'<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">لا ربط بين برامج ومؤشرات</td></tr>'}</tbody></table></div>`;
 }
 function kpiModal(){
@@ -2458,6 +2471,10 @@ const rdMin=(r,n)=>{const pg=n!=null&&(r.pages||[]).find(x=>x.n===n);
 const pageViewed=(p,n,r)=>!!p&&(p.pages[n]||0)>=rdMin(r,n);
 // الصفحة التالية لا تُفتح قبل أن تُستوفى هذه: المنعُ في الانتقال نفسه
 const rdLeft=(r,n)=>Math.max(0,rdMin(r,n)-((getRP(S.me,r.id,false)||{pages:{}}).pages[n]||0));
+/* القراءة بالترتيب (اختيار صاحب المشروع 2026-12-11): أول صفحةٍ لم تُستوفَ هي «الحدّ».
+   ما قبله وما استوفاه مفتوح، وما بعده لا يُفتح حتى يصل إليه بالترتيب. */
+const rdFront=(r,p)=>{for(const pg of r.pages)if(!pageViewed(p,pg.n,r))return pg.n;return Infinity};
+const rdOpen=(r,p,n)=>n<=rdFront(r,p)||pageViewed(p,n,r);
 function readStatus(userId,r){
   const p=getRP(userId,r.id,false);const tot=r.pages.length;
   const viewed=r.pages.filter(pg=>pageViewed(p,pg.n,r)).length;
@@ -2887,7 +2904,9 @@ const RD={timer:null,act:Date.now(),r:null,n:1,sec:0,pdf:null,pdfFor:null,busy:f
 ['mousemove','keydown','scroll','click','touchstart','wheel'].forEach(ev=>document.addEventListener(ev,()=>{RD.act=Date.now()},{passive:true,capture:true}));
 function openRead(id){
   const r=readById(id);if(!r||!readVisible(r)){toast('المادة غير متاحة');return}
-  detachReader();S.rid=id;const p=getRP(S.me,id,true);S.rn=Math.min(Math.max(1,p.last||1),r.pages.length);commit('readprog');S.view='reader';S.nav=false;
+  detachReader();S.rid=id;const p=getRP(S.me,id,true);S.rn=Math.min(Math.max(1,p.last||1),r.pages.length);
+  // «متابعة» تبدأ من أول صفحةٍ لم يستوفها، ومن أكملها كلها يعود إلى آخر ما وقف عليه
+  {const f=rdFront(r,p);if(f!==Infinity)S.rn=f}commit('readprog');S.view='reader';S.nav=false;
   audit('reading.open','readprog',p.id,r.title);draw();window.scrollTo({top:0});
 }
 function vReader(){
@@ -2896,7 +2915,7 @@ function vReader(){
   return `<div class="page-h"><div><h1>${esc(r.title)}</h1><p>${esc((trainerById(r.trainerId)||{}).name||'')} ${r.rights&&r.rights.source?'· '+esc(r.rights.source):''}</p></div><button class="btn sec" data-act="go" data-v="library">${ico('list')}المكتبة</button></div>
   <div class="player-wrap"><div><div class="card pad"><div class="row between wrap" style="gap:8px;margin-bottom:10px"><div class="row center" style="gap:8px"><button class="btn sec sm" data-act="rd-prev">السابق</button><b>صفحة <span class="num" id="rdn">${S.rn}</span> من <span class="num">${r.pages.length}</span></b><button class="btn sec sm" id="rdnext" data-act="rd-next">التالي</button></div><div class="small muted" id="rdsec"></div></div>
    <div id="rdpage" style="text-align:center;background:#f4f1ea;border-radius:12px;min-height:320px;display:grid;place-items:center;overflow:auto"><div class="muted">جارٍ تحميل الصفحة…</div></div>
-   ${limitsNote('حدود التحقق: لكل صفحة زمنُها بحسب ما فيها (من 12 إلى '+Math.max(...r.pages.map(x=>x.sec||rdMin(r)))+' ثانية)، ولا تُفتح التالية قبل أن يمضي زمنُ الحالية. وتُحتسب الصفحة «مُستعرَضة» عندما تبقى معروضة زمنَها كاملًا والنافذة ظاهرة مع تفاعل حديث منك. لا تستطيع المنصة إثبات أنك قرأت أو فهمت المحتوى؛ لذلك يُطلب أيضًا اجتياز أسئلة التحقق.')}
+   ${limitsNote('حدود التحقق: لكل صفحة زمنُها بحسب ما فيها (من 12 إلى '+Math.max(...r.pages.map(x=>x.sec||rdMin(r)))+' ثانية)، وتُقرأ الصفحات بالترتيب: لا تُفتح التالية قبل أن يمضي زمنُ الحالية. وتُحتسب الصفحة «مُستعرَضة» عندما تبقى معروضة زمنَها كاملًا والنافذة ظاهرة مع تفاعل حديث منك. لا تستطيع المنصة إثبات أنك قرأت أو فهمت المحتوى؛ لذلك يُطلب أيضًا اجتياز أسئلة التحقق.')}
    </div>${commentWidget('reading',r.id)}</div>
   <aside><div class="card pad" id="rdside">${readSide(r,st)}</div></aside></div>`;
 }
@@ -2904,7 +2923,7 @@ function readSide(r,st){
   const p=getRP(S.me,r.id,false);
   return `<h3>تقدّمك في المادة</h3><div class="pbar ${st.done?'ok':''}" style="margin:10px 0 4px"><i style="width:${st.done?100:st.pct}%"></i></div>
   <div class="small muted" style="margin-bottom:10px"><span class="num">${st.viewed}</span> من <span class="num">${st.tot}</span> صفحة استُعرضت${st.done?' — اكتملت المادة':''}</div>
-  <div class="rd-dots" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px">${r.pages.map(pg=>`<button class="btn sm ${pageViewed(p,pg.n,r)?'':'sec'} ${pg.n===S.rn?'gold':''}" style="min-width:34px;padding:4px 6px" data-act="rd-go" data-n="${pg.n}" aria-label="صفحة ${pg.n}"><span class="num">${pg.n}</span></button>`).join('')}</div>
+  <div class="rd-dots" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px">${r.pages.map(pg=>{const op=rdOpen(r,p,pg.n);return `<button class="btn sm ${pageViewed(p,pg.n,r)?'':'sec'} ${pg.n===S.rn?'gold':''}" style="min-width:34px;padding:4px 6px" data-act="rd-go" data-n="${pg.n}" aria-label="صفحة ${pg.n}${op?'':' — تُفتح بالترتيب'}"${op?'':' disabled'}><span class="num">${pg.n}</span></button>`}).join('')}</div>
   <h3 style="margin:8px 0">أسئلة التحقق</h3>
   ${st.secs.map(x=>`<div style="border-top:1px dashed var(--line);padding:8px 0"><b style="font-weight:600">${esc(x.s.title)}</b><div class="small muted">الصفحات ${x.s.from}–${x.s.to} · استُعرض <span class="num">${x.seen}</span>/<span class="num">${x.total}</span></div>
    ${!x.hasQ?'<span class="tag mini">لا أسئلة</span>':x.passed?`<span class="tag ok mini">اجتزت (${x.best}%)</span>`:x.unlocked?`<button class="btn sm gold" style="margin-top:6px" data-act="rd-quiz" data-s="${x.s.id}">${x.tries?'إعادة المحاولة':'أجب عن الأسئلة'}</button>${x.tries?` <span class="small muted">أفضل نتيجة ${x.best}%</span>`:''}`:`<span class="tag mini" title="استعرض صفحات الجزء أولًا">${ico('lock')} مقفلة</span>`}</div>`).join('')}
@@ -2954,12 +2973,13 @@ function attachReader(){
 function detachReader(){clearInterval(RD.timer);RD.timer=null;RD.r=null}
 function rdGo(n){
   const r=readById(S.rid);if(!r)return;n=Math.max(1,Math.min(r.pages.length,n));if(n===S.rn)return;
-  /* الرجوعُ حرٌّ، وكذلك العودةُ إلى صفحةٍ استوفاها. أما التقدّمُ إلى
-     جديدةٍ فبعد أن تُستوفى الحالية — وإلا كان العدّادُ زينةً تُتخطّى. */
+  /* الرجوعُ إلى ما استوفاه حرّ. والجديدةُ لا تُفتح إلا التي تلي آخر صفحةٍ
+     استوفاها، وبعد أن يمضي زمنُ الحالية — وإلا كان العدّادُ زينةً تُتخطّى. */
   const pr=getRP(S.me,r.id,false);
-  if(n>S.rn&&!pageViewed(pr,n,r)&&!pageViewed(pr,S.rn,r)){
-    const left=rdLeft(r,S.rn);
-    toast(`باقي ${left} ثانية على هذه الصفحة قبل الانتقال`);return;
+  if(!rdOpen(r,pr,n)){
+    const f=rdFront(r,pr);
+    if(f===S.rn){toast(`باقي ${rdLeft(r,S.rn)} ثانية على هذه الصفحة قبل الانتقال`);return}
+    toast('الصفحات بالترتيب',`نكمل من صفحة ${f}، أول صفحةٍ لم تستعرضها`);n=f;if(n===S.rn)return;
   }
   S.rn=n;const p=getRP(S.me,r.id,true);p.last=n;commit('readprog');showReadPage();
   const sd=document.getElementById('rdside');if(sd)sd.innerHTML=readSide(r,readStatus(S.me,r));
@@ -3431,11 +3451,11 @@ function vHelp(){
   <div class="grid g-12"><div class="card pad"><h3>كيف تُدار المنصة</h3><ol style="line-height:2;padding-inline-start:20px;margin-top:8px"><li><b>دورة مسجلة:</b> المكتبة ← دورة مسجّلة جديدة ← أضف دروسًا وارفع الفيديو (أو أدخل رابط ملف مستضاف) ← أسئلة الاختبار ← وثّق الحقوق ← انشر.</li><li><b>مادة مقروءة:</b> المكتبة ← المواد المقروءة ← ارفع PDF أو أدخل رابطه، قسّمه إلى أجزاء وأضف أسئلة التحقق، وثّق المصدر ثم انشر.</li><li><b>القرارات:</b> «الطلبات والمتابعة» لاعتماد الدورات الخارجية والبت في إعادة الدورات ومتابعة التعليقات.</li><li><b>الزيارات:</b> يعتمدها الرئيس المباشر من «اعتماد الزيارات»، وتتابعها من «الطلبات والمتابعة».</li><li><b>التقارير:</b> «الأنشطة والتطوير» مع التصفية والتصدير.</li><li><b>النسخ الاحتياطي:</b> مسؤول النظام ← البيانات والنسخ الاحتياطي.</li></ol></div>
   <div class="card pad"><h3>أين يُخزَّن ماذا؟</h3><ul style="line-height:2;padding-inline-start:20px;margin-top:8px"><li><b>بيانات المنصة</b> (مستخدمون، نتائج، اعتمادات، تدقيق): قاعدة بيانات المنصة المشتركة عند توفرها لحسابك، وإلا التخزين المحلي للمتصفح. الحالة تظهر أسفل الشاشة.</li><li><b>ملفات الفيديو وملفات PDF:</b> استضافة أصول المنصة (متاحة لمالك المنصة والمحرّرين، حتى 20 م.ب للملف) أو رابط ملف لدى الجمعية.</li><li><b>مرفقات الموظفين</b> (شهادات، وثائق الزيارات): تُحفظ مع البيانات، بحد ${Math.round(FILE_MAX/1000)} ك.ب للملف، والصور تُصغَّر تلقائيًا قبل الحفظ.</li></ul></div></div>
   <div class="card pad" style="margin-top:16px"><h3>ما يحتاج خدمات أو إعدادات إضافية قبل الإنتاج</h3><div class="tbl-wrap"><table class="sm-t"><thead><tr><th>المتطلب</th><th>الوضع الحالي</th><th>الحل المطلوب</th></tr></thead><tbody>
-   <tr><td>فيديو بأحجام كبيرة وعدد مشاهدين كبير</td><td>حد 20 م.ب للملف في استضافة المنصة</td><td>رفع الفيديو إلى خدمة بث مناسبة (Azure Media/Blob + CDN، أو Cloudflare Stream، أو Bunny Stream، أو AWS S3 + CloudFront) واستخدام رابط ملف MP4/HLS في الدرس. يعمل التتبع نفسه لأنه يعتمد على المشغّل. تكلفة التخزين ثابتة تقريبًا، وتكلفة نقل البيانات تتبع عدد المشاهدات، فيُنصح بـ CDN وبتخزين عدة جودات.</td></tr>
+   <tr><td>فيديو بأحجام كبيرة وعدد مشاهدين كبير</td><td>حد 20 م.ب للملف في استضافة المنصة</td><td>رفع الفيديو إلى خدمة بث مناسبة، مثل: Azure Media/Blob + CDN، أو Cloudflare Stream، أو Bunny Stream، أو AWS S3 + CloudFront. ثم استخدام رابط ملف MP4/HLS في الدرس. يعمل التتبع نفسه لأنه يعتمد على المشغّل. تكلفة التخزين ثابتة تقريبًا، وتكلفة نقل البيانات تتبع عدد المشاهدات، فيُنصح بـ CDN وبتخزين عدة جودات.</td></tr>
    <tr><td>حماية الملفات من الوصول غير المصرّح</td><td>روابط الملفات لا تتحقق من الدور</td><td>روابط موقّعة قصيرة العمر من الخادم، وتحقق من الهوية قبل التسليم.</td></tr>
    <tr><td>صلاحيات حقيقية وهوية</td><td>تُطبَّق داخل الواجهة؛ الدخول بالبريد دون كلمة مرور</td><td>ربط Microsoft Entra ID وطبقة خادم (API) تتحقق من الدور في كل طلب.</td></tr>
    <tr><td>بريد إلكتروني حقيقي</td><td>إشعارات داخل المنصة فقط</td><td>ربط Microsoft Graph / Outlook من الخادم.</td></tr>
-   <tr><td>قاعدة بيانات مؤسسية وتوسّع</td><td>مجموعات JSON في قاعدة المنصة/المتصفح</td><td>قاعدة علائقية (PostgreSQL/Azure SQL) خلف API مع جداول للمستخدمين والأنشطة والتدقيق؛ بنية البيانات الحالية مفصولة بمجموعات لتسهيل النقل.</td></tr>
+   <tr><td>قاعدة بيانات مؤسسية وتوسّع</td><td>مجموعات JSON في قاعدة المنصة/المتصفح</td><td>قاعدة علائقية، مثل: PostgreSQL/Azure SQL، خلف API مع جداول للمستخدمين والأنشطة والتدقيق؛ بنية البيانات الحالية مفصولة بمجموعات لتسهيل النقل.</td></tr>
    <tr><td>التحقق من القراءة والمشاهدة</td><td>قياس زمن العرض والتفاعل والأسئلة / ثواني التشغيل المتصلة</td><td>لا يمكن لأي نظام إثبات الفهم؛ تُدعَّم بالاختبارات وتقييم الرئيس. لا يعمل تتبع المشاهدة داخل مشغّل يوتيوب المضمَّن.</td></tr></tbody></table></div></div>`;
 }
 
@@ -3877,12 +3897,12 @@ function vDash(){
   const noQ=DB.libs.filter(l=>inc(l)&&l.status==='published'&&!(l.quiz||[]).length);
   const al=(cls,ic,txt,sub,go,label)=>`<div class="list-i"><span class="tag ${cls}" style="width:36px;height:36px;justify-content:center;border-radius:10px;padding:0">${ico(ic).replace('class="i "','class="i " style="width:18px;height:18px"')}</span><div style="flex:1">${txt}<div class="small muted">${sub}</div></div>${typeof canView!=='function'||canView(go)?`<button class="btn ghost sm" data-act="go" data-v="${go}">${label}</button>`:''}</div>`;
 
-  const alerts=[pendTm?al('warn','alert',`<b class="num">${pendTm}</b> ترشيحًا بانتظار اعتمادك`,'ترشيحات الرؤساء','courses','مراجعة'):'',l3.overdue.length?al('bad','alert',`<b class="num">${l3.overdue.length}</b> تقييم أثر متأخر`,'من الرؤساء المباشرين','impact','متابعة'):'',unc?al('warn','target',`<b class="num">${unc}</b> فجوة بلا تحليل سبب`,'لا تدخل في الاحتياج قبل تصنيفها','needs','عرض'):'',lowReg.length?al('warn','cal',`<b class="num">${lowReg.length}</b> دورة تسجيلها أقل من 25%`,esc(lowReg.slice(0,2).map(c=>c.title).join(' · ')),'courses','إدارة'):'',review?al('warn','video',`<b class="num">${review}</b> دورة مسجّلة غير منشورة`,'مسودة أو قيد المراجعة (حقوق)','libadmin','فتح'):'',noQ.length?al('warn','check',`<b class="num">${noQ.length}</b> ${noQ.length===1?'دورة منشورة بلا اختبار':noQ.length===2?'دورتان منشورتان بلا اختبار':'دورات منشورة بلا اختبار'}`,`شهاداتها تنتظر اعتمادك لكل متدرّب. ${esc(noQ.slice(0,2).map(l=>l.title).join(' · '))}${noQ.length>2?' …':''}`,'libadmin','أضف اختبارًا'):''].filter(Boolean);
+  const alerts=[pendTm?al('warn','alert',`<b class="num">${pendTm}</b> ترشيحًا بانتظار اعتمادك`,'ترشيحات الرؤساء','courses','مراجعة'):'',l3.overdue.length?al('bad','alert',`<b class="num">${l3.overdue.length}</b> تقييم أثر متأخر`,'من الرؤساء المباشرين','impact','متابعة'):'',unc?al('warn','target',`<b class="num">${unc}</b> فجوة بلا تحليل سبب`,'لا تدخل في الاحتياج قبل تصنيفها','needs','عرض'):'',lowReg.length?al('warn','cal',`<b class="num">${lowReg.length}</b> دورة تسجيلها أقل من <bdi dir="ltr">25%</bdi>`,esc(lowReg.slice(0,2).map(c=>c.title).join(' · ')),'courses','إدارة'):'',review?al('warn','video',`<b class="num">${review}</b> دورة مسجّلة غير منشورة`,'مسودة أو قيد المراجعة (حقوق)','libadmin','فتح'):'',noQ.length?al('warn','file',`<b class="num">${noQ.length}</b> ${noQ.length===1?'دورة منشورة بلا اختبار':noQ.length===2?'دورتان منشورتان بلا اختبار':'دورات منشورة بلا اختبار'}`,`شهاداتها تنتظر اعتمادك لكل متدرّب. ${esc(noQ.slice(0,2).map(l=>l.title).join(' · '))}${noQ.length>2?' …':''}`,'libadmin','أضف اختبارًا'):''].filter(Boolean);
   const mon=Array(12).fill(0);comps.forEach(c=>{mon[+c.date.slice(5,7)-1]+=c.hours});
-  const mx=Math.max(10,Math.ceil(Math.max(...mon)/10)*10);
-  const W=700,H=250,pl=36,pr=10,pt=14,pb=34,iw=W-pl-pr,ih=H-pt-pb,bw=iw/12*.56,X=i=>W-pr-(i+.5)*iw/12;
-  let grid='';for(let k=0;k<=4;k++){const y=pt+ih-k/4*ih;grid+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#EDE6DA"/><text x="${pl-6}" y="${y+4}" text-anchor="end">${Math.round(mx*k/4)}</text>`}
-  const bars=mon.map((v,i)=>`<rect x="${X(i)-bw/2}" y="${pt+ih-v/mx*ih}" width="${bw}" height="${v/mx*ih}" rx="4" fill="var(--teal)"><title>${MON[i]}: ${num(v)} ساعة</title></rect><text x="${X(i)}" y="${H-12}" text-anchor="middle" style="font-size:10.5px">${MON[i].slice(0,5)}</text>`).join('');
+  const mx=Math.max(20,Math.ceil(Math.max(...mon)/20)*20);
+  const W=700,H=262,pl=8,pr=40,pt=14,pb=46,iw=W-pl-pr,ih=H-pt-pb,bw=iw/12*.56,X=i=>W-pr-(i+.5)*iw/12;
+  let grid='';for(let k=0;k<=2;k++){const y=pt+ih-k/2*ih;grid+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#EDE6DA"/><text class="ax" x="${W-pr+8}" y="${y+4}" text-anchor="start">${Math.round(mx*k/2)}</text>`}
+  const bars=mon.map((v,i)=>`<rect x="${X(i)-bw/2}" y="${pt+ih-v/mx*ih}" width="${bw}" height="${v/mx*ih}" rx="4" fill="var(--teal)"><title>${MON[i]}: ${num(v)} ساعة</title></rect><text class="mo" x="${X(i)}" y="${H-pb+22}" text-anchor="middle">${MON[i]}</text>`).join('');
   const sat=K.sat,ex=K.exec;
   return `<div class="hero"><div class="pattern"></div><div><div class="tag" style="background:rgba(157,218,229,.18);color:var(--sky);margin-bottom:10px">عام ${Y} · حتى ${fmt(TODAY())}</div><h1>لوحة تحكم التدريب والتطوير</h1><p>مرحبًا ${esc(ME().name.split(' ')[0])}، هذه صورة محسوبة من سجلات المنصة.</p>
    <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">${S.role==='trainmgr'?`<button class="btn gold" data-act="newcourse">${ico('plus')}إضافة فرصة تدريبية</button>`:''}<button class="btn" style="background:rgba(255,255,255,.14)" data-act="go" data-v="reports">التقارير والمؤشرات</button></div></div>
@@ -3990,6 +4010,9 @@ function vAdmUsers(){
 function userModal(id){
   if(!guard('user.write'))return;
   const u=id?clone(U(id)):{id:'',name:'',email:'',roles:['employee'],deptId:'',jobId:'',managerId:'',title:'',empNo:'',phone:'',nid:'',active:true,demo:false};S.ue=u;
+  /* الخادم يرفض أن يغيّر مسؤول النظام صفاتِ حسابه أو حالته بنفسه، وكانت
+     الخانات مفتوحة: يؤشّر ويحفظ فيرى «تم الحفظ» ثم «رفض الخادم». تُعطَّل. */
+  const _self=!!id&&id===S.me;
   mask(`${mHead(id?'تحرير مستخدم':'مستخدم جديد',`البريد يجب أن ينتهي بـ @${esc(DB.settings.emailDomain||'—')}`)}<div class="m-b"><div class="fgrid">
    <div class="field full"><label for="us_n">الاسم الكامل *</label><input class="inp" id="us_n" value="${esc(u.name)}"></div>
    <div class="field full"><label for="us_e">البريد الرسمي *</label><input class="inp" id="us_e" type="email" dir="ltr" value="${esc(u.email)}"></div>
@@ -4000,11 +4023,11 @@ function userModal(id){
    <div class="field"><label>القسم / الإدارة</label><select class="inp" id="us_d">${options(DB.depts.map(d=>[d.id,(d.parent?'— ':'')+d.name]),u.deptId,'—')}</select></div>
    <div class="field"><label>الوصف الوظيفي</label><select class="inp" id="us_j">${options(DB.jobs.map(j=>[j.id,j.title]),u.jobId,'—')}</select></div>
    <div class="field full"><label>الرئيس المباشر</label><select class="inp" id="us_m">${options(DB.users.filter(x=>x.id!==u.id&&x.active!==false).map(x=>[x.id,x.name]),u.managerId,'—')}</select></div>
-   <div class="field full"><label>الصفات</label><div class="row wrap" style="gap:2px 16px">${Object.entries(ROLES).map(([k,v])=>`<label class="chk"><input type="checkbox" name="us_r" value="${k}" ${u.roles.includes(k)?'checked':''}>${v}</label>`).join('')}</div></div>
+   <div class="field full"><label>الصفات</label><div class="row wrap" style="gap:2px 16px">${Object.entries(ROLES).map(([k,v])=>`<label class="chk"><input type="checkbox" name="us_r" value="${k}" ${u.roles.includes(k)?'checked':''}${_self?' disabled':''}>${v}</label>`).join('')}</div>${_self?'<span class="ins">لا تغيّر صفات حسابك ولا حالته بنفسك؛ يغيّرها مسؤول نظامٍ آخر.</span>':''}</div>
    <div class="field full"><label for="us_tr">ملف المدرب (مطلوب لصفة «مدرب»)</label><select class="inp" id="us_tr">${options(DB.trainers.map(t=>[t.id,t.name]),u.trainerId||'','—')}</select></div></div></div><div class="m-f"><button class="btn sec" data-act="close">إلغاء</button><button class="btn" data-act="user-save">${id?'حفظ':'إنشاء الحساب'}</button></div>`,'wide');
 }
-function saveUser(){
-  if(!guard('user.write'))return;const u=S.ue;const n=fieldVal('us_n'),em=fieldVal('us_e').toLowerCase(),roles=fieldChecks('us_r'),mg=fieldVal('us_m');
+async function saveUser(){
+  if(!guard('user.write'))return;const u=S.ue;const n=fieldVal('us_n'),em=fieldVal('us_e').toLowerCase(),roles=u.id&&u.id===S.me?[...u.roles]:fieldChecks('us_r'),mg=fieldVal('us_m');
   if(!n||n.length<3){toast('الاسم مطلوب');return}
   if(!emailOk(em)){toast('بريد إلكتروني غير صالح');return}
   const dom=(DB.settings.emailDomain||'').toLowerCase();if(dom&&!em.endsWith('@'+dom)){toast('البريد خارج نطاق المؤسسة','@'+dom);return}
@@ -4025,9 +4048,13 @@ function saveUser(){
   Object.assign(u,{trainerId:roles.includes('trainer')?trId:null,name:n,email:em,title:fieldVal('us_t'),deptId:fieldVal('us_d')||null,jobId:fieldVal('us_j')||null,managerId:mg||null,roles,empNo:fieldVal('us_no')||u.empNo||'QB-'+(1001+DB.users.length),phone:ph,nid});
   if(u.id){DB.users[DB.users.findIndex(x=>x.id===u.id)]=u;audit('user.update','user',u.id,u.name+' — '+roles.join(','))}
   else{u.id=uid('u');DB.users.push(u);audit('user.create','user',u.id,u.name);notify(u.id,'تم إنشاء حسابك في منصة التطوير والتدريب','مرحبًا بك',`<p>أُنشئ حسابك على البريد <b class="num">${esc(em)}</b>. ادخل بحسابك المؤسسي للاطلاع على الفرص التدريبية.</p>`,'','home')}
-  commit('users');S.ue=null;closeLayer();
-  toast('تم حفظ المستخدم', _noJob ? 'بلا وصف وظيفي — لن يرى تقييم مهاراته ولن تُحسب له فجوة' : '');
-  draw();
+  commit('users');S.ue=null;closeLayer();draw();
+  /* «تم الحفظ» كان يظهر قبل أن يردّ الخادم، فإن رفض جاء بعده «رفض الخادم
+     الحفظ» والأولى لا تزال على الشاشة. يُنتظر الردّ الآن. */
+  clearTimeout(P.t);for(let i=0;P.busy&&i<40;i++)await new Promise(r=>setTimeout(r,150));
+  await flush();
+  if(P.base.users&&P.base.users[u.id]===JSON.stringify(u))toast('تم حفظ المستخدم', _noJob ? 'بلا وصف وظيفي — لن يرى تقييم مهاراته ولن تُحسب له فجوة' : '');
+  else if(P.failed)toast('لم يصل الحفظ إلى الخادم بعد','سيُعاد إرساله تلقائيًّا');
 }
 function toggleUser(id){
   if(!guard('user.write'))return;const u=U(id);if(!u)return;
@@ -4042,7 +4069,7 @@ function toggleUser(id){
 function vAdmOrg(){
   const dirs=DB.depts.filter(d=>!d.parent);
   return `${pg('الهيكل التنظيمي','الإدارات والأقسام التي تُجمَّع عليها التقارير وتحليل الاحتياج.',`<button class="btn" data-act="newdept">${ico('plus')}إدارة / قسم</button>`)}
-  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${dirs.map(d=>`<div class="card pad"><div class="row between"><b style="color:var(--navy)">${esc(d.name)}</b><span>${demoTag(d)} <button class="btn ghost sm" data-act="editdept" data-id="${d.id}">تحرير</button></span></div><div class="small muted" style="margin:4px 0 8px"><span class="num">${DB.users.filter(u=>dirOfDept(u.deptId)===d.id).length}</span> مستخدمين</div>${DB.depts.filter(s=>s.parent===d.id).map(s=>`<div class="rate-row"><span>${esc(s.name)} ${demoTag(s)}</span><span class="row center" style="gap:8px"><span class="small muted num">${DB.users.filter(u=>u.deptId===s.id).length}</span><button class="btn ghost sm" data-act="editdept" data-id="${s.id}">تحرير</button></span></div>`).join('')||'<div class="small muted">لا أقسام</div>'}</div>`).join('')}</div>`;
+  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${dirs.map(d=>`<div class="card pad"><div class="row between"><b style="color:var(--navy)">${esc(d.name)}</b><span>${demoTag(d)} <button class="btn ghost sm" data-act="editdept" data-id="${d.id}">تحرير</button></span></div><div class="small muted" style="margin:4px 0 8px"><span class="num">${DB.users.filter(u=>dirOfDept(u.deptId)===d.id).length}</span> مستخدمين</div>${DB.depts.filter(s=>s.parent===d.id).map(s=>`<div class="rate-row"><span>${esc(s.name)} ${demoTag(s)}</span><span class="row center" style="gap:8px"><span class="small muted"><span class="num">${DB.users.filter(u=>u.deptId===s.id).length}</span> مستخدمين</span><button class="btn ghost sm" data-act="editdept" data-id="${s.id}">تحرير</button></span></div>`).join('')||'<div class="small muted">لا أقسام</div>'}</div>`).join('')}</div>`;
 }
 function deptModal(id){
   if(!guard('dept.write'))return;const d=id?clone(deptById(id)):{id:'',name:'',parent:'',type:'sec',demo:false};S.de=d;
@@ -4120,7 +4147,7 @@ function vAdmData(){
   <section class="card pad"><h3>البيانات التجريبية</h3><div class="h-sub" style="margin-bottom:10px">${hasDemo()?'موجودة حاليًا وموسومة «تجريبي»':'غير موجودة'}</div><div class="row wrap" style="gap:10px">${hasDemo()?'<button class="btn sec" data-act="purge-demo">حذف التجريبية وبدء التشغيل الفعلي</button>':'<button class="btn sec" data-act="load-demo">تحميل بيانات تجريبية</button>'}</div><div class="ins" style="margin-top:8px">حذف التجريبية يُبقي ما أنشأتَه أنت فعليًا (حسابات ودورات وسجلات).</div></section></div>
   <section class="card pad" style="border-color:var(--clay,#C36F61);background:rgba(195,111,97,.04)">
    <h3 style="color:var(--clay,#C36F61)">${ico('alert')} منطقة الخطر</h3>
-   <div class="h-sub" style="margin-bottom:10px">إجراءٌ واحدٌ لا رجعة فيه. كان بجانب «حذف التجريبية وبدء التشغيل الفعلي» وبالوزن نفسه، وهما زرّان متجاوران: أحدهما يُجهّز المنصة للعمل، والآخر يمحوها. فأُفرد هنا.</div>
+   <div class="h-sub" style="margin-bottom:10px">يمحو كل البيانات ولا رجعة فيه.</div>
    <button class="btn" style="background:var(--clay,#C36F61);border-color:var(--clay,#C36F61)" data-act="reset-all">تفريغ كل البيانات</button>
    <div class="ins" style="margin-top:8px">يُحذف كل شيء عدا حسابك: المستخدمون والدورات والسجلات والشهادات. لا يُسترجَع إلا بنسخةٍ احتياطية نزّلتها قبله.</div></section>
   <section class="card pad"><h3>حجم المجموعات</h3><div class="grid g4" style="margin-top:10px">${COLS.map(c=>`<div class="rate-row" style="border:0"><span class="small muted">${c}</span><b class="num">${DB[c].length}</b></div>`).join('')}</div></section>`;
@@ -4135,13 +4162,21 @@ async function pickRestore(file){
   let d;try{d=JSON.parse(await file.text())}catch(e){toast('الملف ليس JSON صالحًا');return}
   const err=!d||d.app!=='qb-training'?'الملف ليس نسخة احتياطية من هذه المنصة':!d.settings?'بنية الملف ناقصة (settings)':(d.schemaV||0)>(DB.settings.schemaV||2)?'نسخة الملف أحدث من المنصة':COLS.find(c=>c!=='audit'&&!Array.isArray(d[c]))?'مجموعة مفقودة أو تالفة: '+COLS.find(c=>c!=='audit'&&!Array.isArray(d[c])):!(d.users||[]).some(u=>(u.roles||[]).includes('sysadmin'))?'لا يوجد مسؤول نظام في النسخة':'';
   if(err){toast('تعذّرت الاستعادة',err);return}
-  S._restore=d;confirmBox('استعادة نسخة احتياطية',`ستُستبدل كل البيانات الحالية بنسخة بتاريخ <b class="num">${esc((d.at||'').slice(0,10))}</b> تحوي <b class="num">${(d.users||[]).length}</b> مستخدمًا و<b class="num">${(d.completions||[]).length}</b> إنجازًا. لا يمكن التراجع.`,'restore-ok');
+  S._restore=d;confirmBox('استعادة نسخة احتياطية',`ستُستبدل كل البيانات الحالية بنسخة بتاريخ <b class="num" dir="ltr">${esc((d.at||'').slice(0,10))}</b> تحوي <b class="num">${(d.users||[]).length}</b> مستخدمًا و<b class="num">${(d.completions||[]).length}</b> إنجازًا. لا يمكن التراجع.<br><span class="small muted">سجل التدقيق يبقى كما هو، وتُسجَّل فيه الاستعادة.</span>`,'restore-ok');
 }
-function doRestore(){
-  const d=S._restore;if(!d)return;
-  COLS.forEach(c=>{DB[c]=Array.isArray(d[c])?d[c]:[]});DB.settings=Object.assign(clone(SETTINGS_DEFAULT),d.settings);
-  audit('restore','data','',`${(d.users||[]).length} مستخدمًا`);saveAll();S._restore=null;closeLayer();
-  if(!U(S.me)){S.me=null;S.role=null;toast('تمت الاستعادة','سجّل الدخول من جديد');}else toast('تمت الاستعادة');draw();
+/* الاستعادة في الخادم دفعةً واحدة (/api/restore): كانت تكتب كل صفٍّ
+   بالمزامنة العادية فيرفض الخادم سجلات التدريب، وتقول الشاشة «تمت» وقد
+   رجع نصفها. الآن لا «تمت» إلا بعد ردّه، ثم تُحمَّل البيانات منه من جديد. */
+async function doRestore(btn){
+  const d=S._restore;if(!d||S._restoring)return;
+  S._restoring=true;if(btn){btn.disabled=true;btn.textContent='جارٍ الاستعادة…'}
+  let r;
+  try{r=await api('/api/restore',{method:'POST',body:JSON.stringify(d)})}
+  catch(e){S._restoring=false;closeLayer();toast('لم تتم الاستعادة',(e.body&&e.body.error)||e.message||'تعذّر الاتصال بالخادم');return}
+  S._restore=null;S._restoring=false;closeLayer();
+  if(!r.stillMe){S.me=null;S.role=null;draw();toast('تمت الاستعادة','حسابك ليس في النسخة، فسجّل الدخول بحسابٍ منها');return}
+  try{await loadAll()}catch(e){}
+  toast('تمت الاستعادة',`${num(r.written)} سجلًّا كُتب و${num(r.deleted)} حُذف`);draw();
 }
 
 /* ================= التوجيه والأحداث والإقلاع ================= */
@@ -4279,9 +4314,9 @@ const ACT={
  'tm-approve'(t){if(!guard('nomination.approve'))return;const e=DB.enrolls.find(x=>x.id===t.dataset.id);if(!e||e.status!=='pending_tm'){toast('الحالة تغيّرت');return}setEnrollStatus(e.id,'registered','اعتماد إدارة التدريب');toast('تم الاعتماد');if(t.dataset.back)manageModal(e.courseId);else draw()},
  'tm-reject'(t){if(!guard('nomination.approve'))return;askReason('tm',t.dataset.id)},
  emp(t){empDrawer(t.dataset.id)},
- nudge(t){const u=U(t.dataset.id),rec=recommendedFor(u).slice(0,2);notify(u.id,'تذكير من إدارة التدريب','نشجعك على استكمال مستهدفك التدريبي',`<p>نذكّرك بمستهدفك السنوي (${TARGET_H} ساعة).</p>${rec.length?'<p>فرص مناسبة لك:</p><ul>'+rec.map(x=>`<li>${esc(x.c.title)}</li>`).join('')+'</ul>':''}`,'الفرص التدريبية','opportunities');audit('nudge','user',u.id,u.name);toast('أُرسل التذكير',u.name)},
+ nudge(t){if(S.role==='gm')return;const u=U(t.dataset.id),rec=recommendedFor(u).slice(0,2);notify(u.id,'تذكير من إدارة التدريب','نشجعك على استكمال مستهدفك التدريبي',`<p>نذكّرك بمستهدفك السنوي (${TARGET_H} ساعة).</p>${rec.length?'<p>فرص مناسبة لك:</p><ul>'+rec.map(x=>`<li>${esc(x.c.title)}</li>`).join('')+'</ul>':''}`,'الفرص التدريبية','opportunities');audit('nudge','user',u.id,u.name);toast('أُرسل التذكير',u.name)},
  /* أثر ومدربون */
- 'remind-eval'(t){const cp=DB.completions.find(c=>c.id===t.dataset.cp),u=cp&&U(cp.userId);if(!u||!u.managerId)return;notify(u.managerId,`تذكير: تقييم أثر ${u.name}`,'تقييم أثر مستحق',`<p>تقييم ${t.dataset.d} يومًا للموظف <b>${esc(u.name)}</b> عن «${esc(titleOf(cp.kind,cp.refId))}» بانتظارك.</p>`,'فريقي','team');toast('أُرسل التذكير')},
+ 'remind-eval'(t){if(!guard('impact.view','تذكير الرئيس بتقييم أثر'))return;const cp=DB.completions.find(c=>c.id===t.dataset.cp),u=cp&&U(cp.userId);if(!u||!u.managerId)return;notify(u.managerId,`تذكير: تقييم أثر ${u.name}`,'تقييم أثر مستحق',`<p>تقييم ${t.dataset.d} يومًا للموظف <b>${esc(u.name)}</b> عن «${esc(titleOf(cp.kind,cp.refId))}» بانتظارك.</p>`,'فريقي','team');toast('أُرسل التذكير')},
  newkpi(){kpiModal()},'kpi-save'(){saveKpi()},newmeas(){measModal()},'meas-save'(){saveMeas()},newlink(){linkModal()},'link-save'(){saveLink()},
  newtrainer(){trainerForm('')},trainer(t){trainerModal(t.dataset.id)},edittrainer(t){trainerForm(t.dataset.id)},'trainer-save'(){saveTrainer()},'trainer-toggle'(t){toggleTrainer(t.dataset.id)},
  'mgr-rate'(t){if(!guard('trainer.write'))return;const c=fieldVal('mr_c');if(!c){toast('اختر الدورة');return}const tr=trainerById(t.dataset.id);if(tr.mgrRatings.some(m=>m.courseId===c)){toast('قيّمت هذه الدورة سابقًا (تكرار)');return}tr.mgrRatings.push({by:S.me,courseId:c,rating:+fieldVal('mr_r'),note:fieldVal('mr_n'),date:TODAY()});commit('trainers');audit('trainer.rate','trainer',tr.id,c);trainerModal(tr.id)},
@@ -4291,7 +4326,7 @@ const ACT={
  newuser(){userModal('')},edituser(t){userModal(t.dataset.id)},'user-save'(){saveUser()},'user-toggle'(t){toggleUser(t.dataset.id)},
  newdept(){deptModal('')},editdept(t){deptModal(t.dataset.id)},'dept-save'(){saveDept()},
  'set-save'(){saveSettings()},
- backup(){doBackup()},'restore-ok'(){doRestore()},
+ backup(){doBackup()},'restore-ok'(el){doRestore(el)},
  integrity(){S.integ=integrity().map(i=>({k:i.k,label:i.label,n:i.n,fix:!!i.fix}));S._integFix=integrity();draw();audit('integrity','data','',`${S.integ.length} مشكلة`)},
  'integrity-fix'(){if(!guard('backup'))return;let n=0;integrity().forEach(i=>{if(i.fix){i.fix();n++}});audit('integrity.fix','data','',n+' معالجة');S.integ=integrity().map(i=>({k:i.k,label:i.label,n:i.n,fix:!!i.fix}));toast('تم الإصلاح',n+' فئة');draw()},
  'purge-demo'(){if(!guard('backup'))return;confirmBox('حذف البيانات التجريبية','سيُحذف كل ما وُسم «تجريبي» (مستخدمون ودورات وسجلات). ما أنشأتَه أنت فعليًا يبقى. لا يمكن التراجع إلا باستعادة نسخة احتياطية.','purge-ok')},
