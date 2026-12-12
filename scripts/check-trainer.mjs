@@ -76,5 +76,20 @@ const es = await emp('/api/data', 'employee');
 ok(es.enrolls.filter(e => e.courseId === 'c1').every(e => !e.userId || e.userId === 'u_fahad'), 'الموظف لا يرى أسماء مسجلي c1');
 ok(es.surveys.every(s => s.userId === 'u_fahad'), 'الموظف لا يرى استبيانات غيره');
 
+console.log('هـ) ملفات المدربين');
+const HIDE = ['exp', 'quals', 'email', 'phone', 'docs', 'mgrRatings'];
+const bare = t => HIDE.every(k => !(k in t));
+const t2e = es.trainers.find(t => t.id === 't2');
+ok(es.trainers.length > 1 && es.trainers.every(bare), 'الموظف لا يستلم تقييم الإدارة ولا الوثائق ولا الجوال والبريد');
+ok(t2e && t2e.name && t2e.title && t2e.bio && Array.isArray(t2e.cats), 'والدليل يبقى له: الاسم واللقب والنبذة والمجالات');
+const tm = await login('test4@qb.org.sa');
+const tms = await tm('/api/data', 'trainmgr');
+// بعض الملفات بلا الحقل أصلًا (t_sulaiman من هجرة)، فيُفحص ما فيه بيانات
+const t2m = tms.trainers.find(t => t.id === 't2');
+ok(t2m && (t2m.mgrRatings || []).length > 0 && (t2m.docs || []).length > 0 && 'phone' in t2m, 'إدارة التدريب تستلم تقييماتها والوثائق والجوال');
+const own = snap.trainers.find(t => t.id === 't1'), t2t = snap.trainers.find(t => t.id === 't2');
+ok(own && 'mgrRatings' in own && 'docs' in own && 'quals' in own, 'المدرب يستلم ملفه كاملًا');
+ok(t2t && bare(t2t), 'ولا يستلم تقييم مدرب آخر ولا بياناته الخاصة');
+
 console.log(fails ? `\nسقط ${fails}` : '\nكلها نجحت');
 process.exit(fails ? 1 : 0);

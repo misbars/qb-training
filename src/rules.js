@@ -254,6 +254,9 @@ const PROJECT = { enrolls: ['id','courseId','status'], completions: ['id','kind'
 // حقول في ملف المستخدم لا تخصّ زملاءه
 const USER_HIDE = ['phone','prefs'];
 
+// حقول ملف المدرب التي لا تعرضها الشاشة إلا لإدارة التدريب (trainerModal، شرط mgr)
+const TRAINER_HIDE = ['exp','quals','email','phone','docs','mgrRatings'];
+
 // جسم الإشعار يُعرض كـHTML، فلا يُقبل إلا بوسوم عرض بسيطة بلا خصائص عدا class
 const MAIL_TAGS = /<\/?(?:p|br|b|strong|em|i|u|ul|ol|li|span|small|h4|h5)(?:\s+class="[A-Za-z0-9 _-]{0,40}")?\s*\/?>/gi;
 const bodyOk = v => !/[<>]/.test(String(v == null ? '' : v).replace(MAIL_TAGS, ''));
@@ -316,6 +319,15 @@ export function readFilter(ses, col, row, ctx) {
     const d = o.commDeleg;
     if (d && role !== 'trainmgr' && d.to !== me) return omit(o, ['commDeleg']);
     return o;
+  }
+  /* ملف المدرب: دليل المدربين يعرض للكل الاسم واللقب والنبذة والمجالات،
+     وما سواها خلف «trainer.write» في شاشة الملف — الخبرة والمؤهلات
+     والبريد والجوال والوثائق وتقييم إدارة التدريب. وكانت تخرج كاملةً لكل
+     من يدخل، فيقرأ الموظف ملاحظات الإدارة على مدرّبه. تبقى لإدارة التدريب
+     ومدير الجمعية والمدرب نفسه. */
+  if (col === 'trainers') {
+    if (role === 'trainmgr' || role === 'gm' || (ses.user.trainerId && ses.user.trainerId === row.id)) return row;
+    return omit(row, TRAINER_HIDE);
   }
   if (role === 'trainer') { const t = trainerRow(col, row, me, ctx); if (t !== undefined) return t }
   // التعليق المجهول يحمل هوية كاتبه في بياناته؛ تُزال عن الآخرين
