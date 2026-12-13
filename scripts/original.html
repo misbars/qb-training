@@ -1125,7 +1125,9 @@ function purgeDemo(){
 /* ================= الدخول والإطار وتجربة الموظف ================= */
 const fmtIcon=f=>f==='حضوري'?'pin':f==='عن بُعد'?'laptop':'video';
 const daysTo=d=>dBetween(TODAY(),d);
-const mailsOf=id=>DB.mails.filter(m=>m.to===id).sort((a,b)=>(b.at||'').localeCompare(a.at||''));
+// «at» يُقارَن نصًّا دائمًا: قيمةٌ رقمية أو كائن في إشعارٍ واحد كانت ترمي خطأً
+// هنا قبل رسم الواجهة كلها، فلا تفتح المنصة لصاحب الإشعار أصلًا.
+const mailsOf=id=>DB.mails.filter(m=>m.to===id).sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')));
 const unreadN=()=>mailsOf(S.me).filter(m=>m.unread).length;
 function trainerRating(tid){
   const vals=DB.surveys.filter(s=>inc(s)&&s.trainer>0&&((s.ref==='c'&&(courseById(s.refId)||{}).trainerId===tid)||(s.ref==='l'&&(libById(s.refId)||{}).trainerId===tid))).map(s=>s.trainer);
@@ -2857,7 +2859,7 @@ function actKPIs(f){
 }
 
 /* ================= واجهات الموظف والمدرب والرئيس المباشر لأنشطة التطوير ================= */
-const stTag=s=>`<span class="tag ${s==='completed'||s==='approved'||s==='answered'?'ok':s==='rejected'?'bad':s==='pending'||s==='submitted'||s==='returned'||s==='new'?'warn':''} mini">${ST_AR[s]||s}</span>`;
+const stTag=s=>`<span class="tag ${s==='completed'||s==='approved'||s==='answered'?'ok':s==='rejected'?'bad':s==='pending'||s==='submitted'||s==='returned'||s==='new'?'warn':''} mini">${esc(ST_AR[s]||s)}</span>`;
 const dateOf=iso=>iso?fmt(iso.slice(0,10)):'—';
 const minTxt=m=>m>=60?`${num(m/60,1)} ساعة`:`${m} دقيقة`;
 const emptyBox=(ic,t)=>`<div class="card empty">${ico(ic)}<div>${t}</div></div>`;
@@ -3188,7 +3190,7 @@ function lmVisitModal(id){
   const isRep=v.status==='reported',can=isRep||['pending_lm','submitted'].includes(v.status);
   mask(`${mHead(isRep?'مراجعة تقرير الزيارة':can?'مراجعة طلب زيارة':'تفاصيل طلب الزيارة',esc(u.name))}<div class="m-b">${visitReadOnly(v)}
   ${can?`<div class="field" style="margin-top:12px"><label for="lmv_n">ملاحظات / سبب القرار (إلزامي عند الإعادة أو الرفض)</label><textarea class="inp" id="lmv_n" rows="2"></textarea></div>`
-      :`<div class="small muted">الحالة: ${ST_AR[v.status]||v.status}</div>`}</div>
+      :`<div class="small muted">الحالة: ${esc(ST_AR[v.status]||v.status)}</div>`}</div>
   <div class="m-f"><button class="btn sec" data-act="close">إغلاق</button>${can?`<button class="btn sec" data-act="lmv-do" data-a="reject">رفض</button><button class="btn sec" data-act="lmv-do" data-a="return">إعادة للتعديل</button><button class="btn" data-act="lmv-do" data-a="approve">${isRep?'اعتماد التقرير وإغلاقها':'اعتماد الطلب'}</button>`:''}</div>`,'wide');
 }
 function commVisitModal(id){
@@ -3197,7 +3199,7 @@ function commVisitModal(id){
   S._lmv=id;const can=v.status==='pending_comm';
   mask(`${mHead('طلب زيارة ميدانية',esc(u.name))}<div class="m-b">${visitReadOnly(v)}
   ${can?`<div class="field" style="margin-top:12px"><label for="lmv_n">ملاحظات / سبب القرار (إلزامي عند الإعادة أو الرفض)</label><textarea class="inp" id="lmv_n" rows="2"></textarea></div>`
-      :`<div class="small muted">الحالة: ${ST_AR[v.status]||v.status}</div>`}</div>
+      :`<div class="small muted">الحالة: ${esc(ST_AR[v.status]||v.status)}</div>`}</div>
   <div class="m-f"><button class="btn sec" data-act="close">إغلاق</button>${can?`<button class="btn sec" data-act="lmv-do" data-a="reject">رفض</button><button class="btn sec" data-act="lmv-do" data-a="return">إعادة للتعديل</button><button class="btn" data-act="lmv-do" data-a="approve">موافقة مبدئية</button>`:''}</div>`,'wide');
 }
 
@@ -3241,7 +3243,7 @@ function vTrainerDash(){
     const sel=S.tdSel&&opts.some(o=>o[0]===S.tdSel)?S.tdSel:(opts[0]||[''])[0];let tbl='';
     if(sel.startsWith('l:')){const l=libById(sel.slice(2));const T=libTrainees(l);tbl=T.length?`<table><thead><tr><th>المتدرب</th><th>القسم</th><th>التقدم</th><th>المحاولات</th><th>أفضل نتيجة</th><th>الحالة</th></tr></thead><tbody>${T.map(x=>`<tr><td>${esc(x.u.name)}</td><td>${esc(deptName(x.u.deptId))}</td><td><div class="pbar ${x.done?'ok':''}" style="min-width:90px"><i style="width:${x.done?100:x.pct}%"></i></div><span class="small num">${x.done?100:x.pct}%</span></td><td class="num">${x.attempts}</td><td class="num">${x.best!=null?x.best+'%':'—'}</td><td>${x.done?'<span class="tag ok mini">أتمّ واجتاز</span>':'<span class="tag mini">قيد التعلّم</span>'}</td></tr>`).join('')}</tbody></table>`:''}
     else if(sel.startsWith('r:')){const r=readById(sel.slice(2));const ps=DB.readprog.filter(p=>p.readingId===r.id&&inc(p));tbl=ps.length?`<table><thead><tr><th>القارئ</th><th>الصفحات المستعرضة</th><th>الحالة</th></tr></thead><tbody>${ps.map(p=>{const st=readStatus(p.userId,r);return `<tr><td>${esc((U(p.userId)||{}).name||'')}</td><td class="num">${st.viewed}/${st.tot}</td><td>${p.done?'<span class="tag ok mini">مكتملة</span>':'<span class="tag mini">قيد القراءة</span>'}</td></tr>`}).join('')}</tbody></table>`:''}
-    else if(sel.startsWith('c:')){const c=courseById(sel.slice(2));const en=DB.enrolls.filter(e=>e.courseId===c.id&&inc(e));tbl=en.length?`<table><thead><tr><th>المتدرب</th><th>الحالة</th><th>الحضور</th><th>قبلي</th><th>بعدي</th></tr></thead><tbody>${en.map(e=>{const ts=k=>{const x=DB.tests.filter(t=>t.userId===e.userId&&t.refId===c.id&&t.kind===k).slice(-1)[0];return x?x.score+'%':'—'};return `<tr><td>${esc((U(e.userId)||{}).name||'')}</td><td>${STATUS_AR[e.status]||e.status}</td><td>${e.att?'حضر':'—'}</td><td class="num">${ts('pre')}</td><td class="num">${ts('post')}</td></tr>`}).join('')}</tbody></table>`:''}
+    else if(sel.startsWith('c:')){const c=courseById(sel.slice(2));const en=DB.enrolls.filter(e=>e.courseId===c.id&&inc(e));tbl=en.length?`<table><thead><tr><th>المتدرب</th><th>الحالة</th><th>الحضور</th><th>قبلي</th><th>بعدي</th></tr></thead><tbody>${en.map(e=>{const ts=k=>{const x=DB.tests.filter(t=>t.userId===e.userId&&t.refId===c.id&&t.kind===k).slice(-1)[0];return x?x.score+'%':'—'};return `<tr><td>${esc((U(e.userId)||{}).name||'')}</td><td>${esc(STATUS_AR[e.status]||e.status)}</td><td>${e.att?'حضر':'—'}</td><td class="num">${ts('pre')}</td><td class="num">${ts('post')}</td></tr>`}).join('')}</tbody></table>`:''}
     body=`<div class="card pad" style="margin-bottom:14px"><label class="small muted" for="td_sel">اختر البرنامج</label><select class="inp" id="td_sel" data-act="td-sel" style="max-width:520px">${options(opts,sel)}</select></div>${tbl?`<div class="card tbl-wrap">${tbl}</div>`:emptyBox('users','لا متدربين مسجّلين في هذا البرنامج.')}`;
   }else if(t==='cm'){
     body=cms.length?`<div class="card pad">${cms.map(c=>cmItem(c,{showTarget:true,handle:true})).join('')}</div>`:emptyBox('msg','لا تعليقات على برامجك حتى الآن.');

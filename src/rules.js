@@ -407,6 +407,11 @@ const MAX_STR = 8000;        // أطول نص مقبول في حقل واحد
 const MAX_DOC = 200000;      // أكبر حجم لسجل واحد
 const FILE_DATA_MAX = 180000;// محتوى المرفق بعد base64 ≈ 130 ك.ب من الملف
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const MAIL_TXT = ['to', 'from', 'subj', 'title', 'body', 'cta', 'go', 'date', 'at'];
+// مجموعاتٌ حالتها رمزٌ لاتيني (registered وpending_lm وما شابه). البرامج
+// خارجها عمدًا: حالتها نصٌّ عربي («منفذ»، «مخطط»).
+const STATUS_COLS = ['comments', 'extreq', 'retakes', 'enrolls', 'visits'];
+const STATUS_RE = /^[a-z_]{0,32}$/;
 // الدورات والخطط تُجدول مستقبلًا؛ وما عداها لا يُسجَّل بتاريخ آتٍ
 const AHEAD_DAYS = { courses: 1095, plans: 1095, programs: 1095, kpis: 1095, kpiMeas: 1095, tracks: 1095, visits: 400 }; // الزيارة تُطلب قبل تنفيذها، فتاريخها في المستقبل
 
@@ -425,6 +430,14 @@ export function validate(col, obj) {
   // المعرّف يُطبع داخل خصائص HTML في الواجهة؛ حصره بمحارف آمنة يقطع الحقن من منبعه
   if (obj.id != null && !/^[A-Za-z0-9_|.\-]{1,100}$/.test(String(obj.id))) return 'معرّف السجل يحتوي محارف غير مسموحة';
   if (col === 'mails' && !bodyOk(obj.body)) return 'نص الإشعار يحتوي وسومًا غير مسموحة';
+  // حقول الإشعار نصوص. كان رقمٌ في «at» يُخزَّن، فيرمي ترتيبُ الإشعارات خطأً
+  // قبل رسم الواجهة، فلا تفتح المنصة لمستلمه أبدًا، ولا يقدر غيره يحذفه.
+  if (col === 'mails') for (const k of MAIL_TXT)
+    if (obj[k] != null && typeof obj[k] !== 'string') return `قيمة «${k}» في الإشعار يجب أن تكون نصًّا`;
+  // الحالة رمزٌ لا نص: تُطبع في صفحات غير كاتبها (إدارة التدريب والمدرب
+  // والرئيس)، وكانت قيمةٌ فيها وسومٌ تُنفَّذ هناك كودًا.
+  if (STATUS_COLS.includes(col) && obj.status != null && !(typeof obj.status === 'string' && STATUS_RE.test(obj.status)))
+    return 'قيمة الحالة غير صالحة';
   // رئيسُ نفسه يُسقط الفصل كلَّه: يعتمد طلبه ويقيّم نفسه. يُمنع عند
   // الحفظ أيضًا لا عند القراءة وحدها، فلا يبقى في البيانات أصلًا.
   if (col === 'users' && obj.managerId && obj.managerId === obj.id)
