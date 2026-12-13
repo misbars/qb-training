@@ -2,13 +2,19 @@
 const OWNER = { users: 'id', assess: 'empId', enrolls: 'userId', completions: 'userId', surveys: 'userId', attempts: 'userId', progress: 'userId', tests: 'userId', libenr: 'userId', readprog: 'userId', comments: 'userId', extreq: 'userId', visits: 'userId', retakes: 'userId', files: 'by', mgrEvals: 'by', mails: 'to', trackprog: 'userId', nominations: 'empId' };
 const TM_COLS = ['jobs','comps','courses','libs','programs','plans','trainers','kpis','kpiMeas','kpiLinks','readings','enrolls','completions','surveys','attempts','progress','tests','mgrEvals','nominations','libenr','readprog','comments','extreq','visits','retakes','files','assess','tracks','trackprog'];
 const ADM_COLS = ['users','depts','jobs','comps'];
+const ID_OF = { assess: o => `as_${o.empId}_${o.compId}`, progress: o => `${o.userId}|${o.lessonId}`,
+  readprog: o => `${o.userId}|${o.readingId}`, trackprog: o => `tp_${o.userId}_${o.track}` };
+// تسجيلٌ جديد بلا حضورٍ ولا درجات: هذه يسجّلها مدير التدريب وحده
+const ENR_FRESH = o => o.att !== true && o.pre == null && o.post == null;
 export const changed = (a, b) => { const ks = new Set([...Object.keys(a || {}), ...Object.keys(b || {})]); return [...ks].filter(k => JSON.stringify((a || {})[k]) !== JSON.stringify((b || {})[k])) };
 
 /* ===== مسار اعتماد الزيارة الميدانية =====
    الزيارة تُطلب قبل تنفيذها: الاتصال المؤسسي ← الرئيس المباشر ← تنفيذ ←
    تقرير وشاهد ← اعتماد الرئيس. العميل يرسم المسار، والخادم هو الذي يُلزِم به:
    لولا ذلك لأمكن لموظف أن يرسل صفًّا حالته 'closed' فتُحتسب له زيارة لم تقع. */
-const VS_DECIDE = ['status','decisions','decidedAt','decidedBy','mgrNote','statusLog','lmAt','okAt','closedAt','repAt','reqAt'];
+// «reqAt» ليس منها: هو ختم إرسال الموظف طلبه، وغيابه يجعل «approved» زيارةً
+// منفَّذة في صفوف ما قبل المسار. فلا يحذفه قرار، ولا يُرسَل طلبٌ بدونه.
+const VS_DECIDE = ['status','decisions','decidedAt','decidedBy','mgrNote','statusLog','lmAt','okAt','closedAt','repAt'];
 const VS_REPORT = ['status','decisions','repAt','people','start','end','durMin','topics','results','recs','attach'];
 const VS_FROM = { // من أي حالة إلى أي حالة، ومن يملك النقل
   pending_comm: { who: 'comm', to: ['pending_lm','returned','rejected'] },
@@ -38,6 +44,7 @@ function visitRule(ses, oldO, newO, del, ctx, diff, only) {
     const start = (ctx.commOnFor ? ctx.commOnFor(owner) : (ctx.commOn && ctx.commOn())) ? ['draft','pending_comm'] : ['draft','pending_comm','pending_lm'];
     if (!start.includes(newSt)) return `لا يبدأ طلب الزيارة بحالة «${newSt}»`;
     const kb = vsKindBad(newO, newSt); if (kb) return kb;
+    if (newSt !== 'draft' && !newO.reqAt) return 'طلب الزيارة يُرسل بتاريخ إرساله';
     if (newO.durMin || (newO.attach || []).length || newO.closedAt || newO.okAt) return 'بيانات التنفيذ تُرفع بعد التصريح بالزيارة';
     if ((newO.decisions || []).some(d => d && d.action !== 'submit')) return 'لا يعتمد الموظف طلبه بنفسه';
     return true;
@@ -49,6 +56,11 @@ function visitRule(ses, oldO, newO, del, ctx, diff, only) {
       const start = (ctx.commOnFor ? ctx.commOnFor(owner) : (ctx.commOn && ctx.commOn())) ? ['draft','pending_comm'] : ['draft','pending_comm','pending_lm'];
       if (!start.includes(newSt)) return `لا ينقل الموظف طلبه من «${oldSt}» إلى «${newSt}»`;
       const kb = vsKindBad(newO, newSt); if (kb) return kb;
+      /* إعادة الإرسال كانت تقبل أي حقل: مدةٌ تُكتب مع الطلب وختمُ إرسالٍ
+         يُحذف، فتُحتسب الزيارة بمدتها لحظةَ الموافقة عليها، قبل أن تقع وبلا
+         تقريرٍ ولا شاهد. بيانات التنفيذ لا تتغيّر هنا، وتُرفع مع التقرير. */
+      if (newSt !== 'draft' && !newO.reqAt) return 'طلب الزيارة يُرسل بتاريخ إرساله';
+      if (['durMin','attach','closedAt','okAt','repAt'].some(k => diff.includes(k))) return 'بيانات التنفيذ تُرفع بعد التصريح بالزيارة';
       if (diff.includes('decisions') && (newO.decisions || []).slice((oldO.decisions || []).length).some(d => d && d.action !== 'submit')) return 'لا يعتمد الموظف طلبه بنفسه';
       return true;
     }
@@ -82,6 +94,10 @@ export function authorize(ses, col, oldO, newO, del, ctx) {
   const team = ctx.team;
   const me = ses.user.id, role = ses.role, row = newO || oldO;
   const diff = changed(oldO, newO);
+  /* سجلاتٌ معرّفها مشتقٌّ من صاحبها وهدفها: يُشترط ذلك عند الإنشاء. كان
+     أيُّ موظفٍ يُنشئ لنفسه صفًّا بمعرّف زميله، فيسبقه إليه ويبقى له، فلا
+     يقدر الزميل على تقييمه الذاتي ولا قراءته ولا تقدّمه في درسٍ أو مسار. */
+  if (!oldO && newO && ID_OF[col] && newO.id !== ID_OF[col](newO)) return 'معرّف السجل لا يطابق صاحبه';
   const ownerF = OWNER[col], isOwn = ownerF && row && row[ownerF] === me && (!oldO || oldO[ownerF] === me);
   /* المعرّف مفتاحُ الصفّ، لا يتغيّر ولا يُغيَّر: شرطُ الكتابة في
      WHERE هو المعرّف نفسه. وكان يُحسب «تغييرًا» حين يرسله العميل في
@@ -156,7 +172,16 @@ export function authorize(ses, col, oldO, newO, del, ctx) {
       if (oldT && !T.includes(oldT)) return 'الترشيح لمن في فريقك وحدهم';
       return true;
     }
-    if (col === 'enrolls' && T.includes(target) && (!oldO ? true : only('status','note','lmBy','lmAt','decidedAt','decisions','statusLog'))) return true;
+    /* تسجيلُ موظفٍ في فريقه: كان يُقبل بأي حالةٍ وحضور، فيصير «حضر»
+       شهادةً بلا حضور. للرئيس أن يرشّح (بانتظار إدارة التدريب) وأن يبتّ
+       في طلبٍ ينتظره، ولا غير. */
+    if (col === 'enrolls' && T.includes(target)) {
+      if (del) return 'لا يحذف الرئيس المباشر تسجيلًا';
+      if (!oldO) return newO.status === 'pending_tm' && newO.by === me && ENR_FRESH(newO) ? true : 'الترشيح يبدأ بانتظار اعتماد إدارة التدريب، وبلا حضور';
+      if (oldO.userId === newO.userId && oldO.status === 'pending_lm' && ['registered', 'waitlist', 'rejected'].includes(newO.status) &&
+          only('status', 'note', 'lmBy', 'lmAt', 'decidedAt', 'decisions', 'statusLog')) return true;
+      return 'قرار الرئيس المباشر على طلبات التسجيل التي تنتظره وحدها';
+    }
     if (['visits','extreq'].includes(col) && T.includes(target) && only('status','decisions','decidedAt','mgrNote','statusLog')) return true;
     if (col === 'trackprog' && oldO && T.includes(oldO.userId) && only('acks')) return true;
     if (col === 'comments' && only('replies','status','statusLog')) return 'الرئيس المباشر لا يدير التعليقات';
@@ -205,10 +230,19 @@ export function authorize(ses, col, oldO, newO, del, ctx) {
       return only('self', 'selfAt', 'history', 'selfNote') ? true : 'تقييم الرئيس لا يكتبه الموظف';
     }
     case 'enrolls': {
-      if (!oldO) return ['registered','waitlist','pending_lm','pending'].includes(newO.status) ? true : 'لا يسجّل الموظف نفسه بحالة «' + newO.status + '»';
+      if (!oldO) {
+        if (!ENR_FRESH(newO)) return 'الحضور والدرجات يسجّلها مدير التدريب';
+        // حين يُشترط اعتماد الرئيس يبدأ الطلب عنده، فلا يتخطّاه الموظف إلى «مسجّل»
+        const start = ctx.lmApproval && ctx.lmApproval() && ses.user.managerId ? ['pending_lm'] : ['registered', 'waitlist', 'pending'];
+        return start.includes(newO.status) ? true : 'لا يسجّل الموظف نفسه بحالة «' + newO.status + '»';
+      }
+      /* بعد التسجيل لا يملك الموظف منه إلا أمرين: أن يلغيه، أو أن يكتب
+         تقييمه الذاتي قبل الدورة وبعدها. كان يقدر يغيّر الدورة نفسها بعد
+         الحضور، فتنتقل الساعات إلى دورةٍ لم يحضرها. */
+      if (only('selfPre', 'selfPost')) return true;
+      if (only('status') && ['cancelled', 'withdrawn', 'canceled'].includes(newO.status)) return true;
       if (diff.some(k => ['att','pre','post'].includes(k))) return 'الحضور والدرجات يسجّلها مدير التدريب';
-      if (diff.includes('status') && !['cancelled','withdrawn','canceled'].includes(newO.status)) return 'لا يغيّر الموظف حالة تسجيله إلى «' + newO.status + '»';
-      return true;
+      return 'لا يعدّل الموظف تسجيله إلا بالإلغاء أو بتقييمه الذاتي';
     }
     case 'extreq': case 'visits': case 'retakes':
       if (!oldO) { // طلب جديد: يُقبل ما دام غير محسوم (الحقول الفارغة مسموحة)
@@ -216,6 +250,8 @@ export function authorize(ses, col, oldO, newO, del, ctx) {
         if (['approved', 'rejected', 'returned'].includes(newO.status) || !empty(newO.decidedAt) || !empty(newO.decidedBy) || (Array.isArray(newO.decisions) && newO.decisions.some(d => d && ['approve','reject','return','approved','rejected','returned'].includes(d.action || d.decision)))) return 'لا يعتمد الموظف طلبه بنفسه';
         return true;
       }
+      // الدورة الخارجية وإعادة المحاولة: إذا بُتّ فيها لا يعدّلها صاحبها (الساعات والعنوان والتاريخ)
+      if (col !== 'visits' && !['pending', 'returned', 'draft'].includes(oldO.status)) return 'لا يُعدَّل الطلب بعد البتّ فيه';
       { // تعديل طلب قائم: يسمح بإعادة الإرسال أو السحب، ويمنع أي قرار
         const od = oldO.decisions || [], nd = newO.decisions || [];
         const decOk = !diff.includes('decisions') || (nd.length >= od.length && JSON.stringify(nd.slice(0, od.length)) === JSON.stringify(od) && nd.slice(od.length).every(d => d && d.by === me && !['approve','reject','return','approved','rejected','returned'].includes(d.action)));
@@ -412,6 +448,8 @@ const MAIL_TXT = ['to', 'from', 'subj', 'title', 'body', 'cta', 'go', 'date', 'a
 // خارجها عمدًا: حالتها نصٌّ عربي («منفذ»، «مخطط»).
 const STATUS_COLS = ['comments', 'extreq', 'retakes', 'enrolls', 'visits'];
 const STATUS_RE = /^[a-z_]{0,32}$/;
+// مجالات المدرب مفاتيح معروفة. كانت تُقبل أي قيمة، فتُطبع في دليل المدربين كودًا يُنفَّذ
+const CAT_KEYS = ['quran', 'lead', 'digital', 'gov', 'comm', 'service'];
 // الدورات والخطط تُجدول مستقبلًا؛ وما عداها لا يُسجَّل بتاريخ آتٍ
 const AHEAD_DAYS = { courses: 1095, plans: 1095, programs: 1095, kpis: 1095, kpiMeas: 1095, tracks: 1095, visits: 400 }; // الزيارة تُطلب قبل تنفيذها، فتاريخها في المستقبل
 
@@ -434,6 +472,8 @@ export function validate(col, obj) {
   // قبل رسم الواجهة، فلا تفتح المنصة لمستلمه أبدًا، ولا يقدر غيره يحذفه.
   if (col === 'mails') for (const k of MAIL_TXT)
     if (obj[k] != null && typeof obj[k] !== 'string') return `قيمة «${k}» في الإشعار يجب أن تكون نصًّا`;
+  if (col === 'trainers' && obj.cats != null && (!Array.isArray(obj.cats) || obj.cats.some(k => !CAT_KEYS.includes(k))))
+    return 'مجال تدريبي غير معروف';
   // الحالة رمزٌ لا نص: تُطبع في صفحات غير كاتبها (إدارة التدريب والمدرب
   // والرئيس)، وكانت قيمةٌ فيها وسومٌ تُنفَّذ هناك كودًا.
   if (STATUS_COLS.includes(col) && obj.status != null && !(typeof obj.status === 'string' && STATUS_RE.test(obj.status)))

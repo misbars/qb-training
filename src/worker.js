@@ -182,7 +182,9 @@ async function readCtx(ses, S) {
       course: new Set(mine(await S.all('courses')).map(c => c.id)),
       lesson: new Set(libs.flatMap(l => (l.modules || []).flatMap(m => (m.lessons || []).map(x => x.id)))) };
   }
-  return { team: () => teamIds, commOn: () => commOn, commOnFor, isComm: () => isComm, sameUnit, tprog, salt: await vSecret(S) };
+  // اعتماد الرئيس المباشر للتسجيل: حين يكون مفعَّلًا لا يسجّل من له رئيسٌ نفسَه مباشرةً
+  const lmApproval = !!st.lmApproval;
+  return { team: () => teamIds, commOn: () => commOn, commOnFor, isComm: () => isComm, sameUnit, tprog, lmApproval: () => lmApproval, salt: await vSecret(S) };
 }
 
 async function snapshot(ses, S) {
@@ -201,7 +203,10 @@ async function snapshot(ses, S) {
 }
 
 async function changes(ses, S, since) {
-  const { results } = await S.db.prepare('SELECT col,id,data,ver,deleted,seq,by FROM rows WHERE seq>? ORDER BY seq LIMIT 2000').bind(since).all();
+  /* عمود «by» (آخر من كتب الصف) لا يُرسل: كان يخرج بجانب ناتج readFilter
+     لا من خلاله، فيكشف صاحب التعليق المجهول والتسجيل والاستبانة لغيره.
+     ومن يحتاج الكاتب من التدقيق يجده في سجل الأحداث لمسؤول النظام. */
+  const { results } = await S.db.prepare('SELECT col,id,data,ver,deleted,seq FROM rows WHERE seq>? ORDER BY seq LIMIT 2000').bind(since).all();
   const ctx = await readCtx(ses, S);
   const rows = [];
   for (const r of results) {
@@ -209,8 +214,8 @@ async function changes(ses, S, since) {
     // الصف المحذوف يحتفظ ببياناته القديمة، فيُرشَّح مثل الحيّ: من لم يكن يراه لا يُعلَم بحذفه
     const o = readFilter(ses, r.col, JSON.parse(r.data), ctx);
     if (!o) continue;
-    if (r.deleted) { rows.push({ col: r.col, id: o.id || r.id, ver: r.ver, deleted: true, by: r.by, data: null }); continue }
-    rows.push({ col: r.col, id: o.id || r.id, ver: r.ver, deleted: false, by: r.by, data: o });
+    if (r.deleted) { rows.push({ col: r.col, id: o.id || r.id, ver: r.ver, deleted: true, data: null }); continue }
+    rows.push({ col: r.col, id: o.id || r.id, ver: r.ver, deleted: false, data: o });
   }
   return { seq: results.length ? results[results.length - 1].seq : Math.max(since, await S.seq()), rows };
 }
@@ -532,10 +537,15 @@ async function api(req, env, url) {
     if (!a) { await S.log('', '', 'login.fail', '', '', 0, 'unknown ' + String(email).slice(0, 80)); return bad() }
     if (a.locked_until > Date.now()) return json({ error: 'الحساب مقفل مؤقتًا بعد محاولات فاشلة. حاول بعد دقائق.' }, 429);
     if (!a.hash) return json({ error: 'لم تُفعَّل كلمة مرور لهذا الحساب بعد. اطلب من مسؤول النظام إصدار كلمة مرور مؤقتة.' }, 401);
+    /* المحاولة تُحجز في القاعدة قبل فحص كلمة المرور، بزيادةٍ ذرّية. كان
+       العدّاد يُقرأ ثم يُكتب رقمًا مطلقًا بعد الفحص البطيء، فالمحاولات
+       المتزامنة تقرأ كلها الرقم نفسه ويتجاوز المهاجم حدّ الخمس. */
+    const t0 = Date.now();
+    const slot = await S.db.prepare('UPDATE auth SET fails=fails+1, locked_until=CASE WHEN fails+1>=5 THEN ? ELSE locked_until END WHERE user_id=? AND locked_until<=? RETURNING fails')
+      .bind(t0 + 5 * 60e3, a.user_id, t0).first();
+    if (!slot) return json({ error: 'الحساب مقفل مؤقتًا بعد محاولات فاشلة. حاول بعد دقائق.' }, 429);
     if (await hashPw(String(password || ''), a.salt) !== a.hash) {
-      const f = a.fails + 1;
-      await S.db.prepare('UPDATE auth SET fails=?, locked_until=? WHERE user_id=?').bind(f, f >= 5 ? Date.now() + 5 * 60e3 : 0, a.user_id).run();
-      await S.log(a.user_id, '', 'login.fail', '', '', 0, 'bad password #' + f); return bad();
+      await S.log(a.user_id, '', 'login.fail', '', '', 0, 'bad password #' + slot.fails); return bad();
     }
     const u = await S.user(a.user_id); if (!u || u.active === false) return json({ error: 'الحساب موقوف' }, 403);
     await S.db.prepare('UPDATE auth SET fails=0, locked_until=0 WHERE user_id=?').bind(a.user_id).run();
@@ -622,6 +632,8 @@ async function api(req, env, url) {
     const mgr = ses.role === 'trainmgr' || ses.role === 'sysadmin';
     const line = ses.role === 'linemgr' && ((await S.user(r.obj.userId)) || {}).managerId === ses.user.id;
     if (!own && !mgr && !line) return json({ error: 'غير مصرّح' }, 403);
+    // بعد فحص الصلاحية لا قبله، فلا يصير الرفضُ دليلًا على وجود الإتمام لغير صاحبه
+    if (r.obj.pending || !r.obj.cert) return json({ error: 'الشهادة لم تُعتمد بعد' }, 409);
     return json({ url: url.origin + '/v/' + id + '.' + (await vCode(S, id)) });
   }
   /* الحساب يُنشأ بصفّ auth بلا ملحٍ ولا بصمة، فلا يدخل صاحبه حتى
@@ -713,7 +725,10 @@ async function verifyPage(env, url) {
   const r = await S.row('completions', id);
   if (!r || r.deleted) return bad();
   if (code !== await vCode(S, id)) return bad();
-  const c = r.obj, u = await S.user(c.userId);
+  const c = r.obj;
+  // إتمامٌ ينتظر اعتماد إدارة التدريب، أو بلا رقم شهادة، ليس شهادةً صادرة
+  if (c.pending || !c.cert) return bad();
+  const u = await S.user(c.userId);
   const ref = await S.row(c.kind === 'l' ? 'libs' : 'courses', c.refId);
   const course = ref && !ref.deleted ? (ref.obj.title || '—') : '—';
   return vShell(`<div class="in"><span class="tag ok">شهادة صحيحة</span>

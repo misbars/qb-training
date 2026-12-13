@@ -676,7 +676,9 @@ const CATS={quran:'علوم القرآن والتعليم',lead:'القيادة 
 // تصنيفٌ لا اسم له كان يُطبع «undefined» على بطاقة الدورة، أو يُطبع
 // مفتاحه الإنجليزي خامًا على بطاقة المدرب. ولا يُخفى الخلل: يظهر
 // المفتاح بين قوسين ليراه من يصلحه، ولا يرى المستخدم «undefined».
-const catName=c=>CATS[c]||(c?`غير مصنّف (${c})`:'غير مصنّف');
+// والمفتاح المجهول يُهرَّب: مجالات المدرب يكتبها المدرب نفسه، وكانت تُطبع
+// في دليل المدربين كما هي، فيُنفَّذ ما فيها عند كل من يفتحه.
+const catName=c=>Object.hasOwn(CATS,c)?CATS[c]:(c?`غير مصنّف (${esc(c)})`:'غير مصنّف');
 const inScope=(u,sc)=>!sc||sc.type==='org'||(sc.type==='emp'&&u.id===sc.id)||(sc.type==='sec'&&u.deptId===sc.id)||(sc.type==='dir'&&dirOfDept(u.deptId)===sc.id);
 const titleOf=(kind,id)=>kind==='l'?(libById(id)||{}).title||'—':(courseById(id)||{}).title||'—';
 const CAT_COLOR={quran:'cat-quran',lead:'cat-lead',digital:'cat-digital',gov:'cat-gov',comm:'cat-comm',service:'cat-service'};
