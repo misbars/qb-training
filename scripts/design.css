@@ -411,7 +411,7 @@ html.side-off .nav-h::after{display:none}
 .app .kpi-c{align-items:flex-start;text-align:start}
 .app h3.sec-h{font-family:var(--hd);font-weight:900;font-size:clamp(22px,2vw,28px);margin:32px 2px 14px!important;color:var(--navy)}
 .app .btn[data-act="rb-export"],.app .btn[data-act="tr-export"]{background:var(--pp);color:var(--navy)}
-.app b + .tag,.app b + .tag.demo,.app td .tag.demo,.app .num + .tag{margin-inline-start:8px}
+.app b + .tag,.app b + .tag.demo,.app td .tag.demo,.app .num + .tag,.app .dl-unit + .tag{margin-inline-start:8px}
 /* غلاف التقرير: بلا خلفيةٍ ورقية ملاصقة، والحاشية بهامش */
 .app #rbrep{background:transparent!important}
 .app #rbrep>.ins{padding:0 4px;margin-top:4px}
@@ -552,7 +552,7 @@ html.side-off .side-foot::after{display:none}
   .app table.dl-stack td{border:0;padding:4px 0;min-width:0!important;white-space:normal;display:grid;grid-template-columns:8rem minmax(0,1fr);column-gap:12px;align-items:baseline;
     direction:rtl;text-align:right}
   .app table.dl-stack td>*{grid-column:2;min-width:0}
-  .app table.dl-stack td[data-th]:not([data-th=""])::before{content:attr(data-th);grid-column:1;grid-row:1 / span 9;font-size:13px;font-weight:500;color:var(--ink-3);word-spacing:normal}
+  .app table.dl-stack td[data-th]:not([data-th=""])::before{content:attr(data-th);grid-column:1;grid-row:1 / span 9;font-size:13px;font-weight:500;color:var(--ink-3);word-spacing:.12em}
   .app table.dl-stack td:first-child,.app table.dl-stack td[data-th=""]{display:block}
   .app table.dl-stack td .bar,.app table.dl-stack td .pbar{width:100%;min-width:120px}
   .app table.dl-stack td .tag{justify-self:start}
@@ -678,16 +678,20 @@ html.side-off .side-foot::after{display:none}
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h9l4 4v14H6z'/%3E%3Cpath d='M14 3v5h5M9 13h7M9 17h5'/%3E%3C/svg%3E") center/contain no-repeat;
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h9l4 4v14H6z'/%3E%3Cpath d='M14 3v5h5M9 13h7M9 17h5'/%3E%3C/svg%3E") center/contain no-repeat}
 @media(max-width:900px){
-  /* القيم الطويلة (البريد) لا تخرج عن عمودها */
+  /* القيم الطويلة (البريد) لا تخرج عن عمودها: تُكسر عند «@» أو النقطة قبلها (design.js)، والكسر في أي حرفٍ ملاذٌ أخير */
   .app table.dl-stack td{overflow-wrap:anywhere}
-  .app table.dl-stack td .dl-latin{overflow-wrap:anywhere;word-break:break-all}
+  .app table.dl-stack td .dl-latin{overflow-wrap:anywhere;word-break:normal}
   /* لوحة من ثلاثة أرقام: ثلاثة أعمدة */
   .app .grid:has(> :nth-child(3):last-child)>div[style*="sky-3"]{min-width:0}
   .app .grid:has(> div[style*="sky-3"]:nth-child(3):last-child){grid-template-columns:repeat(3,1fr)!important}
   .app .grid:has(> div[style*="sky-3"]:nth-child(3):last-child)>div:nth-child(odd)::before{display:none}
   .app .grid:has(> div[style*="sky-3"]:nth-child(3):last-child)>div+div::before{display:block!important}
-  /* الفلاتر: العنصر الأخير الفرد يأخذ الصف كاملًا */
-  .app .adm-bar>*:last-child:nth-child(odd),.app .row.wrap:has(> .inp)>*:last-child:nth-child(odd){grid-column:1/-1}
+  /* الفلاتر: لا عنصر بنصف عرضٍ وحده في صفّه. البحث في أولها يأخذ صفًّا كاملًا فيقلب العدّ بعده،
+     والقوائم إن كان عددها فرديًّا أخذت آخرتُها الصفّ كاملًا */
+  .app .adm-bar>*:last-child:nth-child(odd),.app .row.wrap:has(> .inp):not(:has(> input.inp:first-child))>*:last-child:nth-child(odd),
+  .app .row.wrap:has(> input.inp:first-child)>*:last-child:nth-child(even),.app .adm-bar>select:last-of-type:nth-of-type(odd){grid-column:1/-1}
+  /* وما قبل صفّ الأزرار إن بقي وحده («النطاق» في منشئ التقارير) */
+  .app .sel-bar>:nth-child(odd):has(+ * > .btn){grid-column:1/-1}
   /* «عرض» في صناديق الشهادات لا يخرج عن حدّها */
   .app .tl-i .row,.app .tl-i>div{flex-wrap:wrap;min-width:0}
   .app .tl{padding-inline-start:26px}
@@ -773,3 +777,25 @@ html.side-off .side-foot::after{display:none}
   .dgt-card.dgt-sheet{left:10px!important;right:10px;top:auto!important;bottom:var(--dg-bot,12px);width:auto;max-width:520px;margin-inline:auto}
 }
 @media(prefers-reduced-motion:reduce){.dg-card,.dgt-in{animation:none}.dgt-spot{transition:none}}
+
+/* ===== كسر الأسطر (scripts/design.js) =====
+   الوسم «تجريبي» ملتصقٌ بآخر كلمةٍ قبله، والفاصل «·» يُخفى إن وقع آخر السطر. */
+.app .dl-glue,.app .dl-unit{white-space:nowrap}
+.app .dl-dot.dl-eol{display:none}
+.app .dl-dot.dl-eol.dl-keep{display:inline;visibility:hidden}
+/* خلية بطاقة الجوال: محتواها كتلةٌ واحدة يجري فيها النص؛ وعلى الكمبيوتر كأنها غير موجودة */
+.app td>.dl-cv{display:contents}
+@media(max-width:600px){.app table.dl-stack td>.dl-cv{display:block;white-space:normal}}
+/* الهيكل التنظيمي: اسم القسم و«تجريبي» نصٌّ واحد يجري، لا عنصران مرنان يسقط ثانيهما تحت الأول */
+.app .rate-row>span:first-child:has(.dl-glue){display:block}
+.app .rate-row:has(> span:first-child .dl-glue){column-gap:14px}
+.app .rate-row>span:first-child .dl-glue{display:inline-flex;align-items:center;column-gap:8px}
+/* منشئ التقارير: زرّا التصدير مجموعةٌ واحدة في آخر صفّ الفلاتر، وبينهما فجوة الصفّ نفسها */
+.app .rb-exp{gap:10px;margin-inline-start:auto}
+/* البريد يُكسر عند «@» حيث يضيق العمود (الجوال وما دونه). وعلى الكمبيوتر كلمةٌ واحدة كما كان، فلا يضيق عموده؛
+   و<wbr> يُكسر حتى مع nowrap، فيُخرج من التخطيط */
+@media(min-width:901px){.app .dl-latin wbr{display:none}}
+/* «يحتاج انتباهك»: الأيقونة والزر في أعلى الصف على مستوى سطره الأول، لا في وسط صفٍّ من ثلاثة أسطر */
+.app .list-i:has(> .tag[style*="width:36px"]){align-items:flex-start}
+.app .list-i:has(> .tag[style*="width:36px"])>.tag{margin-top:-5px}
+.app .list-i:has(> .tag[style*="width:36px"])>.btn{align-self:flex-start;margin-top:-6px}

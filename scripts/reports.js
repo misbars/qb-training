@@ -114,10 +114,10 @@ function vReportBuilder(){
       <label class="field" style="margin:0"><span class="small muted">من</span><input class="inp" type="date" data-rb="from" id="rb_from" value="${f.from}" max="${f.to}" style="width:auto"></label>
       <label class="field" style="margin:0"><span class="small muted">إلى</span><input class="inp" type="date" data-rb="to" id="rb_to" value="${f.to}" min="${f.from}" style="width:auto"></label>
       ${sel('scope',o.scopes,f.scope,'النطاق')}${scopeVal}
-      <span style="flex:1"></span>
-      <button class="btn sm" data-act="rb-export" data-fmt="xlsx">${ico('file')} تصدير Excel</button>
-      <button class="btn ghost sm" data-act="rb-export" data-fmt="pdf">تصدير PDF</button>
-      
+      <div class="row rb-exp">
+        <button class="btn sm" data-act="rb-export" data-fmt="xlsx">${ico('file')} تصدير Excel</button>
+        <button class="btn ghost sm" data-act="rb-export" data-fmt="pdf">تصدير PDF</button>
+      </div>
     </div>
   </div>
   <div id="rbrep" style="display:grid;grid-template-columns:minmax(0,1fr);gap:16px;background:var(--sand-2)">
@@ -131,7 +131,7 @@ function vReportBuilder(){
       ${tile('متوسط الاختبار البعدي',nOr(s.post,0,'%'),s.postN?`ن=${s.postN}${s.pre!=null?' · القبلي '+num(s.pre,0)+'%':''}`:'لا اختبارات في الفترة')}
       ${tile('رضا المتدربين',nOr(s.sat,0,'%'),s.satN?`ن=${s.satN} استبيانًا`:'لا استبيانات في الفترة')}
       ${tile('تقييم الأثر من الرئيس',s.imp==null?'—':num(s.imp,1)+' <small>من 5</small>',s.impN?`ن=${s.impN} تقييمًا`:'لا تقييمات في الفترة')}
-      ${tile('الشهادات والزيارات',`${num(s.certs)} <small>شهادة</small>`,`${s.visits} زيارة ميدانية معتمدة`)}
+      ${tile('الشهادات والزيارات',num(s.certs),`${s.visits} زيارة ميدانية معتمدة`)}
     </div>
     ${!single&&R.secs.length>1?`<div class="card"><div class="pad" style="padding-bottom:4px"><h3>حسب القسم</h3></div><div class="tbl-wrap"><table class="sm-t"><thead><tr><th>القسم</th><th>الإدارة</th><th class="num">الموظفون</th><th class="num">أنجزوا تدريبًا</th><th class="num">الساعات</th><th class="num">متوسط الساعات</th><th class="num">الدورات</th><th class="num">الرضا</th></tr></thead><tbody>${R.secs.map(g=>`<tr><td><b>${esc(g.name)}</b></td><td class="small">${esc(g.dir)}</td><td class="num">${g.n}</td><td class="num">${g.active}</td><td class="num"><b>${num(g.total)}</b></td><td class="num">${num(g.avgH,1)}</td><td class="num">${g.courses+g.ext}</td><td class="num">${nOr(g.sat,0,'%')}</td></tr>`).join('')}</tbody></table></div></div>`:''}
     ${!single?`<div class="card"><div class="pad" style="padding-bottom:4px"><h3>حسب الموظف</h3></div><div class="tbl-wrap"><table class="sm-t"><thead><tr><th>الموظف</th><th>القسم</th><th class="num">حضوري</th><th class="num">مكتبة</th><th class="num">خارجي</th><th class="num">الساعات</th><th class="num">الحضور</th><th class="num">البعدي</th><th class="num">الرضا</th><th class="num">الأثر</th></tr></thead><tbody>${R.rows.map(r=>`<tr><td>${esc(r.u.name)}</td><td class="small">${esc(deptName(r.u.deptId))}</td><td class="num">${num(r.h.c)}</td><td class="num">${num(r.h.l+r.h.r)}</td><td class="num">${num(r.h.x)}</td><td class="num"><b>${num(r.total)}</b></td><td class="num">${r.enr?r.att+'/'+r.enr:'—'}</td><td class="num">${nOr(r.post,0,'%')}</td><td class="num">${nOr(r.sat,0,'%')}</td><td class="num">${nOr(r.imp,1)}</td></tr>`).join('')}</tbody></table></div></div>`:''}
