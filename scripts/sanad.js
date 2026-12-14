@@ -1,5 +1,6 @@
 /* ================= سَنَد: مساعدك في دال =================
-   زرٌّ ثابت في الزاوية يفتح محادثةً فوق الصفحة. التصغير يُبقيها كما هي،
+   زرٌّ ثابت في الزاوية يفتح المحادثة: عمودًا جنب الصفحة على الكمبيوتر،
+   ومن تحت في الجوال. التصغير يُبقيها كما هي،
    وهي محفوظةٌ في الخادم فتلقاها من أي جهاز. و«إنهاء» يحذفها بعد التأكيد.
 
    ما يعرفه سند يُبنى هنا من دوال الشاشات نفسها (الرئيسية، فريقي، لوحة
@@ -9,6 +10,7 @@ const SAN = { st: 'idle', on: false, open: false, msgs: [], left: null, cap: nul
 const SAN_I = {
   spark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2 5.6 5.6 2-5.6 2L12 17.7l-2-5.6-5.6-2 5.6-2z"/><path d="M19 15.5l.8 2.2 2.2.8-2.2.8L19 21.5l-.8-2.2-2.2-.8 2.2-.8z"/></svg>',
   min: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
+  side: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
   end: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l1 13h9l1-13"/></svg>',
   send: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5"/><path d="M11 6l-6 6 6 6"/></svg>',
   go: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg>',
@@ -163,22 +165,56 @@ function sanCtx() {
   return { ctx, acts: A };
 }
 
-/* ---------- الرسم ---------- */
+/* ---------- الرسم ----------
+   على الكمبيوتر العريض تُثبَّت اللوحة عمودًا بطول الشاشة على اليسار، وتضيق
+   الصفحة جنبها فلا تغطّيها: يضغط المستخدم زرًّا اقترحه سند فيرى الصفحة تتغيّر
+   والمحادثة باقية. وفي الأضيق تُفتح بالمكان نفسه فوق الصفحة، وفي الجوال من تحت. */
+const SAN_DOCK = '(min-width:1360px)';
 const sanEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sanDay = at => { const d = new Date(at), k = d.toISOString().slice(0, 10), t = TODAY(); return k === t ? 'اليوم' : k === addDays(t, -1) ? 'أمس' : fmt(k) };
-const SAN_OPT = /^\s*([١٢٣٤1-4]|[أبجد])\s*[).\-–:]\s*(.{2,140})$/;
+const SAN_LI = /^\s*([٠-٩0-9]{1,2}|[أبجده])\s*[).\-–:](?![0-9٠-٩])\s*(.+)$/;   // سطرٌ مرقّم
+const SAN_UL = /^\s*[-•*]\s+(.+)$/;                                  // سطرٌ بنقطة
+/* الفقرات بسطرٍ فارغ، والسطور المرقّمة أو المنقوطة قائمةٌ تُقرأ لا أزرار */
+function sanText(t) {
+  return String(t || '').trim().split(/\n{2,}/).map(par => {
+    let h = '', list = null; const txt = [];
+    const endList = () => { if (list) { h += `<${list.t} class="ai-${list.t}">${list.i.join('')}</${list.t}>`; list = null } };
+    const endTxt = () => { if (txt.length) { h += `<p>${txt.map(sanEsc).join('<br>')}</p>`; txt.length = 0 } };
+    for (const l of par.split('\n')) {
+      const o = SAN_LI.exec(l), u = !o && SAN_UL.exec(l);
+      if (o || u) {
+        endTxt(); const k = o ? 'ol' : 'ul';
+        if (!list || list.t !== k) { endList(); list = { t: k, i: [] } }
+        list.i.push(o ? `<li><span class="n">${sanEsc(o[1])}</span><span>${sanEsc(o[2])}</span></li>` : `<li><span>${sanEsc(u[1])}</span></li>`);
+      } else if (l.trim()) { endList(); txt.push(l) }
+    }
+    endList(); endTxt(); return h;
+  }).join('');
+}
+/* خيارات «اختبرني» وحدها تصير أزرارًا: سطران إلى أربعة مرقّمة تلي سؤالًا
+   (سطرًا ينتهي بعلامة استفهام) في آخر جواب. والخطوات المرقّمة تبقى قائمة،
+   فلا يضغط أحدٌ «١) موافقة مبدئية» ظانًّا أنه رابط فيُرسَل الرقم سؤالًا */
 function sanBot(m, i, last) {
-  const lines = String(m.t || '').split('\n'), ops = [];
-  const body = lines.filter(l => { const o = last && SAN_OPT.exec(l); if (o && ops.length < 4) { ops.push([o[1], o[2]]); return false } return true });
-  const html = body.join('\n').trim().split(/\n{2,}/).map(p => `<p>${sanEsc(p).replace(/\n/g, '<br>')}</p>`).join('');
-  const op = ops.length >= 2 ? `<div class="ai-ops">${ops.map(([n, t]) => `<button class="ai-op" data-act="sanad-send" data-q="${sanEsc(n)}">${sanEsc(n)}) ${sanEsc(t)}</button>`).join('')}</div>` : (ops.length ? `<p>${sanEsc(ops[0][0])}) ${sanEsc(ops[0][1])}</p>` : '');
+  const lines = String(m.t || '').split('\n');
+  let html = '';
+  const f = last ? lines.findIndex(l => SAN_LI.test(l)) : -1;
+  let k = f - 1; while (k >= 0 && !lines[k].trim()) k--;
+  if (f > 0 && k >= 0 && /[؟?][\s*_:]*$/.test(lines[k])) {
+    let e = f; while (e < lines.length && e - f < 4 && SAN_LI.test(lines[e])) e++;
+    const ops = lines.slice(f, e).map(l => SAN_LI.exec(l));
+    if (ops.length >= 2 && ops.every(o => o[2].trim().length <= 140))
+      html = sanText(lines.slice(0, f).join('\n')) + `<div class="ai-ops">${ops.map(o => `<button class="ai-op" data-act="sanad-send" data-q="${sanEsc(o[1] + ') ' + o[2].trim())}"><span class="n">${sanEsc(o[1])}</span><span>${sanEsc(o[2].trim())}</span></button>`).join('')}</div>` + sanText(lines.slice(e).join('\n'));
+  }
+  if (!html) html = sanText(m.t);
   const bt = (m.b || []).filter(b => SAN_ACTS.includes(b.a)).map((b, j) => `<button class="ai-act" data-act="sanad-do" data-i="${i}" data-j="${j}">${sanEsc(b.l)}${SAN_I.go}</button>`).join('');
-  return `<div class="ai-m bot"><span class="av" aria-hidden="true"><img src="/dal-white.svg" alt=""></span><div class="bx">${html}${op}${bt ? `<div class="ai-acts">${bt}</div>` : ''}</div></div>`;
+  return `<div class="ai-m bot"><span class="av" aria-hidden="true"><img src="/dal-white.svg" alt=""></span><div class="bx">${html}${bt ? `<div class="ai-acts">${bt}</div>` : ''}</div></div>`;
 }
 function sanBody() {
   const sug = SAN_SUG[S.role] || SAN_SUG.employee;
+  const chips = `<div class="ai-sug">${sug.map(q => `<button data-act="sanad-send" data-q="${sanEsc(q)}">${SAN_I.spark}<span>${sanEsc(q)}</span></button>`).join('')}</div>`;
+  // أول فتحة: ترحيبٌ في وسط اللوحة يقول ما يعرفه سند، وتحته الاقتراحات
+  if (!SAN.msgs.length && !SAN.busy) return `<div class="ai-empty"><span class="orb" aria-hidden="true"><img src="/dal-white.svg" alt="">${SAN_I.spark}</span><h3>هلا والله، معك <b>سَنَد</b></h3><p>يجاوبك من سجلّك في المنصة وأدلة الجمعية، ويودّيك للصفحة اللي تحتاجها.</p>${chips}</div>`;
   let h = `<div class="ai-m bot ai-hello"><span class="av" aria-hidden="true"><img src="/dal-white.svg" alt=""></span><div class="bx"><p class="one">هلا والله، معك <b class="nm">سَنَد</b>. تفضّل، اسأل ما بدا لك</p></div></div>`;
-  if (!SAN.msgs.length) h += `<div class="ai-sug">${sug.map(q => `<button data-act="sanad-send" data-q="${sanEsc(q)}">${SAN_I.spark}<span>${sanEsc(q)}</span></button>`).join('')}</div>`;
   let day = '';
   const lastBot = SAN.msgs.map(m => m.r).lastIndexOf('a');
   SAN.msgs.forEach((m, i) => {
@@ -196,7 +232,7 @@ function sanPanel() {
   return `<div class="ai-scrim" data-act="sanad-min"></div>
   <section class="ai-panel" role="dialog" aria-modal="false" aria-label="سَنَد، مساعدك في دال">
    <header class="ai-hd"><span class="orb" aria-hidden="true"><img src="/dal-white.svg" alt="">${SAN_I.spark}</span><div class="t"><b>سَنَد</b><span>مساعدك في دال</span></div>
-    <button class="bt" data-act="sanad-end" aria-label="إنهاء المحادثة وحذفها" title="إنهاء المحادثة"${SAN.msgs.length ? '' : ' disabled'}>${SAN_I.end}</button><button class="bt" data-act="sanad-min" aria-label="تصغير، تبقى المحادثة" title="تصغير">${SAN_I.min}</button></header>
+    <button class="bt" data-act="sanad-end" aria-label="إنهاء المحادثة وحذفها" title="إنهاء المحادثة"${SAN.msgs.length ? '' : ' disabled'}>${SAN_I.end}</button><button class="bt" data-act="sanad-min" aria-label="تصغير، تبقى المحادثة" title="تصغير"><span class="i-mb">${SAN_I.min}</span><span class="i-dk">${SAN_I.side}</span></button></header>
    <div class="ai-body" aria-live="polite">${sanBody()}</div>
    <div class="ai-ft">${left}<div class="ai-in"><textarea id="ai_q" rows="1" maxlength="600" placeholder="اكتب سؤالك…" aria-label="سؤالك لسند">${sanEsc(SAN.draft)}</textarea><button data-act="sanad-send" aria-label="إرسال"${SAN.busy ? ' disabled' : ''}>${SAN_I.send}</button></div>
     <p class="ai-note">يجيب من أدلة الجمعية وسجلّك في المنصة، وقد يخطئ.</p></div>
@@ -272,7 +308,8 @@ Object.assign(ACT, {
   'sanad-do'(t) {
     const m = SAN.msgs[+t.dataset.i], b = m && (m.b || [])[+t.dataset.j];
     if (!b || !SAN_ACTS.includes(b.a) || !ACT[b.a]) return;
-    SAN.open = false; sanRender();
+    // المثبّتة تبقى مفتوحة جنب الصفحة التي فتحها الزر؛ وما فوق الصفحة يُصغَّر ليُرى ما خلفه
+    if (!matchMedia(SAN_DOCK).matches) { SAN.open = false; sanRender() }
     const el = document.createElement('button'); el.dataset.act = b.a;
     for (const f of ['v', 'id', 'kind', 't']) if (b[f] != null) el.dataset[f] = b[f];
     run(el);
@@ -352,8 +389,14 @@ Object.assign(ACT, {
 .ai-fab .lbl small{font:500 13px/1 var(--font);color:#9DDAE5;display:flex;align-items:center;gap:6px}
 .ai-fab .lbl small i{width:7px;height:7px;border-radius:50%;background:#DEA470;box-shadow:0 0 0 3px rgba(222,164,112,.22)}
 .ai-fab .dot{display:none}
-.ai-panel{position:fixed;z-index:61;left:24px;bottom:24px;width:420px;max-width:calc(100vw - 48px);height:min(700px,calc(100vh - 48px));display:flex;flex-direction:column;overflow:hidden;background:#F7F3ED;border-radius:26px;box-shadow:0 40px 90px -30px rgba(7,44,73,.55),0 0 0 1px rgba(7,44,73,.08);font-family:var(--font);word-spacing:.12em;color:#0E2233;animation:aiIn .18s ease-out}
+body{--sanw:clamp(380px,28vw,440px)}
+.ai-panel{position:fixed;z-index:61;left:0;top:0;bottom:0;width:var(--sanw);display:flex;flex-direction:column;overflow:hidden;background:#F7F3ED;box-shadow:1px 0 0 #E3DCD1,40px 0 80px -40px rgba(7,44,73,.5);font-family:var(--font);word-spacing:.12em;color:#0E2233;animation:aiSide .2s ease-out}
+@keyframes aiSide{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
 @keyframes aiIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+/* العريض: الصفحة تضيق جنب اللوحة بدل أن تغطّيها، والتنبيهات تخرج عنها */
+@media(min-width:1360px){body.sanad-open .app{padding-left:var(--sanw)}body.sanad-open .toasts{left:calc(var(--sanw) + 22px)}.ai-panel{box-shadow:1px 0 0 #E3DCD1}}
+/* رأس اللوحة بارتفاع شريط الصفحة العلوي (80) فيلتقي حدّاهما */
+@media(min-width:901px){.ai-hd{height:80px;padding-block:0}}
 .ai-hd{position:relative;display:flex;align-items:center;gap:12px;padding:18px 18px 18px 14px;color:#fff;overflow:hidden;background:radial-gradient(120% 140% at 100% 0%,rgba(157,218,229,.22),rgba(157,218,229,0) 55%),linear-gradient(160deg,#0F4470,#072C49)}
 .ai-hd::after{content:"";position:absolute;left:-30px;top:-46px;width:150px;aspect-ratio:272/315;background:url(/brand-motif.svg) center/contain no-repeat;opacity:.045;filter:brightness(0) invert(1);pointer-events:none}
 .ai-hd .orb{position:relative;flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:rgba(255,255,255,.1);box-shadow:0 0 0 1px rgba(157,218,229,.22) inset}
@@ -365,7 +408,8 @@ Object.assign(ACT, {
 .ai-hd .bt{position:relative;z-index:1;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;border:0;background:rgba(255,255,255,.08);color:#fff;cursor:pointer}
 .ai-hd .bt:hover{background:rgba(255,255,255,.16)}.ai-hd .bt:disabled{opacity:.35;cursor:default}
 .ai-hd .bt svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.ai-body{flex:1;overflow:auto;padding:20px 18px 8px;display:flex;flex-direction:column;gap:14px;overscroll-behavior:contain}
+.ai-hd .bt .i-mb{display:none}.ai-hd .bt .i-dk{display:grid}
+.ai-body{flex:1;overflow:auto;padding:22px 20px 10px;display:flex;flex-direction:column;gap:14px;overscroll-behavior:contain}
 .ai-day{align-self:center;font-size:13px;color:#5B6B7B;background:#EFE9E0;border-radius:999px;padding:4px 12px}
 .ai-m{max-width:86%;font-size:15px;line-height:1.85;overflow-wrap:anywhere}
 .ai-m.me{align-self:flex-end;background:#007497;color:#fff;border-radius:18px 18px 18px 6px;padding:10px 15px}
@@ -373,19 +417,33 @@ Object.assign(ACT, {
 .ai-m.bot .av{flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:#072C49;margin-top:2px}
 .ai-m.bot .av img{width:15px}
 .ai-m.bot .bx{min-width:0;background:#fff;border:1px solid #E3DCD1;border-radius:6px 18px 18px 18px;padding:12px 15px;box-shadow:0 10px 24px -20px rgba(7,44,73,.5)}
-.ai-m.bot .bx p{margin:0}.ai-m.bot .bx p+p{margin-top:8px}
+.ai-m.bot .bx p{margin:0}.ai-m.bot .bx>p+p,.ai-m.bot .bx>ol+p,.ai-m.bot .bx>ul+p,.ai-m.bot .bx>.ai-ops+p{margin-top:8px}
+.ai-ol,.ai-ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.ai-m.bot .bx>.ai-ol:first-child,.ai-m.bot .bx>.ai-ul:first-child{margin-top:0}
+.ai-ol li,.ai-ul li{display:flex;align-items:flex-start;gap:10px}
+.ai-ol .n{flex:none;min-width:26px;height:26px;padding:0 6px;border-radius:9px;display:grid;place-items:center;background:#EAF6F9;color:#005F7D;font:700 13.5px/1 var(--font);margin-top:2px}
+.ai-ul li::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:#9DDAE5;margin-top:11px}
 .ai-m.bot .bx b.nm{color:#072C49;font-weight:800}
 .ai-hello .one{white-space:nowrap}
 @media(max-width:380px){.ai-hello .one{white-space:normal}}
 .ai-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.ai-act{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:12px;border:1.5px solid #007497;color:#005F7D;background:#fff;font:700 14px/1.3 var(--font);word-spacing:.12em;cursor:pointer;text-align:start}
+.ai-act{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:9px 14px;border-radius:12px;border:1.5px solid #007497;color:#005F7D;background:#fff;font:700 14px/1.3 var(--font);word-spacing:.12em;cursor:pointer;text-align:start}
 .ai-act:hover{background:#EAF6F9}
+.ai-act:first-child{background:#007497;color:#fff}.ai-act:first-child:hover{background:#00627F;border-color:#00627F}
 .ai-act svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .ai-ops{display:grid;gap:8px;margin-top:10px}
-.ai-op{display:block;width:100%;text-align:start;padding:10px 13px;border-radius:12px;border:1.5px solid #E3DCD1;background:#F7F3ED;font:500 14.5px/1.5 var(--font);color:#0E2233;word-spacing:.12em;cursor:pointer}
+.ai-op{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;text-align:start;padding:8px 10px;border-radius:12px;border:1.5px solid #E3DCD1;background:#F7F3ED;font:500 14.5px/1.5 var(--font);color:#0E2233;word-spacing:.12em;cursor:pointer}
+.ai-op .n{flex:none;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:#fff;border:1px solid #E3DCD1;color:#072C49;font:700 14px/1 var(--font)}
 .ai-op:hover{border-color:#007497;background:#fff}
-.ai-sug{display:grid;gap:9px;padding-inline-start:39px}
-.ai-sug button{display:flex;align-items:center;gap:10px;text-align:start;padding:12px 14px;border-radius:14px;border:1px solid #E3DCD1;background:#fff;font:600 14.5px/1.45 var(--font);color:#072C49;word-spacing:.12em;box-shadow:0 8px 20px -18px rgba(7,44,73,.5);cursor:pointer}
+.ai-empty{margin:auto 0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 4px 20px}
+.ai-empty .orb{position:relative;width:64px;height:64px;border-radius:20px;display:grid;place-items:center;background:radial-gradient(120% 120% at 100% 0%,rgba(157,218,229,.25),rgba(157,218,229,0) 60%),linear-gradient(160deg,#0F4470,#072C49);box-shadow:0 18px 36px -18px rgba(7,44,73,.6)}
+.ai-empty .orb img{width:30px}
+.ai-empty .orb svg{position:absolute;top:-6px;left:-6px;width:20px;height:20px;fill:#DEA470;filter:drop-shadow(0 0 6px rgba(222,164,112,.7))}
+.ai-empty h3{margin:18px 0 0;font:800 23px/1.35 "Zunburk","Huwiya",var(--font);color:#072C49}
+.ai-empty h3 b{color:#007497;font-weight:inherit}
+.ai-empty p{margin:8px 0 0;max-width:32ch;font-size:15px;line-height:1.8;color:#4A5B6B}
+.ai-sug{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:22px}
+.ai-sug button{display:inline-flex;align-items:center;gap:8px;min-height:44px;text-align:start;padding:9px 16px;border-radius:999px;border:1px solid #E3DCD1;background:#fff;font:600 14px/1.45 var(--font);color:#072C49;word-spacing:.12em;box-shadow:0 8px 20px -18px rgba(7,44,73,.5);cursor:pointer}
 .ai-sug button:hover{border-color:#9DDAE5}
 .ai-sug button svg{flex:none;width:16px;height:16px;fill:#DEA470}
 .ai-typing{display:flex;gap:5px;align-items:center;min-height:24px}
@@ -416,7 +474,8 @@ body.has-sanad .content{padding-bottom:108px}
  .ai-fab .orb{width:58px;height:58px}
  .ai-fab .dot{display:block;position:absolute;top:3px;right:3px;width:12px;height:12px;border-radius:50%;background:#DEA470;box-shadow:0 0 0 3px #fff}
  .ai-scrim{display:block;position:fixed;inset:0;z-index:60;background:rgba(7,20,32,.45)}
- .ai-panel{left:0;right:0;bottom:0;top:calc(env(safe-area-inset-top,0px) + 34px);width:auto;max-width:none;height:auto;border-radius:26px 26px 0 0}
+ .ai-panel{left:0;right:0;bottom:0;top:calc(env(safe-area-inset-top,0px) + 34px);width:auto;max-width:none;height:auto;border-radius:26px 26px 0 0;box-shadow:0 -20px 60px -30px rgba(7,44,73,.5);animation:aiIn .18s ease-out}
+ .ai-hd .bt .i-dk{display:none}.ai-hd .bt .i-mb{display:grid}
  .ai-hd{padding-top:24px}
  .ai-hd::before{content:"";position:absolute;top:8px;left:50%;width:42px;height:5px;margin-left:-21px;border-radius:5px;background:rgba(255,255,255,.35)}
  .ai-ft{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
