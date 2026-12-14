@@ -6398,7 +6398,8 @@ function ehHero(u, h, p, certs, n) {
   const stats = [
     [certs, certs === 1 ? 'شهادة' : certs === 2 ? 'شهادتان' : certs <= 10 ? 'شهادات' : 'شهادة'],
     [ideas, ideas === 1 ? 'فكرة في المنجم' : ideas === 2 ? 'فكرتان في المنجم' : 'أفكار في المنجم'],
-    [pc + '٪', 'من مستهدفك']
+    // النسبة الحقيقية ولو تجاوزت المئة، والحلقة وحدها تقف عند اكتمالها
+    [Math.max(0, p) + '٪', 'من مستهدفك']
   ];
   return `<header class="eh-hero">
    <span class="pattern eh-pat" aria-hidden="true"></span><span class="eh-glow" aria-hidden="true"></span>
