@@ -2,6 +2,7 @@
 // دخول حقيقي، صلاحيات تُفحص في الخادم، حفظ على مستوى السجل مع كشف التعارض، ومزامنة حية.
 import { authorize, changed, readFilter, validate, stamp, suggestRow, hmacHex, watchView } from './rules.js';
 import { restoreBackup } from './restore.js';
+import { sanadApi, SANAD_SCHEMA } from './sanad.js';
 import SCHEMA from '../migrations/0001_init.sql';
 import SEED from '../migrations/0002_seed.sql';
 
@@ -18,6 +19,8 @@ async function ensureReady(db) {
   }
   // جدول محاولات الدخول لكل حسابٍ ومصدر (الهجرة 0007)؛ يُنشأ هنا أيضًا لقاعدةٍ لم تُهاجَر
   await db.prepare('CREATE TABLE IF NOT EXISTS login_fails(user_id TEXT NOT NULL, ip TEXT NOT NULL, fails INTEGER NOT NULL DEFAULT 0, locked_until INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(user_id, ip))').run();
+  // جدولا سَنَد (الهجرة 0008): المحادثات والاستهلاك، خارج «rows» عمدًا
+  await db.batch(SANAD_SCHEMA.map(q => db.prepare(q)));
   READY = true;
 }
 
@@ -950,6 +953,7 @@ async function api(req, env, url) {
   if (p === '/api/changes') return json(await changes(ses, S, +url.searchParams.get('since') || 0));
   if (p === '/api/sync' && req.method === 'POST') { const b = await body(); return json(await sync(ses, S, b.ops)) }
   if (p === '/api/backup' && req.method === 'GET') return backup(ses, S);
+  if (p === '/api/sanad' || p.startsWith('/api/sanad/')) return sanadApi(req, env, S, ses, await setts(S), p.slice(10), json);
   if (p === '/api/restore' && req.method === 'POST') { const r = await restoreBackup(ses, S, await body(), { COLS, validate, now, rand, mac: t => backupMac(S, t) }); return json(r.body, r.status) }
   if (p === '/api/cert/link') {
     const id = url.searchParams.get('id') || '';

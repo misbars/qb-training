@@ -24,6 +24,11 @@ database_name = "qb-training-db"
 database_id = "ba3d1083-39e3-4c56-bcb6-ab889ef5ebc5"
 migrations_dir = "migrations"
 
+# سَنَد: نماذج Workers AI داخل Cloudflare، بلا مفتاح. الحصة المجانية ١٠ آلاف وحدة يوميًّا،
+# وحدّ الجمعية اليومي تحتها يضبطه مسؤول النظام من الإعدادات.
+[ai]
+binding = "AI"
+
 [[rules]]
 type = "Text"
 globs = ["**/*.sql"]
@@ -53,3 +58,7 @@ binding = "DB"
 database_name = "qb-training-db-staging"
 database_id = "dc9c3336-09d5-4c1f-af33-4cdb1ae6f835"
 migrations_dir = "migrations"
+
+# الربط لا يُورَث، فيُعاد للتجربة
+[env.staging.ai]
+binding = "AI"
