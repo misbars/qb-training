@@ -33,6 +33,8 @@ async function loadAll(){
   for(const c of COLS){DB[c]=d[c]||[];P.base[c]={};for(const r of DB[c])P.base[c][r.id]=JSON.stringify(r)}
   // ترشيحات المواد من الاستبانات: قائمةٌ للقراءة بلا أصحابها، لا تُكتب
   DB.suggests=d.suggests||[];P.base.suggests={};for(const r of DB.suggests)P.base.suggests[r.id]=JSON.stringify(r);
+  // المشاهدة كما احتسبها الخادم: للقراءة وحدها، لا تُكتب (خارج COLS)
+  DB.watch=d.watch||[];P.base.watch={};for(const r of DB.watch)P.base.watch[r.id]=JSON.stringify(r);
   const st=d.settings||{};delete st.id;
   for(const k of Object.keys(DB.settings))delete DB.settings[k];
   Object.assign(DB.settings,clone(SETTINGS_DEFAULT),st);

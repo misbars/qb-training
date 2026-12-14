@@ -567,6 +567,19 @@ export function readFilter(ses, col, row, ctx) {
   return row;
 }
 
+/* المشاهدة المحتسبة في الخادم (مجموعة watch): لا يكتبها غير الخادم، من
+   نبضات المشغّل بقدر الزمن الحقيقي. كانت لا تغادره، فتقرأ تقاريرُ الإشراف
+   ثوانيَ المشاهدة ونسبتها والإقرار من صفوف التقدّم التي يكتبها الموظف.
+   تُقرأ الآن بقاعدة صفوف التقدّم نفسها: صاحبها، ومدرّب الدرس، والرئيس
+   المباشر لفريقه، وإدارة التدريب، ومدير الجمعية. وساعة المستخدم (~clock)
+   ليست مشاهدةً فلا تخرج. */
+const WATCH_KEYS = ['id', 'userId', 'lessonId', 'libId', 'sec', 'attest', 'tick', 'demo'];
+export function watchView(ses, row, ctx) {
+  if (!row || typeof row !== 'object' || String(row.id || '').includes('|~')) return null;
+  const probe = { id: row.id, userId: row.userId, lessonId: row.lessonId };
+  return readFilter(ses, 'progress', probe, ctx) ? pick(row, WATCH_KEYS) : null;
+}
+
 // ترشيح المادة منفصلًا عن صاحبه: معرّفٌ مبهم، والشهر لا اليوم
 export function suggestRow(ses, row, ctx) {
   if (!row || !String(row.suggest || '').trim()) return null;

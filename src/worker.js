@@ -1,6 +1,6 @@
 // منصة التطوير والتدريب — خادم Cloudflare Workers + D1
 // دخول حقيقي، صلاحيات تُفحص في الخادم، حفظ على مستوى السجل مع كشف التعارض، ومزامنة حية.
-import { authorize, changed, readFilter, validate, stamp, suggestRow, hmacHex } from './rules.js';
+import { authorize, changed, readFilter, validate, stamp, suggestRow, hmacHex, watchView } from './rules.js';
 import { restoreBackup } from './restore.js';
 import SCHEMA from '../migrations/0001_init.sql';
 import SEED from '../migrations/0002_seed.sql';
@@ -197,11 +197,22 @@ async function readCtx(ses, S) {
 }
 
 async function snapshot(ses, S) {
-  const { results } = await S.db.prepare('SELECT col,id,data,ver FROM rows WHERE deleted=0').all();
+  const { results } = await S.db.prepare('SELECT col,id,data,ver,by FROM rows WHERE deleted=0').all();
   const ctx = await readCtx(ses, S);
-  const out = { seq: await S.seq(), vers: {}, suggests: [] };
+  const out = { seq: await S.seq(), vers: {}, suggests: [], watch: [] };
   for (const c of COLS) { out[c] = c === 'settings' ? {} : []; out.vers[c] = {} }
+  const seeded = [];
   for (const r of results) {
+    // المشاهدة المحتسبة في الخادم تُقرأ ولا تُكتب: خارج COLS، فلا تقبلها المزامنة
+    if (r.col === 'watch') { const v = watchView(ses, JSON.parse(r.data), ctx); if (v) out.watch.push(v); continue }
+    /* البيانات التجريبية (المزروعة، أو التي حمّلها مسؤول النظام) بلا صفوف
+       مشاهدة: تُشتقّ لها من صفوف تقدّمها لتقارير الإشراف. ويُشترط أن كاتب
+       الصف غير صاحبه: ما يكتبه الموظف في صفّه لا يُشتقّ منه شيء، ولو
+       وسمه «تجريبي». وصاحب الصف لا يُرسل له المشتقّ: يرى ما احتسبه الخادم. */
+    if (r.col === 'progress') {
+      const d = JSON.parse(r.data);
+      if (d && d.demo === true && r.by !== d.userId && d.userId !== ses.user.id) { const v = watchView(ses, seedWatch(d), ctx); if (v) seeded.push(v) }
+    }
     if (!COLS.includes(r.col)) continue;
     // الإعدادات صفٌّ واحد بمعرّف «settings»؛ كان أي صفٍّ في المجموعة يُقرأ إعداداتٍ للمنصة
     if (r.col === 'settings' && r.id !== 'settings') continue;
@@ -211,7 +222,14 @@ async function snapshot(ses, S) {
     if (r.col === 'settings') out.settings = o; else out[r.col].push(o);
     out.vers[r.col][o.id || r.id] = r.ver;
   }
+  const have = new Set(out.watch.map(w => w.id));
+  for (const v of seeded) if (!have.has(v.id)) out.watch.push(v);
   return out;
+}
+function seedWatch(d) {
+  if (!d || d.demo !== true) return null;
+  const dur = Math.ceil(+d.dur || 0);
+  return { id: d.id, userId: d.userId, lessonId: d.lessonId, sec: Math.max(0, Math.min(dur, Math.floor(covered(d)))), attest: false, tick: d.updated, demo: true };
 }
 
 async function changes(ses, S, since) {
@@ -222,6 +240,11 @@ async function changes(ses, S, since) {
   const ctx = await readCtx(ses, S);
   const rows = [];
   for (const r of results) {
+    if (r.col === 'watch') {
+      const v = watchView(ses, JSON.parse(r.data), ctx);
+      if (v) rows.push({ col: 'watch', id: v.id, ver: r.ver, deleted: !!r.deleted, data: r.deleted ? null : v });
+      continue;
+    }
     if (!COLS.includes(r.col)) continue;
     if (r.col === 'settings' && r.id !== 'settings') continue;
     if (r.col === 'surveys') {
@@ -271,6 +294,18 @@ async function putNew(S, col, id, obj, by) {
   return !!res[1].meta.changes;
 }
 
+// كتابةٌ مشروطة بالنسخة المقروءة (cur كما أرجعه S.row، أو null لصفٍّ جديد):
+// لا تنجح إن سبقتها كتابةٌ أخرى إلى الصفّ نفسه بعد قراءته
+async function putAt(S, col, id, obj, by, cur) {
+  if (!cur) return putNew(S, col, id, obj, by);
+  const res = await S.db.batch([
+    S.db.prepare("UPDATE meta SET v = CAST(v AS INTEGER) + 1 WHERE k='seq'"),
+    S.db.prepare(`UPDATE rows SET data=?, ver=ver+1, seq=(SELECT CAST(v AS INTEGER) FROM meta WHERE k='seq'), deleted=0, at=?, by=? WHERE col=? AND id=? AND ver=?`)
+      .bind(JSON.stringify(obj), now(), by, col, id, cur.ver)
+  ]);
+  return !!res[1].meta.changes;
+}
+
 /* ===== احتساب المشاهدة في الخادم =====
    صفوف progress يكتبها المشغّل في المتصفح، فمن يرسل watched:[[0,dur]] مباشرة
    «يُكمل» الدورة بلا مشاهدة. لذلك تُحتسب المشاهدة في مجموعة «watch» التي لا
@@ -285,17 +320,15 @@ async function watchRow(S, me, lessonId) {
   return (r && !r.deleted) ? r.obj : null;
 }
 
+// الدرس مكتملٌ في الخادم: بثوانيه المحتسبة، أو بإقرارٍ ذاتي مسموحٍ به في هذه الدورة
+const lessonOk = (w, l, pct) => !!w && !!l.dur && (w.attest === true || (w.sec || 0) / Math.ceil(l.dur) * 100 >= pct - 1e-9);
+const reqPctOf = async (S, lib) => (lib.settings && lib.settings.requiredPct) || (await setts(S)).requiredPct || 100;
+
 async function watchDone(S, me, lib) {
   const need = reqLessons(lib);
   if (!need.length) return false;
-  const pct = (lib.settings && lib.settings.requiredPct) || (await setts(S)).requiredPct || 100;
-  for (const l of need) {
-    if (!l.dur) return false;
-    const w = await watchRow(S, me, l.id);
-    if (!w) return false;
-    if (w.attest) continue;                       // إقرار ذاتي مسموح به في هذه الدورة
-    if ((w.sec || 0) / Math.ceil(l.dur) * 100 < pct - 1e-9) return false;
-  }
+  const pct = await reqPctOf(S, lib);
+  for (const l of need) if (!lessonOk(await watchRow(S, me, l.id), l, pct)) return false;
   return true;
 }
 
@@ -309,39 +342,74 @@ async function watchTick(ses, S, body) {
   if (!les) return json({ error: 'الدرس غير موجود في هذه الدورة' }, 404);
   const dur = Math.ceil(+les.dur || 0);
   if (!dur) return json({ error: 'مدة الدرس غير محدّدة' }, 400);
+  /* الدروس بالترتيب يفرضها الخادم أيضًا: كانت الشاشة وحدها تمنع فتح درسٍ
+     قبل إتمام ما قبله، ونداءٌ مباشر يحتسب الدرس الأخير قبل الأول. فلا
+     تُحتسب ثانيةٌ ولا إقرارٌ في درسٍ قبله درسٌ إلزاميّ لم يكتمل في الخادم،
+     إلا أن تُطفئ إدارة التدريب التسلسل لهذه الدورة. */
+  if (!(lib.settings && lib.settings.seq === false)) {
+    const all = (lib.modules || []).flatMap(m => m.lessons || []), pct = await reqPctOf(S, lib);
+    for (const x of all.slice(0, all.findIndex(l => l.id === les.id))) {
+      if (x.required === false || lessonOk(await watchRow(S, me, x.id), x, pct)) continue;
+      return json({ error: `الدروس بالترتيب: أكمل «${x.title || 'الدرس السابق'}» أولًا`, blocked: x.id }, 403);
+    }
+  }
 
-  const id = me + '|' + les.id;
-  const prev = await watchRow(S, me, les.id) || { id, userId: me, lessonId: les.id, libId: lib.id, sec: 0, open: now(), tick: null, attest: false };
-  const t = Date.now();
-  const openMs = Date.parse(prev.open || now());
+  const id = me + '|' + les.id, cid = me + '|~clock';
   /* ساعةٌ واحدة للمستخدم لا لكل درس. كانت لكل درسٍ ساعته منذ فُتح، فمن
      يفتح دروس الدورة كلها معًا تجري ساعاتها كلها معًا، ويُحتسب له في
      زمن الدرس الأطول ما يحتاج زمنَ الدروس كلها. الآن ما يُمنح في كل
-     الدروس مجتمعةً لا يزيد على ما مضى من زمنٍ حقيقي منذ آخر نبضة. */
-  const cid = me + '|~clock';
-  const clk = await watchRow(S, me, '~clock') || { id: cid, userId: me, last: 0, attAt: 0 };
-  const gap = clk.last ? Math.max(0, Math.min(CLOCK_CAP, (t - clk.last) / 1000)) : 0;
-  const budget = gap * TICK_RATE + (clk.last ? 0 : TICK_GRACE);
-
-  if (body.attest) {
-    if (!(lib.settings && lib.settings.allowAttest)) return json({ error: 'الإقرار الذاتي غير مفعّل لهذه الدورة' }, 403);
-    if (t - openMs < 0.9 * dur * 1000) return json({ error: 'لم يمضِ الوقت الكافي على فتح الدرس' }, 403);
-    // والإقرارات متتابعة لا متوازية: بين إقرارٍ وآخر زمنُ الدرس الثاني على الأقل
-    if (!prev.attest && clk.attAt && t - clk.attAt < 0.9 * dur * 1000) return json({ error: 'لم يمضِ الوقت الكافي منذ إقرارك السابق' }, 403);
-    const w = { ...prev, sec: dur, attest: true, tick: now() };
-    await put(S, 'watch', id, w, me);
-    if (!prev.attest) await put(S, 'watch', cid, { ...clk, attAt: t }, me);
-    return json({ ok: true, sec: w.sec, dur, attest: true });
+     الدروس مجتمعةً لا يزيد على ما مضى من زمنٍ حقيقي منذ آخر نبضة.
+     والنبضات المتزامنة (نهاية الدرس ترسل اثنتين أو ثلاثًا معًا، ومن يرسل
+     نبضاتٍ متوازية لدروسٍ عدّة) كانت تقرأ الصفّين معًا ثم تكتب كلٌّ حسابها:
+     فتدهس المتأخرةُ الأقلُّ ما احتسبته الأعلى، وتنال كلُّ نبضةٍ رصيدَ الساعة
+     كاملًا. الآن تُكتب الساعة ثم الدرس كتابةً مشروطةً بالنسخة المقروءة، ومن
+     سُبق أعاد القراءة: فلا يُنفق رصيد الساعة مرتين، ولا تنقص الثواني. */
+  let attMine = 0;
+  for (let i = 0; i < 6; i++) {
+    const pr = await S.row('watch', id), cr = await S.row('watch', cid);
+    const prev = pr && !pr.deleted ? pr.obj : { id, userId: me, lessonId: les.id, libId: lib.id, sec: 0, open: now(), tick: null, attest: false };
+    const clk = cr && !cr.deleted ? cr.obj : { id: cid, userId: me, last: 0, attAt: 0 };
+    const t = Date.now(), openMs = Date.parse(prev.open || now());
+    let w, nclk, out;
+    if (body.attest) {
+      if (!(lib.settings && lib.settings.allowAttest)) return json({ error: 'الإقرار الذاتي غير مفعّل لهذه الدورة' }, 403);
+      if (t - openMs < 0.9 * dur * 1000) return json({ error: 'لم يمضِ الوقت الكافي على فتح الدرس' }, 403);
+      // والإقرارات متتابعة لا متوازية: بين إقرارٍ وآخر زمنُ الدرس الثاني على الأقل
+      if (!prev.attest && clk.attAt && clk.attAt !== attMine && t - clk.attAt < 0.9 * dur * 1000) return json({ error: 'لم يمضِ الوقت الكافي منذ إقرارك السابق' }, 403);
+      w = { ...prev, sec: dur, attest: true, tick: now() };
+      nclk = prev.attest || clk.attAt === attMine && attMine ? null : { ...clk, attAt: t };
+      out = { ok: true, sec: w.sec, dur, attest: true };
+    } else {
+      const gap = clk.last ? Math.max(0, Math.min(CLOCK_CAP, (t - clk.last) / 1000)) : 0;
+      const budget = gap * TICK_RATE + (clk.last ? 0 : TICK_GRACE);
+      const claim = Math.max(0, Math.min(dur, Math.floor(+body.sec || 0)));
+      const ceiling = Math.max(0, (t - openMs) / 1000) * TICK_RATE + TICK_GRACE;
+      const base = prev.sec || 0;
+      const sec = Math.min(dur, Math.max(base, Math.min(claim, ceiling, base + budget)));
+      w = { ...prev, sec: Math.floor(sec), tick: now() };
+      nclk = { ...clk, last: t };
+      out = { ok: true, sec: w.sec, dur, done: w.sec >= dur };
+    }
+    if (nclk) { if (!(await putAt(S, 'watch', cid, nclk, me, cr))) continue; if (body.attest) attMine = nclk.attAt }
+    if (!(await putAt(S, 'watch', id, w, me, pr))) continue;
+    return json(out);
   }
+  return json({ error: 'تزامنت نبضات المشاهدة، أعد المحاولة' }, 409);
+}
 
-  const claim = Math.max(0, Math.min(dur, Math.floor(+body.sec || 0)));
-  const ceiling = Math.max(0, (t - openMs) / 1000) * TICK_RATE + TICK_GRACE;
-  const base = prev.sec || 0;
-  const sec = Math.min(dur, Math.max(base, Math.min(claim, ceiling, base + budget)));
-  const w = { ...prev, sec: Math.floor(sec), tick: now() };
-  await put(S, 'watch', id, w, me);
-  await put(S, 'watch', cid, { ...clk, last: t }, me);
-  return json({ ok: true, sec: w.sec, dur, done: w.sec >= dur });
+/* الموافقة على إعادة الدورة تُصفّر المشاهدة (إلا أن تُطفئها إدارة التدريب
+   للدورة). كانت تُصفَّر في صفوف التقدّم عند المتصفح وحده، وتبقى المشاهدة
+   المحتسبة في الخادم كاملة، فيفتح الاختبار بلا إعادة. والسابق يبقى في
+   سجلّ الصف. */
+async function rewatchReset(S, r, by) {
+  const lr = await S.row('libs', String(r.libId || ''));
+  if (!lr || lr.deleted || ((lr.obj.settings || {}).retakeRewatch === false)) return;
+  for (const l of (lr.obj.modules || []).flatMap(m => m.lessons || [])) {
+    const w = await watchRow(S, r.userId, l.id);
+    if (!w || (!w.sec && !w.attest)) continue;
+    const history = (Array.isArray(w.history) ? w.history : []).concat([{ at: now(), sec: w.sec || 0, attest: !!w.attest, round: r.round ?? null }]).slice(-10);
+    await put(S, 'watch', w.id, { ...w, sec: 0, attest: false, open: now(), history }, by);
+  }
 }
 
 async function certNo(S, kind) {
@@ -627,6 +695,7 @@ async function sync(ses, S, ops) {
     }
     if (col !== 'audit') await S.log(ses.user.id, ses.role, del ? 'delete' : (curObj ? 'update' : 'insert'), col, id, 1, changed(curObj, newObj).slice(0, 8).join(','));
     if (col === 'users' && !del && newObj.email) await ensureAuth(S, newObj);
+    if (col === 'retakes' && !del && newObj.status === 'approved' && !(curObj && curObj.status === 'approved')) await rewatchReset(S, newObj, ses.user.id);
     /* الحساب الموقوف أو المحذوف تُلغى جلساته. كانت تُعلَّق فقط: تُرفض ما
        دام موقوفًا، ثم تعود صالحةً كما هي إن أُعيد تفعيله أو أُنشئ من جديد. */
     if (col === 'users' && (del || newObj.active === false)) await S.db.prepare('DELETE FROM sessions WHERE user_id=?').bind(id).run();
@@ -696,6 +765,31 @@ async function failSlot(S, userId, ip, max, win, lock, t0) {
   return r ? r.fails : null;
 }
 
+/* الجهاز المعروف: كعكةٌ تُكتب بعد كل دخولٍ ناجح، باسمٍ مشتقٍّ من الحساب
+   (فلكل حسابٍ دخل من المتصفح كعكته)، وقيمتها رقمٌ عشوائي وختمه. لا تُرسل
+   إلا إلى بوابة الدخول، ولا تقرؤها الصفحة، ولا تُدخل أحدًا: أثرها كله أن
+   أخطاء هذا الجهاز تُعدّ وحدها. */
+const DEVICE_DAYS = 180;
+async function devKey(S) {
+  return crypto.subtle.importKey('raw', enc.encode('device|' + await vSecret(S)), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+}
+async function devName(S, userId) {
+  return 'qbd_' + hex(await crypto.subtle.sign('HMAC', await devKey(S), enc.encode('name|' + userId))).slice(0, 16);
+}
+async function devMac(S, userId, nonce) {
+  return hex(await crypto.subtle.sign('HMAC', await devKey(S), enc.encode('dev|' + userId + '|' + nonce))).slice(0, 32);
+}
+async function trustedDevice(S, req, userId) {
+  const name = await devName(S, userId);
+  const m = new RegExp('(?:^|;\\s*)' + name + '=([a-f0-9]{24})\\.([a-f0-9]{32})(?:;|$)').exec(req.headers.get('Cookie') || '');
+  if (!m) return null;
+  return m[2] === await devMac(S, userId, m[1]) ? m[1] : null;
+}
+async function deviceCookie(S, userId, nonce) {
+  const n = nonce || rand(12);
+  return `${await devName(S, userId)}=${n}.${await devMac(S, userId, n)}; HttpOnly; Secure; SameSite=Strict; Path=/api/login; Max-Age=${DEVICE_DAYS * 86400}`;
+}
+
 /* ===== النسخة الاحتياطية: يكتبها الخادم ويختمها =====
    كانت الواجهة تجمعها من بياناتها ثم تقبل الاستعادةُ أي ملفٍّ بالصيغة،
    فيُعدَّل الملف باليد ويُستعاد: أدوارٌ جديدة لحساب المستعيد نفسه، وسجلات
@@ -753,24 +847,36 @@ async function api(req, env, url) {
        والسقف العام للحساب أوسع (٣٠ في ١٥ دقيقة)، والعدّادان يعودان إلى
        الصفر بانقضاء نافذتهما. والمحاولة تُحجز ذرّيًّا قبل فحص كلمة المرور. */
     const t0 = Date.now(), ip = String(req.headers.get('CF-Connecting-IP') || 'local').slice(0, 64);
-    if (!(await failSlot(S, a.user_id, ip, 5, 5 * 60e3, 5 * 60e3, t0))) return locked();
-    const acct = await S.db.prepare(`UPDATE auth SET
-        fails = CASE WHEN locked_until<=?1 THEN 1 ELSE fails+1 END,
-        locked_until = CASE WHEN locked_until<=?1 THEN ?1+?2 WHEN fails+1>=?3 THEN ?1+?2 ELSE locked_until END
-      WHERE user_id=?4 AND (locked_until<=?1 OR fails<?3) RETURNING fails`).bind(t0, 15 * 60e3, 30, a.user_id).first();
-    if (!acct) return locked();
+    /* ويبقى أن من يشارك صاحب الحساب شبكته (شبكة المكتب خلف عنوانٍ واحد)
+       يقفله عليه، ومن عنوانين فأكثر يبلغ السقف العام. فالجهاز الذي دخل
+       منه صاحب الحساب قبلُ يحمل كعكةً مختومةً بسرّ الخادم، وله عدّادٌ
+       خاصٌّ به لا يمسّه غيره: لا يقفله عنوانٌ مشترك ولا السقف العام.
+       والجهاز الجديد يمرّ بالعدّادين كما كان. */
+    const dev = await trustedDevice(S, req, a.user_id);
+    if (dev) {
+      if (!(await failSlot(S, a.user_id, 'dev:' + dev, 10, 15 * 60e3, 15 * 60e3, t0))) return locked();
+    } else {
+      if (!(await failSlot(S, a.user_id, ip, 5, 5 * 60e3, 5 * 60e3, t0))) return locked();
+      const acct = await S.db.prepare(`UPDATE auth SET
+          fails = CASE WHEN locked_until<=?1 THEN 1 ELSE fails+1 END,
+          locked_until = CASE WHEN locked_until<=?1 THEN ?1+?2 WHEN fails+1>=?3 THEN ?1+?2 ELSE locked_until END
+        WHERE user_id=?4 AND (locked_until<=?1 OR fails<?3) RETURNING fails`).bind(t0, 15 * 60e3, 30, a.user_id).first();
+      if (!acct) return locked();
+    }
     if (await hashPw(String(password || ''), a.salt) !== a.hash) {
-      await S.log(a.user_id, '', 'login.fail', '', '', 0, 'bad password #' + acct.fails); return bad();
+      await S.log(a.user_id, '', 'login.fail', '', '', 0, 'bad password' + (dev ? ' (known device)' : '')); return bad();
     }
     const u = await S.user(a.user_id); if (!u || u.active === false) return json({ error: 'الحساب موقوف' }, 403);
     await S.db.batch([
       S.db.prepare('UPDATE auth SET fails=0, locked_until=0 WHERE user_id=?').bind(a.user_id),
-      S.db.prepare('DELETE FROM login_fails WHERE user_id=? AND ip=?').bind(a.user_id, ip)
+      S.db.prepare('DELETE FROM login_fails WHERE user_id=? AND ip IN (?,?)').bind(a.user_id, ip, 'dev:' + (dev || ''))
     ]);
     const token = rand(24);
     await S.db.prepare('INSERT INTO sessions VALUES(?,?,?)').bind(token, u.id, Date.now()).run();
-    await S.log(u.id, '', 'login', '', '', 1, '');
-    return json({ user: u, mustChange: !!a.must_change }, 200, { 'Set-Cookie': `qbs=${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${SESSION_DAYS * 86400}` });
+    await S.log(u.id, '', 'login', '', '', 1, dev ? 'known device' : '');
+    const res = json({ user: u, mustChange: !!a.must_change }, 200, { 'Set-Cookie': `qbs=${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${SESSION_DAYS * 86400}` });
+    res.headers.append('Set-Cookie', await deviceCookie(S, u.id, dev));
+    return res;
   }
   if (p === '/api/logout') {
     const s = await session(req, S);
