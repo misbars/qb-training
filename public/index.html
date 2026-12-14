@@ -9427,6 +9427,10 @@ function sanCtx() {
   if (R.includes('linemgr')) safe('linemgr', () => {
     const team = directs(u.id).filter(inc);
     L.push(`- فريقك المباشر: ${emps(team.length)}.`);
+    // ملخّصٌ صريح بالفريقين أولًا: النموذج الصغير يخلط إن استنتجهما من السطور وحده
+    const needs = team.slice(0, 25).filter(m => gapsOfEmp(m).some(isTrainNeed)), rest = team.slice(0, 25).filter(m => !needs.includes(m));
+    if (needs.length) L.push(`- منهم ${needs.length === 1 ? 'موظف واحد' : emps(needs.length)} بحاجة تدريبية (فجوات مسجّلة): ${needs.map(m => m.name).join('، ')}.`);
+    if (rest.length) L.push(`- ${needs.length ? 'وبلا' : 'كلهم بلا'} فجوات تدريبية مسجّلة: ${rest.map(m => m.name).join('، ')}.`);
     team.slice(0, 25).forEach(m => {
       const gs = gapsOfEmp(m), tn = gs.filter(isTrainNeed).map(g => (compById(g.jc.compId) || {}).name).filter(Boolean);
       const un = gs.filter(g => g.state === 'unrated').length, w = gs.some(g => g.a && g.a.self != null && g.a.mgr == null);
