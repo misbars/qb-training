@@ -415,8 +415,8 @@ Object.assign(ACT, {
 .ai-hd .orb img{width:20px}
 .ai-hd .orb svg{position:absolute;top:-3px;left:-3px;width:15px;height:15px;fill:#DEA470;filter:drop-shadow(0 0 4px rgba(222,164,112,.6))}
 .ai-hd .t{flex:1;min-width:0}
-.ai-hd b{display:block;font:800 19px/1.2 "Zunburk","Huwiya",var(--font);color:#072C49}
-.ai-hd .t span{display:block;margin-top:3px;font-size:13px;color:#5B6B7B}
+.ai-hd b{display:block;font:900 22px/1.2 var(--font);color:#072C49}
+.ai-hd .t span{display:block;font-size:13px;line-height:1.35;color:#5B6B7B}
 .ai-hd .bt{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:0;background:transparent;color:#5B6B7B;cursor:pointer;transition:background .15s,color .15s}
 .ai-hd .bt:hover{background:#F1ECE4;color:#072C49}
 .ai-hd .bt:focus-visible{outline:2px solid #007497;outline-offset:1px}
