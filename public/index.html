@@ -9357,7 +9357,7 @@ const SAN = { st: 'idle', on: false, open: false, msgs: [], left: null, cap: nul
 const SAN_I = {
   spark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2 5.6 5.6 2-5.6 2L12 17.7l-2-5.6-5.6-2 5.6-2z"/><path d="M19 15.5l.8 2.2 2.2.8-2.2.8L19 21.5l-.8-2.2-2.2-.8 2.2-.8z"/></svg>',
   min: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
-  side: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
+  x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>',
   end: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l1 13h9l1-13"/></svg>',
   send: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5"/><path d="M11 6l-6 6 6 6"/></svg>',
   go: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg>',
@@ -9513,10 +9513,8 @@ function sanCtx() {
 }
 
 /* ---------- الرسم ----------
-   على الكمبيوتر العريض تُثبَّت اللوحة عمودًا بطول الشاشة على اليسار، وتضيق
-   الصفحة جنبها فلا تغطّيها: يضغط المستخدم زرًّا اقترحه سند فيرى الصفحة تتغيّر
-   والمحادثة باقية. وفي الأضيق تُفتح بالمكان نفسه فوق الصفحة، وفي الجوال من تحت. */
-const SAN_DOCK = '(min-width:1360px)';
+   على الكمبيوتر بطاقةٌ عائمة تطلع من الزر وترجع له، والزر نفسه يصير زرّ
+   إغلاق ما دامت مفتوحة. وفي الجوال تُفتح من تحت. */
 const sanEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sanDay = at => { const d = new Date(at), k = d.toISOString().slice(0, 10), t = TODAY(); return k === t ? 'اليوم' : k === addDays(t, -1) ? 'أمس' : fmt(k) };
 const SAN_LI = /^\s*([٠-٩0-9]{1,2}|[أبجده])\s*[).\-–:](?![0-9٠-٩])\s*(.+)$/;   // سطرٌ مرقّم
@@ -9572,6 +9570,7 @@ function sanBody() {
   return h;
 }
 function sanFab() {
+  if (SAN.open) return `<button class="ai-fab on" data-act="sanad-min" aria-label="أغلق سَنَد، تبقى المحادثة" title="إغلاق" aria-expanded="true">${SAN_I.x}</button>`;
   return `<button class="ai-fab" data-act="sanad-open" aria-label="افتح سَنَد، مساعدك في دال" aria-expanded="false"><span class="orb"><img src="/dal-white.svg" alt="">${SAN_I.spark}${SAN.msgs.length ? '<i class="dot"></i>' : ''}</span><span class="lbl">سَنَد<small>${SAN.msgs.length ? '<i></i>محادثتك محفوظة' : 'مساعدك في دال'}</small></span></button>`;
 }
 function sanPanel() {
@@ -9579,7 +9578,7 @@ function sanPanel() {
   return `<div class="ai-scrim" data-act="sanad-min"></div>
   <section class="ai-panel" role="dialog" aria-modal="false" aria-label="سَنَد، مساعدك في دال">
    <header class="ai-hd"><span class="orb" aria-hidden="true"><img src="/dal-white.svg" alt="">${SAN_I.spark}</span><div class="t"><b>سَنَد</b><span>مساعدك في دال</span></div>
-    <button class="bt" data-act="sanad-end" aria-label="إنهاء المحادثة وحذفها" title="إنهاء المحادثة"${SAN.msgs.length ? '' : ' disabled'}>${SAN_I.end}</button><button class="bt" data-act="sanad-min" aria-label="تصغير، تبقى المحادثة" title="تصغير"><span class="i-mb">${SAN_I.min}</span><span class="i-dk">${SAN_I.side}</span></button></header>
+    ${SAN.msgs.length ? `<button class="bt" data-act="sanad-end" aria-label="إنهاء المحادثة وحذفها" title="إنهاء المحادثة">${SAN_I.end}</button>` : ''}<button class="bt mb" data-act="sanad-min" aria-label="تصغير، تبقى المحادثة" title="تصغير">${SAN_I.min}</button></header>
    <div class="ai-body" aria-live="polite">${sanBody()}</div>
    <div class="ai-ft">${left}<div class="ai-in"><textarea id="ai_q" rows="1" maxlength="600" placeholder="اكتب سؤالك…" aria-label="سؤالك لسند">${sanEsc(SAN.draft)}</textarea><button data-act="sanad-send" aria-label="إرسال"${SAN.busy ? ' disabled' : ''}>${SAN_I.send}</button></div>
     <p class="ai-note">يجيب من أدلة الجمعية وسجلّك في المنصة، وقد يخطئ.</p></div>
@@ -9597,16 +9596,26 @@ function sanRender(focus, soft) {
   const el = sanEl(), show = !!(S.me && SAN.on && !S.mustChange && U(S.me));
   const key = show ? (SAN.open ? 'open' : 'fab') : 'none';
   if (soft && el.dataset.k === key) return;
-  el.dataset.k = key;
+  const was = el.dataset.k; el.dataset.k = key;
   document.body.classList.toggle('has-sanad', show);
   document.body.classList.toggle('sanad-open', show && SAN.open);
   if (!show) { el.innerHTML = ''; return }
   const q = document.getElementById('ai_q'); if (q) SAN.draft = q.value;
-  el.innerHTML = SAN.open ? sanPanel() : sanFab();
+  el.innerHTML = SAN.open ? sanPanel() + sanFab() : sanFab();
+  // حركة الظهور عند الفتح وحده، لا مع كل رسالة
+  if (SAN.open && was === 'open') el.querySelectorAll('.ai-panel,.ai-fab.on').forEach(e => e.classList.add('stay'));
   if (SAN.open) {
     const b = el.querySelector('.ai-body'); if (b) b.scrollTop = b.scrollHeight;
     const t = document.getElementById('ai_q'); if (t) { sanGrow(t); if (focus && !sanMobile()) t.focus() }
   } else if (focus) { const f = el.querySelector('.ai-fab'); if (f) f.focus() }
+}
+/* الإغلاق على الكمبيوتر: ترجع البطاقة إلى الزر ثم يُرسم الزر */
+function sanClose() {
+  const p = document.querySelector('#sanad .ai-panel');
+  SAN.open = false;
+  if (!p || sanMobile() || matchMedia('(prefers-reduced-motion:reduce)').matches) { sanRender(true); return }
+  const q = document.getElementById('ai_q'); if (q) SAN.draft = q.value;
+  p.classList.add('out'); setTimeout(() => { if (!SAN.open) sanRender(true) }, 140);
 }
 function sanGrow(t) { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 120) + 'px' }
 
@@ -9643,7 +9652,7 @@ async function sanSend(q) {
 
 Object.assign(ACT, {
   'sanad-open'() { SAN.open = true; sanRender(true); if (SAN.st === 'idle') sanLoad() },
-  'sanad-min'() { SAN.open = false; sanRender(true) },
+  'sanad-min'() { sanClose() },
   'sanad-send'(t) { sanSend(t && t.dataset.q ? t.dataset.q : (document.getElementById('ai_q') || {}).value) },
   'sanad-end'() { if (SAN.msgs.length) confirmBox('إنهاء المحادثة', 'تنحذف المحادثة نهائيًّا من حسابك، وتبدأ محادثة جديدة. متأكد؟', 'sanad-end-ok') },
   async 'sanad-end-ok'() {
@@ -9655,8 +9664,8 @@ Object.assign(ACT, {
   'sanad-do'(t) {
     const m = SAN.msgs[+t.dataset.i], b = m && (m.b || [])[+t.dataset.j];
     if (!b || !SAN_ACTS.includes(b.a) || !ACT[b.a]) return;
-    // المثبّتة تبقى مفتوحة جنب الصفحة التي فتحها الزر؛ وما فوق الصفحة يُصغَّر ليُرى ما خلفه
-    if (!matchMedia(SAN_DOCK).matches) { SAN.open = false; sanRender() }
+    // تُصغَّر اللوحة ليُرى ما فتحه الزر، والمحادثة باقية
+    SAN.open = false; sanRender();
     const el = document.createElement('button'); el.dataset.act = b.a;
     for (const f of ['v', 'id', 'kind', 't']) if (b[f] != null) el.dataset[f] = b[f];
     run(el);
@@ -9736,26 +9745,30 @@ Object.assign(ACT, {
 .ai-fab .lbl small{font:500 13px/1 var(--font);color:#9DDAE5;display:flex;align-items:center;gap:6px}
 .ai-fab .lbl small i{width:7px;height:7px;border-radius:50%;background:#DEA470;box-shadow:0 0 0 3px rgba(222,164,112,.22)}
 .ai-fab .dot{display:none}
-body{--sanw:clamp(380px,28vw,440px)}
-.ai-panel{position:fixed;z-index:61;left:0;top:0;bottom:0;width:var(--sanw);display:flex;flex-direction:column;overflow:hidden;background:#F7F3ED;box-shadow:1px 0 0 #E3DCD1,40px 0 80px -40px rgba(7,44,73,.5);font-family:var(--font);word-spacing:.12em;color:#0E2233;animation:aiSide .2s ease-out}
-@keyframes aiSide{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+/* وهي مفتوحة يصير الزر دائرة إغلاق تحت البطاقة: منه تطلع وإليه ترجع */
+.ai-fab.on{width:56px;height:56px;padding:0;justify-content:center;bottom:26px;animation:aiPop .2s ease-out}
+.ai-fab.on svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+@keyframes aiPop{from{opacity:.4;transform:rotate(-90deg) scale(.7)}to{opacity:1;transform:none}}
+.ai-panel{position:fixed;z-index:61;left:24px;bottom:96px;width:400px;max-width:calc(100vw - 48px);height:min(640px,calc(100vh - 120px));display:flex;flex-direction:column;overflow:hidden;background:#F7F3ED;border:1px solid #E3DCD1;border-radius:24px;box-shadow:0 36px 80px -30px rgba(7,44,73,.5),0 10px 24px -18px rgba(7,44,73,.25);font-family:var(--font);word-spacing:.12em;color:#0E2233;transform-origin:left bottom;animation:aiGrow .2s cubic-bezier(.2,.8,.3,1)}
+.ai-panel.stay,.ai-fab.on.stay{animation:none}
+.ai-panel.out{animation:aiShrink .14s ease-in forwards}
+@keyframes aiGrow{from{opacity:0;transform:translateY(14px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes aiShrink{to{opacity:0;transform:translateY(14px) scale(.94)}}
 @keyframes aiIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-/* العريض: الصفحة تضيق جنب اللوحة بدل أن تغطّيها، والتنبيهات تخرج عنها */
-@media(min-width:1360px){body.sanad-open .app{padding-left:var(--sanw)}body.sanad-open .toasts{left:calc(var(--sanw) + 22px)}.ai-panel{box-shadow:1px 0 0 #E3DCD1}}
-/* رأس اللوحة بارتفاع شريط الصفحة العلوي (80) فيلتقي حدّاهما */
-@media(min-width:901px){.ai-hd{height:80px;padding-block:0}}
-.ai-hd{position:relative;display:flex;align-items:center;gap:12px;padding:18px 18px 18px 14px;color:#fff;overflow:hidden;background:radial-gradient(120% 140% at 100% 0%,rgba(157,218,229,.22),rgba(157,218,229,0) 55%),linear-gradient(160deg,#0F4470,#072C49)}
-.ai-hd::after{content:"";position:absolute;left:-30px;top:-46px;width:150px;aspect-ratio:272/315;background:url(/brand-motif.svg) center/contain no-repeat;opacity:.045;filter:brightness(0) invert(1);pointer-events:none}
-.ai-hd .orb{position:relative;flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:rgba(255,255,255,.1);box-shadow:0 0 0 1px rgba(157,218,229,.22) inset}
-.ai-hd .orb img{width:22px}
-.ai-hd .orb svg{position:absolute;top:-4px;left:-4px;width:16px;height:16px;fill:#DEA470;filter:drop-shadow(0 0 6px rgba(222,164,112,.7))}
+@media(min-width:901px){body.sanad-open .toasts{left:448px}}
+/* رأسٌ فاتح: دائرة الشعار والاسم، وأزرارٌ خفيفة بلا صناديق */
+.ai-hd{position:relative;display:flex;align-items:center;gap:12px;min-height:70px;padding:12px 18px 12px 12px;background:#fff;border-bottom:1px solid #EFE9E0}
+.ai-hd .orb{position:relative;flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(120% 120% at 100% 0%,rgba(157,218,229,.3),rgba(157,218,229,0) 60%),linear-gradient(160deg,#0F4470,#072C49)}
+.ai-hd .orb img{width:20px}
+.ai-hd .orb svg{position:absolute;top:-3px;left:-3px;width:15px;height:15px;fill:#DEA470;filter:drop-shadow(0 0 4px rgba(222,164,112,.6))}
 .ai-hd .t{flex:1;min-width:0}
-.ai-hd b{display:block;font:800 18px/1.25 "Zunburk","Huwiya",var(--font)}
-.ai-hd .t span{display:block;margin-top:3px;font-size:13px;color:#B9D3DF}
-.ai-hd .bt{position:relative;z-index:1;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;border:0;background:rgba(255,255,255,.08);color:#fff;cursor:pointer}
-.ai-hd .bt:hover{background:rgba(255,255,255,.16)}.ai-hd .bt:disabled{opacity:.35;cursor:default}
-.ai-hd .bt svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.ai-hd .bt .i-mb{display:none}.ai-hd .bt .i-dk{display:grid}
+.ai-hd b{display:block;font:800 19px/1.2 "Zunburk","Huwiya",var(--font);color:#072C49}
+.ai-hd .t span{display:block;margin-top:3px;font-size:13px;color:#5B6B7B}
+.ai-hd .bt{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:0;background:transparent;color:#5B6B7B;cursor:pointer;transition:background .15s,color .15s}
+.ai-hd .bt:hover{background:#F1ECE4;color:#072C49}
+.ai-hd .bt:focus-visible{outline:2px solid #007497;outline-offset:1px}
+.ai-hd .bt svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ai-hd .bt.mb{display:none}
 .ai-body{flex:1;overflow:auto;padding:22px 20px 10px;display:flex;flex-direction:column;gap:14px;overscroll-behavior:contain}
 .ai-day{align-self:center;font-size:13px;color:#5B6B7B;background:#EFE9E0;border-radius:999px;padding:4px 12px}
 .ai-m{max-width:86%;font-size:15px;line-height:1.85;overflow-wrap:anywhere}
@@ -9783,7 +9796,7 @@ body{--sanw:clamp(380px,28vw,440px)}
 .ai-op .n{flex:none;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:#fff;border:1px solid #E3DCD1;color:#072C49;font:700 14px/1 var(--font)}
 .ai-op:hover{border-color:#007497;background:#fff}
 .ai-empty{margin:auto 0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 4px 20px}
-.ai-empty .orb{position:relative;width:64px;height:64px;border-radius:20px;display:grid;place-items:center;background:radial-gradient(120% 120% at 100% 0%,rgba(157,218,229,.25),rgba(157,218,229,0) 60%),linear-gradient(160deg,#0F4470,#072C49);box-shadow:0 18px 36px -18px rgba(7,44,73,.6)}
+.ai-empty .orb{position:relative;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(120% 120% at 100% 0%,rgba(157,218,229,.25),rgba(157,218,229,0) 60%),linear-gradient(160deg,#0F4470,#072C49);box-shadow:0 18px 36px -18px rgba(7,44,73,.6)}
 .ai-empty .orb img{width:30px}
 .ai-empty .orb svg{position:absolute;top:-6px;left:-6px;width:20px;height:20px;fill:#DEA470;filter:drop-shadow(0 0 6px rgba(222,164,112,.7))}
 .ai-empty h3{margin:18px 0 0;font:800 23px/1.35 "Zunburk","Huwiya",var(--font);color:#072C49}
@@ -9821,16 +9834,17 @@ body.has-sanad .content{padding-bottom:108px}
  .ai-fab .orb{width:58px;height:58px}
  .ai-fab .dot{display:block;position:absolute;top:3px;right:3px;width:12px;height:12px;border-radius:50%;background:#DEA470;box-shadow:0 0 0 3px #fff}
  .ai-scrim{display:block;position:fixed;inset:0;z-index:60;background:rgba(7,20,32,.45)}
- .ai-panel{left:0;right:0;bottom:0;top:calc(env(safe-area-inset-top,0px) + 34px);width:auto;max-width:none;height:auto;border-radius:26px 26px 0 0;box-shadow:0 -20px 60px -30px rgba(7,44,73,.5);animation:aiIn .18s ease-out}
- .ai-hd .bt .i-dk{display:none}.ai-hd .bt .i-mb{display:grid}
+ .ai-fab.on{display:none}
+ .ai-panel{left:0;right:0;bottom:0;top:calc(env(safe-area-inset-top,0px) + 34px);width:auto;max-width:none;height:auto;border:0;border-radius:26px 26px 0 0;box-shadow:0 -20px 60px -30px rgba(7,44,73,.5);animation:aiIn .18s ease-out}
+ .ai-hd .bt.mb{display:grid}
  .ai-hd{padding-top:24px}
- .ai-hd::before{content:"";position:absolute;top:8px;left:50%;width:42px;height:5px;margin-left:-21px;border-radius:5px;background:rgba(255,255,255,.35)}
+ .ai-hd::before{content:"";position:absolute;top:8px;left:50%;width:42px;height:5px;margin-left:-21px;border-radius:5px;background:#DDD5C9}
  .ai-ft{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
  body.sanad-open{overflow:hidden}
  body.has-sanad .toasts{bottom:calc(168px + env(safe-area-inset-bottom,0px))}
  body.has-sanad .content{padding-bottom:calc(176px + env(safe-area-inset-bottom,0px))!important}
 }
-@media(prefers-reduced-motion:reduce){.ai-panel{animation:none}.ai-typing i{animation:none;opacity:.6}.ai-fab{transition:none}}
+@media(prefers-reduced-motion:reduce){.ai-panel,.ai-fab.on{animation:none}.ai-typing i{animation:none;opacity:.6}.ai-fab{transition:none}}
 @media print{#sanad{display:none}}
 `; document.head.appendChild(st) })();
 
