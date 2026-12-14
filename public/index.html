@@ -9539,7 +9539,7 @@ function sanFab() {
   return `<button class="ai-fab" data-act="sanad-open" aria-label="افتح سَنَد، مساعدك في دال" aria-expanded="false"><span class="orb"><img src="/dal-white.svg" alt="">${SAN_I.spark}${SAN.msgs.length ? '<i class="dot"></i>' : ''}</span><span class="lbl">سَنَد<small>${SAN.msgs.length ? '<i></i>محادثتك محفوظة' : 'مساعدك في دال'}</small></span></button>`;
 }
 function sanPanel() {
-  const left = SAN.left != null && SAN.left <= 5 ? `<p class="ai-left">${SAN.left ? `باقي لك اليوم ${SAN.left === 1 ? 'سؤال واحد' : SAN.left === 2 ? 'سؤالان' : SAN.left + ' أسئلة'}` : 'خلصت أسئلتك اليوم، ارجع لسند بكرة'}</p>` : '';
+  const left = SAN.out ? '<p class="ai-left">سند خلّص رصيده اليوم، ارجع له بكرة</p>' : SAN.left != null && SAN.left <= 5 ? `<p class="ai-left">${SAN.left ? `باقي لك اليوم ${SAN.left === 1 ? 'سؤال واحد' : SAN.left === 2 ? 'سؤالان' : SAN.left + ' أسئلة'}` : 'خلصت أسئلتك اليوم، ارجع لسند بكرة'}</p>` : '';
   return `<div class="ai-scrim" data-act="sanad-min"></div>
   <section class="ai-panel" role="dialog" aria-modal="false" aria-label="سَنَد، مساعدك في دال">
    <header class="ai-hd"><span class="orb" aria-hidden="true"><img src="/dal-white.svg" alt="">${SAN_I.spark}</span><div class="t"><b>سَنَد</b><span>مساعدك في دال</span></div>
@@ -9593,13 +9593,13 @@ async function sanSend(q) {
   try {
     const r = await api('/api/sanad', { method: 'POST', body: JSON.stringify({ q, ctx, acts }) });
     SAN.msgs = SAN.msgs.filter(m => !m.tmp).concat([{ r: 'u', t: q, at: r.at }, { r: 'a', t: r.a, b: r.b || [], at: r.at }]).slice(-40);
-    SAN.left = r.left;
+    SAN.left = r.left; SAN.out = 0;
   } catch (e) {
     // يرجع السؤال للمربع ليعيد إرساله، إلا إن كتب غيره وهو ينتظر
     SAN.msgs = SAN.msgs.filter(m => !m.tmp);
     const box = document.getElementById('ai_q');
     if (box) { if (!box.value.trim()) box.value = q } else if (!SAN.draft.trim()) SAN.draft = q;
-    if (e.body && e.body.left === 0) SAN.left = 0;
+    if (e.body && e.body.left === 0) { SAN.left = 0; SAN.out = !!e.body.out }
     toast('سند ما ردّ', e.message || 'جرّب بعد شوي');
   }
   SAN.busy = false; sanRender(true);

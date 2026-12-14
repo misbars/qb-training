@@ -149,6 +149,7 @@ async function ask(env, model, messages) {
     // للتجربة المحلية وحدها: لا نموذج في الحاوية. يعيد جوابًا ثابتًا فيه زرّ أول
     const q = messages[messages.length - 1].content;
     if (/#fail/.test(q)) throw new Error('fake failure');
+    if (/#quota/.test(q)) throw new Error('4006: you have used up your daily free allocation of 10,000 neurons');
     const sys = messages[0].content, k = (/^- ([a-z][a-z0-9_]*):/m.exec(sys.split('الأزرار المتاحة:')[1] || '') || [])[1];
     return { r: { response: `تجربة محلية: وصلني سؤالك «${q.slice(0, 80)}».\nهذا جوابٌ ثابت بلا نموذج.${k ? `\n[زر:${k}]` : ''}`, usage: { prompt_tokens: 600, completion_tokens: 30 } }, model };
   }
@@ -266,7 +267,7 @@ export async function sanadApi(req, env, S, ses, st, sub, json) {
 
   // حدّ الجمعية اليومي أولًا، ثم حجزُ سؤالٍ من حدّ المستخدم ذرّيًّا قبل استدعاء النموذج
   const t = await usedToday(S);
-  if (t.neurons >= conf.dayCap) return json({ error: 'سند خلّص رصيده اليوم. ارجع له بكرة.', left: 0 }, 429);
+  if (t.neurons >= conf.dayCap) return json({ error: 'سند خلّص رصيده اليوم. ارجع له بكرة.', left: 0, out: 1 }, 429);
   const D = day();
   const got = await S.db.prepare(`INSERT INTO sanad_usage(day,user_id,n) VALUES(?1,?2,1)
       ON CONFLICT(day,user_id) DO UPDATE SET n=n+1 WHERE n<?3 RETURNING n`).bind(D, uid, conf.userDay).first();
@@ -283,7 +284,7 @@ export async function sanadApi(req, env, S, ses, st, sub, json) {
   const messages = [{ role: 'system', content: sys }, ...hist, { role: 'user', content: q }];
   const inChars = messages.reduce((s, m) => s + m.content.length, 0);
 
-  let res = null, spent = 0, lite = 0;
+  let res = null, spent = 0, lite = 0, out = 0;
   const first = t.neurons >= conf.dayCap * LITE_AT ? M_LITE : M_MAIN;
   for (const model of first === M_MAIN ? [M_MAIN, M_LITE] : [M_LITE]) {
     try {
@@ -292,15 +293,19 @@ export async function sanadApi(req, env, S, ses, st, sub, json) {
       if (!txt.trim()) throw new Error('empty');
       break;
     } catch (e) {
+      const msg = String(e && e.message || e);
+      console.error('sanad', model, msg.slice(0, 120));
+      res = null;
+      // نفدت حصة الحساب اليومية عند Cloudflare (وهي مشتركة بين كل عمّال الحساب): النماذج كلها ترفض إلى منتصف الليل UTC
+      if (/\b4006\b|daily free allocation/.test(msg)) { out = 1; break }
       // المحاولة الفاشلة قد تُحتسب عند Cloudflare؛ تُقدَّر بالدخل وحده
       spent += neuronsOf(model, null, { in: inChars, out: 0 });
-      console.error('sanad', model, String(e && e.message || e).slice(0, 120));
-      res = null;
     }
   }
   if (!res) {
     await refund();
     await S.db.prepare('UPDATE sanad_usage SET neurons=neurons+? WHERE day=? AND user_id=?').bind(spent, D, uid).run();
+    if (out) return json({ error: 'سند خلّص رصيده اليوم. ارجع له بكرة.', left: 0, out: 1 }, 429);
     return json({ error: 'سند مشغول الحين، جرّب بعد شوي.' }, 503);
   }
   const raw = textOf(res.r);
