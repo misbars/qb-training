@@ -9649,8 +9649,8 @@ function sanAdmCard() {
   if (!u && !SAN.uLoading) setTimeout(sanUsageLoad, 0);
   const t = u && u.today, cap = (u && u.conf && u.conf.dayCap) || c.dayCap, used = t ? t.neurons : 0, pc = Math.min(100, Math.round(used / Math.max(1, cap) * 100));
   const days = u && u.days ? u.days.slice(0, 7) : [];
-  return `<div class="grid g2" style="margin-top:16px">
-  <section class="card pad"><h3>سَنَد، مساعد المنصة</h3><div class="h-sub">نماذج Workers AI داخل Cloudflare، بلا مفتاح ولا اشتراك. الحصة المجانية 10,000 وحدة يوميًّا، والسؤال الواحد نحو 60 إلى 90 وحدة.</div><div style="margin-top:12px">
+  return `<div class="grid g2" style="margin-top:36px">
+  <section class="card pad"><h3>سَنَد، مساعد المنصة</h3><div class="h-sub">نماذج Workers AI داخل Cloudflare، بلا مفتاح ولا اشتراك. الحصة المجانية <span style="white-space:nowrap">10,000 وحدة</span> يوميًّا، والسؤال الواحد بين 40 <span style="white-space:nowrap">و100 وحدة</span>، ونحو 70 في المتوسط.</div><div style="margin-top:12px">
    <label class="chk"><input type="checkbox" id="sn_on" ${c.on !== false ? 'checked' : ''}>تشغيل سند لكل المستخدمين</label>
    <div class="fgrid" style="margin-top:10px"><div class="field"><label for="sn_ud">أسئلة لكل مستخدم في اليوم</label><input class="inp" id="sn_ud" type="number" min="1" max="100" value="${+c.userDay || 15}"></div>
    <div class="field"><label for="sn_dc">حدّ الجمعية اليومي (وحدة)</label><input class="inp" id="sn_dc" type="number" min="500" max="10000" step="100" value="${+c.dayCap || 9000}"></div></div>
@@ -9751,6 +9751,8 @@ Object.assign(ACT, {
 .ai-use>div+div{border-inline-start:1px solid #E3DCD1}
 .ai-use b{font-family:var(--font);font-weight:900;font-size:clamp(28px,2.6vw,36px);line-height:1.15;color:var(--teal)}.ai-use>div>span{font-size:13px;color:var(--ink-2);text-align:center}
 body.has-sanad .toasts{bottom:96px}
+/* آخر الصفحة يُترك له مكانٌ فوق الزر العائم فلا يغطّي زرًّا أو حاشية */
+body.has-sanad .content{padding-bottom:108px}
 @media(max-width:900px){
  .ai-fab{left:16px;bottom:calc(98px + env(safe-area-inset-bottom,0px));height:58px;padding:0;width:58px;justify-content:center}
  .ai-fab .lbl{display:none}
@@ -9763,6 +9765,7 @@ body.has-sanad .toasts{bottom:96px}
  .ai-ft{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
  body.sanad-open{overflow:hidden}
  body.has-sanad .toasts{bottom:calc(168px + env(safe-area-inset-bottom,0px))}
+ body.has-sanad .content{padding-bottom:calc(176px + env(safe-area-inset-bottom,0px))!important}
 }
 @media(prefers-reduced-motion:reduce){.ai-panel{animation:none}.ai-typing i{animation:none;opacity:.6}.ai-fab{transition:none}}
 @media print{#sanad{display:none}}
