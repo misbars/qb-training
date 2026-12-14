@@ -31,8 +31,9 @@ ok(readFilter(emp('u_a'), 'visits', full('closed'), ctx).goals === 'هدف سر�
 ok(readFilter({ user: { id: 'u_m' }, role: 'linemgr' }, 'visits', full('approved'), { ...ctx, team: () => ['u_a'] }).goals === 'هدف سري', 'الرئيس يرى زيارة فريقه كاملة');
 
 // ٥) نوع الزيارة
-// الواجهة تختم الطلب بـ reqAt عند إرساله (saveVisit)، والمسوّدة بلا ختم
-const mk = (kind, status) => ({ id: 'vs_2', userId: 'u_a', status, org: 'جهة', kind, ...(status === 'draft' ? {} : { reqAt: '2026-11-01T09:00:00Z' }), decisions: [{ action: 'submit' }] });
+// الواجهة تختم الطلب بـ reqAt عند إرساله (saveVisit)، والمسوّدة بلا ختم.
+// وكل قيدٍ في سجل القرارات باسم كاتبه، كما تكتبه الواجهة (الخادم يرفض قيدًا بلا اسمه)
+const mk = (kind, status) => ({ id: 'vs_2', userId: 'u_a', status, org: 'جهة', kind, ...(status === 'draft' ? {} : { reqAt: '2026-11-01T09:00:00Z' }), decisions: [{ action: 'submit', by: 'u_a', at: '2026-11-01T09:00:00Z' }] });
 ok(authorize(emp('u_a'), 'visits', null, mk('org', 'pending_lm'), false, ctx) === true, 'إرسال «زيارة جهة» مقبول');
 ok(authorize(emp('u_a'), 'visits', null, mk('expert', 'pending_lm'), false, ctx) === true, 'إرسال «زيارة خبير» مقبول');
 ok(authorize(emp('u_a'), 'visits', null, mk(undefined, 'pending_lm'), false, ctx) !== true, 'الإرسال بلا نوع مرفوض');

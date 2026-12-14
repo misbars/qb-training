@@ -14,8 +14,9 @@ routes = [
 directory = "./public"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
-# صفحة التحقق من الشهادة ليست جزءًا من التطبيق أحادي الصفحة، فتصل إلى الخادم مباشرة
-run_worker_first = ["/api/*", "/v/*"]
+# صفحة التحقق من الشهادة ليست جزءًا من التطبيق أحادي الصفحة، فتصل إلى الخادم مباشرة،
+# وصفحات الكتب المصوّرة تمرّ بالخادم ليتحقق من الدخول قبل تقديمها
+run_worker_first = ["/api/*", "/v/*", "/read/*"]
 
 [[d1_databases]]
 binding = "DB"
@@ -43,7 +44,7 @@ routes = []
 directory = "./public"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
-run_worker_first = ["/api/*", "/v/*"]
+run_worker_first = ["/api/*", "/v/*", "/read/*"]
 
 # d1_databases لا تُورَث: بلا هذه الكتلة لا قاعدة للتجربة أصلًا،
 # فلا يمكن أن يسقط الاسم DB إلى قاعدة الإنتاج.

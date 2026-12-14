@@ -5,6 +5,10 @@
    واحدة أو يرفضها كاملة، فيبقى الفصل كما هو: مسؤول النظام لا يعدّل سجلَّ
    تدريبٍ بعينه، وإنما يُرجِع المنصة إلى نسخةٍ كاملةٍ نزّلها منها.
 
+   - لا يُقبل إلا ملفٌّ نزّله الخادم نفسه وختمه (/api/backup) ولم يتغيّر بعده
+     حرف: كان الملف يُعدَّل باليد ثم يُستعاد، فيكتب ما لا تقبله المزامنة.
+   - أدوار حساب المستعيد وحالته تبقى كما هي الآن، أيًّا كان ما في النسخة.
+   - من صار موقوفًا أو غاب عن النسخة تُلغى جلساته.
    - يُتحقَّق من الملف كله قبل أن يُكتب صفٌّ واحد.
    - سجل التدقيق لا يُستعاد من الملف ولا يُمسّ: هو إضافةٌ فقط، ولو استُعيد
      لمُحي به أثرُ ما جرى بعد النسخة — ومنه الاستعادة نفسها.
@@ -15,7 +19,7 @@
 const SKIP = ['audit'];                 // لا يُستعاد من الملف
 const CHUNK = 900 * 1024;               // حدّ المعامل الواحد في D1 أقل من 2MB
 
-export async function restoreBackup(ses, S, d, { COLS, validate, now, rand }) {
+export async function restoreBackup(ses, S, d, { COLS, validate, now, rand, mac }) {
   const deny = (msg, code = 400) => ({ status: code, body: { ok: false, error: msg } });
   if (ses.role !== 'sysadmin') {
     await S.log(ses.user.id, ses.role, 'denied', 'restore', '', 0, 'restore');
@@ -24,11 +28,22 @@ export async function restoreBackup(ses, S, d, { COLS, validate, now, rand }) {
 
   // ١) صيغة الملف كله قبل أي كتابة
   if (!d || typeof d !== 'object' || d.app !== 'qb-training') return deny('الملف ليس نسخة احتياطية من هذه المنصة');
+  {
+    const { mac: m, ...rest } = d;
+    if (typeof m !== 'string' || !m) return deny('النسخة بلا ختم المنصة: نزّل نسخةً جديدة من «البيانات» ثم استعدها');
+    if (await mac(JSON.stringify(rest)) !== m) {
+      await S.log(ses.user.id, ses.role, 'denied', 'restore', '', 0, 'bad mac');
+      return deny('ختم النسخة لا يطابق محتواها: عُدّل الملف بعد تنزيله، أو نُزّل من منصةٍ أخرى');
+    }
+    d = rest;
+  }
   if (!d.settings || typeof d.settings !== 'object' || Array.isArray(d.settings)) return deny('بنية الملف ناقصة (settings)');
   const cur = await S.row('settings', 'settings');
   const curV = (cur && !cur.deleted && cur.obj.schemaV) || 2;
   if ((+d.schemaV || 0) > curV) return deny('نسخة الملف أحدث من المنصة');
 
+  // حساب المستعيد: أدواره وحالته كما هي الآن، لا كما في النسخة
+  if (Array.isArray(d.users)) d = { ...d, users: d.users.map(u => u && u.id === ses.user.id ? { ...u, roles: ses.user.roles, active: ses.user.active } : u) };
   const want = [];                      // [col, id, data]
   for (const c of COLS) {
     if (SKIP.includes(c) || c === 'settings') continue;
@@ -61,7 +76,11 @@ export async function restoreBackup(ses, S, d, { COLS, validate, now, rand }) {
   }
 
   // ٢) ما يتغيّر فعلًا: صفوفٌ تُكتب، وصفوفٌ حيّة ليست في النسخة تُحذف
-  const { results: live } = await S.db.prepare("SELECT col,id,data FROM rows WHERE deleted=0 AND col NOT IN ('audit')").all();
+  /* المجموعات التي في النسخة وحدها: صفوف الخادم الداخلية (احتساب المشاهدة
+     وساعات القراءة في «watch») ليست في النسخة، فكانت تُحذف مع كل استعادة
+     فيضيع على المتعلّمين ما احتُسب لهم من مشاهدة. */
+  const { results: live0 } = await S.db.prepare("SELECT col,id,data FROM rows WHERE deleted=0 AND col NOT IN ('audit')").all();
+  const live = live0.filter(r => COLS.includes(r.col));
   const liveMap = new Map(live.map(r => [r.col + '\u0000' + r.id, r.data]));
   const keep = new Set(want.map(([c, id]) => c + '\u0000' + id));
   const put = want.filter(([c, id, data]) => liveMap.get(c + '\u0000' + id) !== data);
@@ -95,7 +114,10 @@ export async function restoreBackup(ses, S, d, { COLS, validate, now, rand }) {
     off += part.length;
   }
   // سجل التدقيق: صفٌّ في المنصة يراه مسؤول النظام، وحدثٌ في سجل الخادم
-  const detail = `${d.users.length} مستخدمًا · نسخة ${String(d.at || '').slice(0, 10) || 'بلا تاريخ'} · ${put.length} سجلًّا كُتب و${drop.length} حُذف`;
+  // ما تغيّر في كل مجموعة، ليُعرف من السجل ما الذي مسّته الاستعادة
+  const perTxt = [...new Set([...put, ...drop].map(x => x[0]))].sort()
+    .map(c => `${c} +${put.filter(x => x[0] === c).length}/−${drop.filter(x => x[0] === c).length}`).join('، ');
+  const detail = `${d.users.length} مستخدمًا · نسخة ${String(d.at || '').slice(0, 10) || 'بلا تاريخ'} · ${put.length} سجلًّا كُتب و${drop.length} حُذف` + (perTxt ? ` (${perTxt})` : '');
   const aid = 'a' + rand(6);
   stmts.push(S.db.prepare("UPDATE meta SET v = CAST(v AS INTEGER) + 1 WHERE k='seq'"));
   stmts.push(S.db.prepare(`INSERT INTO rows(col,id,data,ver,seq,deleted,at,by) VALUES('audit',?,?,1,${SEQ},0,?,?)`)
@@ -107,6 +129,9 @@ export async function restoreBackup(ses, S, d, { COLS, validate, now, rand }) {
     return deny('تعذّرت الكتابة، ولم يتغيّر شيء', 500);
   }
   await S.log(by, ses.role, 'restore', 'data', '', 1, detail);
+  // جلسات من لم يعد نشطًا بعد الاستعادة تُلغى
+  const alive = d.users.filter(u => u.active !== false).map(u => u.id);
+  await S.db.prepare('DELETE FROM sessions WHERE user_id NOT IN (SELECT value FROM json_each(?))').bind(JSON.stringify(alive)).run();
 
   // حساب دخولٍ لكل مستخدم جديد (بلا كلمة مرور حتى يُصدرها مسؤول النظام)، وتحديث البريد
   for (const u of d.users) {

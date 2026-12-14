@@ -154,7 +154,8 @@
   /* ---------- قياس الأثر ← التعلّم ---------- */
   function scStats() {
     return DB.courses.filter(c => inc(c) && scItems(c).length).map(c => {
-      const ps = DB.enrolls.filter(e => e.courseId === c.id && inc(e) && e.selfPre && e.selfPost && !OFF.includes(e.status));
+      // البعدي لا يُحتسب إلا لمن أتمّ الدورة: هكذا يُسأل في الواجهة، وهكذا يقبله الخادم
+      const ps = DB.enrolls.filter(e => e.courseId === c.id && inc(e) && e.selfPre && e.selfPost && !OFF.includes(e.status) && scDone(e.userId, c.id));
       const pre = ps.map(e => scMean(e.selfPre)), post = ps.map(e => scMean(e.selfPost));
       // لكل عبارة: البعدي يُسأل عن عبارات القبلي، فالمطابقة بالنص لا بالموضع
       const byItem = {};

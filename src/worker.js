@@ -1,6 +1,6 @@
 // منصة التطوير والتدريب — خادم Cloudflare Workers + D1
 // دخول حقيقي، صلاحيات تُفحص في الخادم، حفظ على مستوى السجل مع كشف التعارض، ومزامنة حية.
-import { authorize, changed, readFilter, validate } from './rules.js';
+import { authorize, changed, readFilter, validate, stamp, suggestRow, hmacHex } from './rules.js';
 import { restoreBackup } from './restore.js';
 import SCHEMA from '../migrations/0001_init.sql';
 import SEED from '../migrations/0002_seed.sql';
@@ -16,6 +16,8 @@ async function ensureReady(db) {
     const seed = stmts(SEED);
     for (let i = 0; i < seed.length; i += 80) await db.batch(seed.slice(i, i + 80).map(q => db.prepare(q)));
   }
+  // جدول محاولات الدخول لكل حسابٍ ومصدر (الهجرة 0007)؛ يُنشأ هنا أيضًا لقاعدةٍ لم تُهاجَر
+  await db.prepare('CREATE TABLE IF NOT EXISTS login_fails(user_id TEXT NOT NULL, ip TEXT NOT NULL, fails INTEGER NOT NULL DEFAULT 0, locked_until INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(user_id, ip))').run();
   READY = true;
 }
 
@@ -174,8 +176,9 @@ async function readCtx(ses, S) {
   /* برامج المدرب: ما أُسند إلى ملفه (trainerId) من دورات مسجلة ومواد
      ومقروءة ودورات حضورية، ودروسُ دوراته المسجلة (التقدّم يُسجَّل بالدرس).
      عليها وحدها تُفتح له سجلاتُ متدربيه وتعليقاتهم في rules.js. */
+  /* ولكل من له ملف مدرب، بأي صفةٍ دخل: لا يقيّم برنامجه في استبانة الرضا */
   let tprog = null;
-  if (ses.role === 'trainer' && ses.user.trainerId) {
+  if (ses.user.trainerId) {
     const tid = ses.user.trainerId, mine = rs => rs.filter(r => r && r.trainerId === tid);
     const libs = mine(await S.all('libs'));
     tprog = { lib: new Set(libs.map(l => l.id)), reading: new Set(mine(await S.all('readings')).map(r => r.id)),
@@ -184,16 +187,25 @@ async function readCtx(ses, S) {
   }
   // اعتماد الرئيس المباشر للتسجيل: حين يكون مفعَّلًا لا يسجّل من له رئيسٌ نفسَه مباشرةً
   const lmApproval = !!st.lmApproval;
-  return { team: () => teamIds, commOn: () => commOn, commOnFor, isComm: () => isComm, sameUnit, tprog, lmApproval: () => lmApproval, salt: await vSecret(S) };
+  // إنجازات صاحب الطلب: استبانة الرضا والتقييم البعدي بعد الإتمام وحده
+  const { results: mc } = await S.db.prepare("SELECT data FROM rows WHERE col='completions' AND deleted=0 AND json_extract(data,'$.userId')=?").bind(ses.user.id).all();
+  const comps = new Set(mc.map(r => { try { const o = JSON.parse(r.data); return o.kind + '|' + o.refId } catch (e) { return '' } }));
+  // مفتاح المعرّفات المبهمة مشتقٌّ لغرضه، فلا يُستعمل سرّ الشهادات نفسه مباشرةً
+  const salt = hex(await crypto.subtle.digest('SHA-256', enc.encode('opaque|' + await vSecret(S))));
+  return { team: () => teamIds, commOn: () => commOn, commOnFor, isComm: () => isComm, sameUnit, tprog, lmApproval: () => lmApproval,
+    myComp: (k, id) => comps.has(k + '|' + id), salt };
 }
 
 async function snapshot(ses, S) {
   const { results } = await S.db.prepare('SELECT col,id,data,ver FROM rows WHERE deleted=0').all();
   const ctx = await readCtx(ses, S);
-  const out = { seq: await S.seq(), vers: {} };
+  const out = { seq: await S.seq(), vers: {}, suggests: [] };
   for (const c of COLS) { out[c] = c === 'settings' ? {} : []; out.vers[c] = {} }
   for (const r of results) {
     if (!COLS.includes(r.col)) continue;
+    // الإعدادات صفٌّ واحد بمعرّف «settings»؛ كان أي صفٍّ في المجموعة يُقرأ إعداداتٍ للمنصة
+    if (r.col === 'settings' && r.id !== 'settings') continue;
+    if (r.col === 'surveys') { const g = suggestRow(ses, JSON.parse(r.data), ctx); if (g) { out.suggests.push(g); (out.vers.suggests || (out.vers.suggests = {}))[g.id] = r.ver } }
     const o = readFilter(ses, r.col, JSON.parse(r.data), ctx);
     if (!o) continue;
     if (r.col === 'settings') out.settings = o; else out[r.col].push(o);
@@ -211,6 +223,11 @@ async function changes(ses, S, since) {
   const rows = [];
   for (const r of results) {
     if (!COLS.includes(r.col)) continue;
+    if (r.col === 'settings' && r.id !== 'settings') continue;
+    if (r.col === 'surveys') {
+      const g = suggestRow(ses, JSON.parse(r.data), ctx);
+      if (g) rows.push({ col: 'suggests', id: g.id, ver: r.ver, deleted: !!r.deleted, data: r.deleted ? null : g });
+    }
     // الصف المحذوف يحتفظ ببياناته القديمة، فيُرشَّح مثل الحيّ: من لم يكن يراه لا يُعلَم بحذفه
     const o = readFilter(ses, r.col, JSON.parse(r.data), ctx);
     if (!o) continue;
@@ -261,6 +278,7 @@ async function putNew(S, col, id, obj, by) {
    الحقيقي المنقضي بين نبضة وأخرى. */
 const TICK_RATE = 1.6;   // هامش للتسريع المسموح وفروق التوقيت
 const TICK_GRACE = 3;    // ثوانٍ تسامحًا مرة واحدة منذ فتح الدرس
+const CLOCK_CAP = 90;    // أقصى ما يُحسب من انقطاعٍ بين نبضتين: التوقّف الطويل لا يُدَّخر رصيدًا
 
 async function watchRow(S, me, lessonId) {
   const r = await S.row('watch', me + '|' + lessonId);
@@ -296,20 +314,33 @@ async function watchTick(ses, S, body) {
   const prev = await watchRow(S, me, les.id) || { id, userId: me, lessonId: les.id, libId: lib.id, sec: 0, open: now(), tick: null, attest: false };
   const t = Date.now();
   const openMs = Date.parse(prev.open || now());
+  /* ساعةٌ واحدة للمستخدم لا لكل درس. كانت لكل درسٍ ساعته منذ فُتح، فمن
+     يفتح دروس الدورة كلها معًا تجري ساعاتها كلها معًا، ويُحتسب له في
+     زمن الدرس الأطول ما يحتاج زمنَ الدروس كلها. الآن ما يُمنح في كل
+     الدروس مجتمعةً لا يزيد على ما مضى من زمنٍ حقيقي منذ آخر نبضة. */
+  const cid = me + '|~clock';
+  const clk = await watchRow(S, me, '~clock') || { id: cid, userId: me, last: 0, attAt: 0 };
+  const gap = clk.last ? Math.max(0, Math.min(CLOCK_CAP, (t - clk.last) / 1000)) : 0;
+  const budget = gap * TICK_RATE + (clk.last ? 0 : TICK_GRACE);
 
   if (body.attest) {
     if (!(lib.settings && lib.settings.allowAttest)) return json({ error: 'الإقرار الذاتي غير مفعّل لهذه الدورة' }, 403);
     if (t - openMs < 0.9 * dur * 1000) return json({ error: 'لم يمضِ الوقت الكافي على فتح الدرس' }, 403);
+    // والإقرارات متتابعة لا متوازية: بين إقرارٍ وآخر زمنُ الدرس الثاني على الأقل
+    if (!prev.attest && clk.attAt && t - clk.attAt < 0.9 * dur * 1000) return json({ error: 'لم يمضِ الوقت الكافي منذ إقرارك السابق' }, 403);
     const w = { ...prev, sec: dur, attest: true, tick: now() };
     await put(S, 'watch', id, w, me);
+    if (!prev.attest) await put(S, 'watch', cid, { ...clk, attAt: t }, me);
     return json({ ok: true, sec: w.sec, dur, attest: true });
   }
 
   const claim = Math.max(0, Math.min(dur, Math.floor(+body.sec || 0)));
   const ceiling = Math.max(0, (t - openMs) / 1000) * TICK_RATE + TICK_GRACE;
-  const sec = Math.min(dur, Math.max(prev.sec || 0, Math.min(claim, ceiling)));
+  const base = prev.sec || 0;
+  const sec = Math.min(dur, Math.max(base, Math.min(claim, ceiling, base + budget)));
   const w = { ...prev, sec: Math.floor(sec), tick: now() };
   await put(S, 'watch', id, w, me);
+  await put(S, 'watch', cid, { ...clk, last: t }, me);
   return json({ ok: true, sec: w.sec, dur, done: w.sec >= dur });
 }
 
@@ -343,7 +374,11 @@ async function issueLibCompletion(S, me, lib, pending, attested) {
   const id = 'cp_' + me + '_l_' + lib.id;          // حتمي: المفتاح نفسه لا يُدرَج مرتين
   const cp = { id, userId: me, kind: 'l', refId: lib.id, date: today(), hours: +lib.creditHours || 0,
     cert: pending ? '' : await certNo(S, 'l'), demo: false };
-  if (pending) { cp.pending = true; cp.attested = !!attested }
+  /* الإقرار الذاتي يُسجَّل على الإتمام نفسه، معلّقًا كان أو صادرًا. كان
+     يُقرأ في تقارير الإدارة من صفوف التقدّم التي يكتبها الموظف، فيمحوه
+     منها فتظهر مشاهدةٌ مُقَرّة كأنها مُتحقَّقة. */
+  if (attested) cp.attested = true;
+  if (pending) cp.pending = true;
   if (!await putNew(S, 'completions', id, cp, me)) {
     const ex = await S.row('completions', id);
     return ex && !ex.deleted ? ex.obj : cp;
@@ -390,7 +425,9 @@ async function examSubmit(ses, S, body) {
   if (!await watchDone(S, me, lib))
     return json({ error: 'يجب إكمال مشاهدة جميع الدروس الإلزامية أولًا' }, 403);
 
-  const retakes = (await rowsOf(S, 'retakes')).filter(x => x.userId === me && (x.libId === lib.id || x.refId === lib.id));
+  /* إعادة الاختبار تُحتسب للدورة التي اعتمدتها إدارة التدريب وحدها (libId).
+     كان «refId» يكفي، وهو حقلٌ يكتبه صاحب الطلب ولا يراه المعتمِد. */
+  const retakes = (await rowsOf(S, 'retakes')).filter(x => x.userId === me && x.libId === lib.id);
   const round = retakes.filter(x => x.status === 'approved').length;
   const mine = (await rowsOf(S, 'attempts')).filter(a => a.userId === me && a.libId === lib.id && a.kind === 'post');
   const inRound = mine.filter(a => (a.round || 0) === round);
@@ -408,7 +445,7 @@ async function examSubmit(ses, S, body) {
   const tid = `t_${me}_l_${lib.id}_post_${round}_${n}`;
   await putNew(S, 'tests', tid, { id: tid, userId: me, ref: 'l', refId: lib.id, kind: 'post', score, at: today(), demo: false }, me);
   await S.log(me, ses.role, 'exam', 'attempts', aid, 1, `${lib.title}: ${score}%`);
-  const completion = passed ? await issueLibCompletion(S, me, lib) : null;
+  const completion = passed ? await issueLibCompletion(S, me, lib, false, await usedAttest(S, me, lib)) : null;
   return json({ ok: true, score, passed, passScore, attempts: inRound.length + 1, maxA, completion });
 }
 
@@ -425,16 +462,118 @@ async function libClaim(ses, S, body) {
   return json({ ok: true, pending: true, completion: await issueLibCompletion(S, me, lib, true, await usedAttest(S, me, lib)) });
 }
 
+/* ===== المواد المقروءة: الأسئلة والإتمام في الخادم =====
+   كان المتصفح يصحّح أسئلة الأجزاء ويكتب «اكتملت المادة» بنفسه، فيكتبها
+   الموظف بلا قراءة. وإجابات الأسئلة لا تصله أصلًا (readFilter ينزعها)،
+   فكان تصحيحه فيه يعطي صفرًا دائمًا. الآن يصحّح الخادم ويختم الإتمام،
+   وزمن الصفحات وحده ما يكتبه المتصفح. */
+const rdMin = (r, n, st) => { const pg = (r.pages || []).find(x => x.n === n); return (pg && pg.sec) || r.minDwell || st.minDwell || 6 };
+function readState(r, p, st) {
+  const seen = n => !!p && (((p.pages || {})[n]) || 0) >= rdMin(r, n, st);
+  const pages = r.pages || [];
+  const secs = (r.sections || []).map(s => ({ s,
+    pagesOk: pages.filter(pg => pg.n >= s.from && pg.n <= s.to).every(pg => seen(pg.n)),
+    passed: !(s.quiz || []).length || !!(p && p.quiz && p.quiz[s.id] && p.quiz[s.id].passed) }));
+  const allPages = pages.length > 0 && pages.every(pg => seen(pg.n));
+  return { secs, ready: allPages && secs.every(x => x.passed) };
+}
+// كتابةٌ بشرط الإصدار المقروء: نبضة قراءةٍ تصل في اللحظة نفسها لا تُكتب فوقها ولا تُمحى بها
+async function putIf(S, col, id, obj, by, baseVer) {
+  const res = await S.db.batch([
+    S.db.prepare("UPDATE meta SET v = CAST(v AS INTEGER) + 1 WHERE k='seq'"),
+    S.db.prepare(`UPDATE rows SET data=?, ver=ver+1, seq=(SELECT CAST(v AS INTEGER) FROM meta WHERE k='seq'), at=?, by=? WHERE col=? AND id=? AND ver=? AND deleted=0`)
+      .bind(JSON.stringify(obj), now(), by, col, id, baseVer)
+  ]);
+  return !!res[1].meta.changes;
+}
+async function readAct(ses, S, body, kind) {
+  const me = ses.user.id;
+  const rr = await S.row('readings', String(body.readingId || ''));
+  if (!rr || rr.deleted || rr.obj.status !== 'published') return json({ error: 'المادة غير متاحة' }, 404);
+  const r = rr.obj, st = await setts(S), id = me + '|' + r.id;
+  const cur = await S.row('readprog', id);
+  if (!cur || cur.deleted) return json({ error: 'افتح المادة أولًا' }, 409);
+  const p = { ...cur.obj, quiz: { ...(cur.obj.quiz || {}) }, tries: Array.isArray(cur.obj.tries) ? cur.obj.tries.slice(-200) : [] };
+  let out = {};
+  if (kind === 'quiz') {
+    const s = (r.sections || []).find(x => x.id === body.secId);
+    if (!s) return json({ error: 'الجزء غير موجود' }, 404);
+    const quiz = s.quiz || [];
+    if (!quiz.length) return json({ error: 'لا أسئلة لهذا الجزء' }, 400);
+    if (!readState(r, p, st).secs.find(x => x.s.id === s.id).pagesOk) return json({ error: 'استعرض جميع صفحات هذا الجزء أولًا' }, 403);
+    const ans = Array.isArray(body.answers) ? body.answers : [];
+    if (ans.length !== quiz.length || ans.some(a => !Number.isInteger(a) || a < 0 || a > 9)) return json({ error: 'أجب عن جميع الأسئلة' }, 400);
+    const score = Math.round(quiz.filter((q, i) => ans[i] === q.ans).length / quiz.length * 100);
+    const pass = r.passPct || 70;
+    const q = { best: 0, tries: 0, passed: false, ...(p.quiz[s.id] || {}) };
+    q.tries++; q.best = Math.max(q.best, score); q.last = score; q.at = now(); if (score >= pass) q.passed = true;
+    p.quiz[s.id] = q; p.tries.push({ sec: s.id, score, at: now() });
+    out = { score, passed: score >= pass, pass };
+  }
+  let doneNow = false;
+  if (!p.done && readState(r, p, st).ready) { p.done = true; p.doneAt = now(); doneNow = true }
+  if (kind === 'done' && !doneNow) return json({ ok: true, done: !!p.done, doneNow: false });
+  if (!await putIf(S, 'readprog', id, p, me, cur.ver)) return json({ error: 'تغيّر تقدّمك أثناء الحفظ، أعد المحاولة' }, 409);
+  if (kind === 'quiz') await S.log(me, ses.role, 'reading.quiz', 'readprog', id, 1, `${r.title} / ${body.secId}: ${out.score}%`);
+  if (doneNow) await S.log(me, ses.role, 'reading.complete', 'readprog', id, 1, r.title);
+  return json({ ok: true, ...out, done: !!p.done, doneNow, row: p, ver: cur.ver + 1 });
+}
+
+/* ثواني القراءة يكتبها قارئ الصفحات في المتصفح كل ثانية، فكان يكفي إرسال
+   pages:{1:999,…} لتُعدّ المادة مقروءة. الآن تُقاس زيادتها على ساعةٍ في
+   الخادم لكل مستخدم: رصيدٌ ينمو بالزمن الحقيقي (بهامشٍ للتسريع وفروق
+   التوقيت)، وكل ثانيةٍ تُضاف لأي صفحةٍ في أي مادةٍ تُخصم منه. والرصيد
+   المدّخر له سقف، فالانقطاع الطويل لا يصير ساعاتِ قراءةٍ جاهزة. */
+const RD_RATE = 1.6, RD_CAP = 600, RD_START = 5;
+const pagesGain = (o, n) => { const a = (o && o.pages) || {}, b = (n && n.pages) || {}; let d = 0; for (const k of Object.keys(b)) d += Math.max(0, (+b[k] || 0) - (+a[k] || 0)); return d };
+async function readClock(S, me, d) {
+  const id = me + '|~rclock', t = Date.now();
+  const cur = await S.row('watch', id), c = cur && !cur.deleted ? cur.obj : null;
+  const credit = c ? Math.min(RD_CAP, (+c.credit || 0) + Math.max(0, (t - (+c.last || t)) / 1000) * RD_RATE) : RD_START;
+  if (d > credit) return false;
+  const obj = { id, credit: credit - d, last: t };
+  return c ? putIf(S, 'watch', id, obj, me, cur.ver) : putNew(S, 'watch', id, obj, me);
+}
+
+/* ما يُخفى عن الكاتب عند القراءة لا تمحوه كتابته: الحقل المحجوب (مرسل
+   الإشعار المجهَّل، كاتب التعليق المجهول، ترشيح المادة في الاستبانة)
+   والقيمة المختصرة التي لم يغيّرها تعود كما هي مخزّنة، والقائمة التي أضاف
+   إلى آخرها تُبنى على أصلها المخزّن ثم ما أضافه. */
+function unproject(cur, view, next) {
+  if (!view || view === cur) return next;
+  const J = JSON.stringify, out = { ...next };
+  for (const k of Object.keys(cur)) {
+    if (k === 'id') continue;
+    const vv = k in view ? J(view[k]) : undefined;
+    if (J(cur[k]) === vv) continue;
+    if (!(k in view)) { if (!(k in next)) out[k] = cur[k]; continue }
+    if (J(next[k]) === vv) { out[k] = cur[k]; continue }
+    if (Array.isArray(cur[k]) && Array.isArray(view[k]) && Array.isArray(next[k]) && view[k].length === cur[k].length
+      && J(next[k].slice(0, view[k].length)) === vv) out[k] = [...cur[k], ...next[k].slice(view[k].length)];
+  }
+  return out;
+}
+
 async function sync(ses, S, ops) {
   const ctx = await readCtx(ses, S);
   // ردود التعارض والرفض كانت تُعيد الصف كاملًا، فتلتف على ترشيح القراءة:
   // يكفي إرسال عملية بإصدار خاطئ على أي معرّف لاستخراج محتواه. تُرشَّح الآن.
   const vis = (col, o) => (o ? readFilter(ses, col, o, ctx) : null) || null;
+  /* والصف الذي لا يراه الطالب يُجاب عنه كأنه غير موجود: كان ردّ التعارض
+     يحمل إصداره وحذفه وإن حُجبت بياناته، فيُعرف به وجود محاولات الزملاء
+     وإنجازاتهم من معرّفاتها المتوقَّعة. ويُعدّ محجوبًا كذلك ما يصل الطالب
+     مختصرًا بمعرّفٍ مبهم: معرّفه الحقيقي ليس مما يعرفه. */
+  const hidden = (col, id, o) => { if (!o) return false; const f = readFilter(ses, col, o, ctx); return !f || (f.id != null && f.id !== id) };
   const results = [];
   for (const op of (ops || []).slice(0, 500)) {
     const { col, id } = op;
     if (!COLS.includes(col) || !id) { results.push({ col, id, ok: false, reason: 'مجموعة غير معروفة' }); continue }
-    const cur = await S.row(col, id), curObj = cur && !cur.deleted ? cur.obj : null, curVer = cur ? cur.ver : 0;
+    // الإعدادات صفٌّ واحد: صفٌّ ثانٍ في المجموعة كان يُقرأ بدلها ثم يُكتب فوقها
+    if (col === 'settings' && id !== 'settings') { results.push({ col, id, ok: false, denied: true, reason: 'الإعدادات صفٌّ واحد' }); continue }
+    const cur0 = await S.row(col, id);
+    const masked = !!cur0 && hidden(col, id, cur0.obj);
+    const cur = masked ? null : cur0;
+    const curObj = cur && !cur.deleted ? cur.obj : null, curVer = cur ? cur.ver : 0;
     if ((op.base || 0) !== curVer && !(col === 'audit' && !curObj)) {
       results.push({ col, id, ok: false, conflict: true, reason: 'تم تعديل هذا السجل من مستخدم آخر قبل حفظك', ver: curVer, data: vis(col, curObj), deleted: !!(cur && cur.deleted) });
       await S.log(ses.user.id, ses.role, 'conflict', col, id, 0, 'base ' + (op.base || 0) + ' ≠ ' + curVer);
@@ -442,8 +581,10 @@ async function sync(ses, S, ops) {
     }
     const del = !!op.delete;
     if (del && !curObj) { results.push({ col, id, ok: true, ver: curVer }); continue }
-    const newObj = del ? null : op.data;
+    let newObj = del ? null : op.data;
     if (!del && (!newObj || typeof newObj !== 'object' || (newObj.id !== id && col !== 'settings'))) { results.push({ col, id, ok: false, reason: 'بيانات غير صالحة' }); continue }
+    if (!del && !curObj) newObj = stamp(ses, col, newObj);
+    if (!del && curObj) newObj = unproject(curObj, readFilter(ses, col, curObj, ctx), newObj);
     const sane = del ? true : validate(col, newObj);
     if (sane !== true) {
       results.push({ col, id, ok: false, denied: true, reason: sane, ver: curVer, data: vis(col, curObj) });
@@ -457,6 +598,20 @@ async function sync(ses, S, ops) {
       await S.log(ses.user.id, ses.role, 'denied', col, id, 0, verdict + ' | الحقول: ' + changed(curObj, newObj).join(','));
       continue;
     }
+    if (col === 'readprog' && !del && newObj.userId === ses.user.id) {
+      const d = pagesGain(curObj, newObj);
+      if (d > 0 && !(await readClock(S, ses.user.id, d))) {
+        results.push({ col, id, ok: false, denied: true, reason: 'ثواني القراءة أسرع من الوقت الفعلي', ver: curVer, data: vis(col, curObj) });
+        await S.log(ses.user.id, ses.role, 'denied', col, id, 0, 'read clock +' + d);
+        continue;
+      }
+    }
+    // معرّفٌ محجوزٌ بصفٍّ لا يراه: لا يُكتب فوقه
+    if (masked) {
+      results.push({ col, id, ok: false, denied: true, reason: 'المعرّف محجوز', ver: 0, data: null });
+      await S.log(ses.user.id, ses.role, 'denied', col, id, 0, 'hidden id');
+      continue;
+    }
     // كتابة ذرّية: زيادة العدّاد ثم الكتابة بشرط أن الإصدار لم يتغيّر منذ القراءة
     const ver = curVer + 1, data = JSON.stringify(del ? curObj : newObj);
     const res = await S.db.batch([
@@ -466,12 +621,15 @@ async function sync(ses, S, ops) {
         .bind(col, id, data, ver, del ? 1 : 0, now(), ses.user.id, curVer)
     ]);
     if (!res[1].meta.changes) {
-      const fresh = await S.row(col, id);
+      const fresh0 = await S.row(col, id), fresh = fresh0 && hidden(col, id, fresh0.obj) ? null : fresh0;
       results.push({ col, id, ok: false, conflict: true, reason: 'تم تعديل هذا السجل من مستخدم آخر قبل حفظك', ver: fresh ? fresh.ver : 0, data: fresh && !fresh.deleted ? vis(col, fresh.obj) : null, deleted: !!(fresh && fresh.deleted) });
       continue;
     }
     if (col !== 'audit') await S.log(ses.user.id, ses.role, del ? 'delete' : (curObj ? 'update' : 'insert'), col, id, 1, changed(curObj, newObj).slice(0, 8).join(','));
     if (col === 'users' && !del && newObj.email) await ensureAuth(S, newObj);
+    /* الحساب الموقوف أو المحذوف تُلغى جلساته. كانت تُعلَّق فقط: تُرفض ما
+       دام موقوفًا، ثم تعود صالحةً كما هي إن أُعيد تفعيله أو أُنشئ من جديد. */
+    if (col === 'users' && (del || newObj.active === false)) await S.db.prepare('DELETE FROM sessions WHERE user_id=?').bind(id).run();
     results.push({ col, id, ok: true, ver });
   }
   return { seq: await S.seq(), results };
@@ -525,30 +683,90 @@ async function seedGuest(S, ses) {
   return { email: u.email, password: pw };
 }
 
+/* حجز محاولةٍ في عدّادٍ له نافذة: أول محاولة تفتح النافذة، وبلوغ الحدّ
+   يقفل إلى نهاية مدة القفل، وانقضاء النافذة أو القفل يعيد العدّ من واحد.
+   يُرجع رقم المحاولة، أو null إن كان مقفلًا الآن. */
+async function failSlot(S, userId, ip, max, win, lock, t0) {
+  const r = await S.db.prepare(`INSERT INTO login_fails(user_id,ip,fails,locked_until) VALUES(?1,?2,1,?3+?4)
+    ON CONFLICT(user_id,ip) DO UPDATE SET
+      fails = CASE WHEN login_fails.locked_until<=?3 THEN 1 ELSE login_fails.fails+1 END,
+      locked_until = CASE WHEN login_fails.locked_until<=?3 THEN ?3+?4 WHEN login_fails.fails+1>=?5 THEN ?3+?6 ELSE login_fails.locked_until END
+    WHERE login_fails.locked_until<=?3 OR login_fails.fails<?5
+    RETURNING fails`).bind(userId, ip, t0, win, max, lock).first();
+  return r ? r.fails : null;
+}
+
+/* ===== النسخة الاحتياطية: يكتبها الخادم ويختمها =====
+   كانت الواجهة تجمعها من بياناتها ثم تقبل الاستعادةُ أي ملفٍّ بالصيغة،
+   فيُعدَّل الملف باليد ويُستعاد: أدوارٌ جديدة لحساب المستعيد نفسه، وسجلات
+   تدريبٍ لا يكتبها مسؤول النظام. الآن ينزّلها الخادم كاملةً بختمٍ من سرّه
+   (HMAC)، والاستعادة لا تقبل إلا ملفًّا ختمه لم يتغيّر. */
+async function backupMac(S, text) {
+  const k = await crypto.subtle.importKey('raw', enc.encode('backup|' + await vSecret(S)), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return hex(await crypto.subtle.sign('HMAC', k, enc.encode(text)));
+}
+async function backup(ses, S) {
+  if (ses.role !== 'sysadmin') { await S.log(ses.user.id, ses.role, 'denied', 'backup', '', 0, 'backup'); return json({ error: 'النسخ الاحتياطي لمسؤول النظام وحده' }, 403) }
+  const cur = await S.row('settings', 'settings');
+  const settings = cur && !cur.deleted ? cur.obj : {};
+  const d = { app: 'qb-training', schemaV: settings.schemaV || 2, at: now(), by: ses.user.email || '', settings };
+  for (const c of COLS) if (c !== 'settings') d[c] = [];
+  const { results } = await S.db.prepare('SELECT col,data FROM rows WHERE deleted=0 ORDER BY col, id').all();
+  for (const r of results) if (r.col !== 'settings' && d[r.col]) d[r.col].push(JSON.parse(r.data));
+  d.mac = await backupMac(S, JSON.stringify(d));
+  await S.log(ses.user.id, ses.role, 'backup', 'data', '', 1, results.length + ' rows');
+  return json(d, 200, { 'Cache-Control': 'no-store' });
+}
+
+/* طلبات الكتابة من صفحات المنصة وحدها. الكعكة SameSite=Strict تمنع
+   المواقع الغريبة من الكتابة بجلسة المستخدم، لكنها لا تمنع نموذجًا من
+   موقعٍ آخر يُدخل المتصفح في حساب المهاجم، ولا تمنع نطاقًا شقيقًا. */
+function crossSite(req, url) {
+  if (req.method === 'GET' || req.method === 'HEAD') return false;
+  const ct = (req.headers.get('Content-Type') || '').toLowerCase();
+  if (!ct.startsWith('application/json')) return true;
+  const o = req.headers.get('Origin');
+  if (o && o !== url.origin) return true;
+  const sf = req.headers.get('Sec-Fetch-Site');
+  if (sf && sf !== 'same-origin' && sf !== 'none') return true;
+  return false;
+}
+
 async function api(req, env, url) {
   const S = new Store(env.DB);
   const body = async () => { try { return await req.json() } catch (e) { return {} } };
   const p = url.pathname;
+  if (crossSite(req, url)) return json({ error: 'طلب من خارج المنصة' }, 403);
 
   if (p === '/api/login' && req.method === 'POST') {
     const { email, password } = await body();
     const a = await S.db.prepare('SELECT * FROM auth WHERE email=?').bind(String(email || '').toLowerCase().trim()).first();
     const bad = () => json({ error: 'البريد أو كلمة المرور غير صحيحة' }, 401);
+    const locked = () => json({ error: 'الحساب مقفل مؤقتًا بعد محاولات فاشلة. حاول بعد دقائق.' }, 429);
     if (!a) { await S.log('', '', 'login.fail', '', '', 0, 'unknown ' + String(email).slice(0, 80)); return bad() }
-    if (a.locked_until > Date.now()) return json({ error: 'الحساب مقفل مؤقتًا بعد محاولات فاشلة. حاول بعد دقائق.' }, 429);
     if (!a.hash) return json({ error: 'لم تُفعَّل كلمة مرور لهذا الحساب بعد. اطلب من مسؤول النظام إصدار كلمة مرور مؤقتة.' }, 401);
-    /* المحاولة تُحجز في القاعدة قبل فحص كلمة المرور، بزيادةٍ ذرّية. كان
-       العدّاد يُقرأ ثم يُكتب رقمًا مطلقًا بعد الفحص البطيء، فالمحاولات
-       المتزامنة تقرأ كلها الرقم نفسه ويتجاوز المهاجم حدّ الخمس. */
-    const t0 = Date.now();
-    const slot = await S.db.prepare('UPDATE auth SET fails=fails+1, locked_until=CASE WHEN fails+1>=5 THEN ? ELSE locked_until END WHERE user_id=? AND locked_until<=? RETURNING fails')
-      .bind(t0 + 5 * 60e3, a.user_id, t0).first();
-    if (!slot) return json({ error: 'الحساب مقفل مؤقتًا بعد محاولات فاشلة. حاول بعد دقائق.' }, 429);
+    /* القفل كان على الحساب كله: خمس محاولاتٍ خاطئة من أي أحدٍ في أي مكان
+       تقفله على صاحبه، والعدّاد لا يعود إلى الصفر بانقضاء القفل، فمحاولةٌ
+       واحدة بعده تقفله من جديد. فيبقى أي حساب — ومنه حساب مسؤول النظام
+       المنشور بريده — مقفلًا ما دام أحدٌ يرسل كل خمس دقائق محاولة.
+       الآن: القفل الأول على الحساب من هذا العنوان وحده (٥ في ٥ دقائق)،
+       والسقف العام للحساب أوسع (٣٠ في ١٥ دقيقة)، والعدّادان يعودان إلى
+       الصفر بانقضاء نافذتهما. والمحاولة تُحجز ذرّيًّا قبل فحص كلمة المرور. */
+    const t0 = Date.now(), ip = String(req.headers.get('CF-Connecting-IP') || 'local').slice(0, 64);
+    if (!(await failSlot(S, a.user_id, ip, 5, 5 * 60e3, 5 * 60e3, t0))) return locked();
+    const acct = await S.db.prepare(`UPDATE auth SET
+        fails = CASE WHEN locked_until<=?1 THEN 1 ELSE fails+1 END,
+        locked_until = CASE WHEN locked_until<=?1 THEN ?1+?2 WHEN fails+1>=?3 THEN ?1+?2 ELSE locked_until END
+      WHERE user_id=?4 AND (locked_until<=?1 OR fails<?3) RETURNING fails`).bind(t0, 15 * 60e3, 30, a.user_id).first();
+    if (!acct) return locked();
     if (await hashPw(String(password || ''), a.salt) !== a.hash) {
-      await S.log(a.user_id, '', 'login.fail', '', '', 0, 'bad password #' + slot.fails); return bad();
+      await S.log(a.user_id, '', 'login.fail', '', '', 0, 'bad password #' + acct.fails); return bad();
     }
     const u = await S.user(a.user_id); if (!u || u.active === false) return json({ error: 'الحساب موقوف' }, 403);
-    await S.db.prepare('UPDATE auth SET fails=0, locked_until=0 WHERE user_id=?').bind(a.user_id).run();
+    await S.db.batch([
+      S.db.prepare('UPDATE auth SET fails=0, locked_until=0 WHERE user_id=?').bind(a.user_id),
+      S.db.prepare('DELETE FROM login_fails WHERE user_id=? AND ip=?').bind(a.user_id, ip)
+    ]);
     const token = rand(24);
     await S.db.prepare('INSERT INTO sessions VALUES(?,?,?)').bind(token, u.id, Date.now()).run();
     await S.log(u.id, '', 'login', '', '', 1, '');
@@ -620,19 +838,24 @@ async function api(req, env, url) {
   if (p === '/api/progress' && req.method === 'POST') return watchTick(ses, S, await req.json().catch(() => ({})));
   if (p === '/api/exam' && req.method === 'POST') return examSubmit(ses, S, await req.json().catch(() => ({})));
   if (p === '/api/lib/claim' && req.method === 'POST') return libClaim(ses, S, await req.json().catch(() => ({})));
+  if (p === '/api/read/quiz' && req.method === 'POST') return readAct(ses, S, await req.json().catch(() => ({})), 'quiz');
+  if (p === '/api/read/done' && req.method === 'POST') return readAct(ses, S, await req.json().catch(() => ({})), 'done');
   if (p === '/api/data') return json(await snapshot(ses, S));
   if (p === '/api/changes') return json(await changes(ses, S, +url.searchParams.get('since') || 0));
   if (p === '/api/sync' && req.method === 'POST') { const b = await body(); return json(await sync(ses, S, b.ops)) }
-  if (p === '/api/restore' && req.method === 'POST') { const r = await restoreBackup(ses, S, await body(), { COLS, validate, now, rand }); return json(r.body, r.status) }
+  if (p === '/api/backup' && req.method === 'GET') return backup(ses, S);
+  if (p === '/api/restore' && req.method === 'POST') { const r = await restoreBackup(ses, S, await body(), { COLS, validate, now, rand, mac: t => backupMac(S, t) }); return json(r.body, r.status) }
   if (p === '/api/cert/link') {
     const id = url.searchParams.get('id') || '';
     const r = await S.row('completions', id);
-    if (!r || r.deleted) return json({ error: 'الشهادة غير موجودة' }, 404);
+    /* الجواب واحدٌ لما لا يوجد ولما لا يحق للطالب: كان ٤٠٣ للموجود و٤٠٤
+       للمعدوم، فيُعرف به من أتمّ من الزملاء وأيّ مادة من معرّفها المتوقَّع. */
+    const none = () => json({ error: 'الشهادة غير موجودة' }, 404);
+    if (!r || r.deleted) return none();
     const own = r.obj.userId === ses.user.id;
     const mgr = ses.role === 'trainmgr' || ses.role === 'sysadmin';
     const line = ses.role === 'linemgr' && ((await S.user(r.obj.userId)) || {}).managerId === ses.user.id;
-    if (!own && !mgr && !line) return json({ error: 'غير مصرّح' }, 403);
-    // بعد فحص الصلاحية لا قبله، فلا يصير الرفضُ دليلًا على وجود الإتمام لغير صاحبه
+    if (!own && !mgr && !line) return none();
     if (r.obj.pending || !r.obj.cert) return json({ error: 'الشهادة لم تُعتمد بعد' }, 409);
     return json({ url: url.origin + '/v/' + id + '.' + (await vCode(S, id)) });
   }
@@ -654,18 +877,29 @@ async function api(req, env, url) {
     await S.db.prepare('INSERT INTO auth(user_id,email,salt,hash,fails,locked_until,must_change) VALUES(?,?,?,?,0,0,1) ON CONFLICT(user_id) DO UPDATE SET email=excluded.email, salt=excluded.salt, hash=excluded.hash, fails=0, locked_until=0, must_change=1')
       .bind(u.id, u.email.toLowerCase(), salt, await hashPw(pw, salt)).run();
     await S.db.prepare('DELETE FROM sessions WHERE user_id=?').bind(u.id).run();
+    await S.db.prepare('DELETE FROM login_fails WHERE user_id=?').bind(u.id).run();
     await S.log(ses.user.id, ses.role, 'password.reset', 'auth', u.id, 1, u.name);
     return json({ password: pw, name: u.name, email: u.email });
   }
   if (p === '/api/password/change' && req.method === 'POST') {
     const b = await body();
-    const a = await S.db.prepare('SELECT * FROM auth WHERE user_id=?').bind(ses.user.id).first();
-    if (!a || await hashPw(String(b.current || ''), a.salt) !== a.hash) return json({ error: 'كلمة المرور الحالية غير صحيحة' }, 400);
+    /* القاعدة تُفحص قبل كلمة المرور الحالية: كان الجواب يختلف بين حاليةٍ
+       صحيحة وخاطئة ولو رُفضت الجديدة، فيُجرَّب التخمين بلا أثر. والتخمين
+       الآن محدود (٥ في ١٥ دقيقة) ومسجَّل. */
     const np = String(b.next || '');
     if (np.length < 8 || !/[A-Za-z]/.test(np) || !/\d/.test(np)) return json({ error: 'كلمة المرور الجديدة: 8 أحرف على الأقل، وتضم حروفًا وأرقامًا' }, 400);
+    const a = await S.db.prepare('SELECT * FROM auth WHERE user_id=?').bind(ses.user.id).first();
+    if (!a) return json({ error: 'كلمة المرور الحالية غير صحيحة' }, 400);
+    const n = await failSlot(S, ses.user.id, 'pwchange', 5, 15 * 60e3, 15 * 60e3, Date.now());
+    if (!n) return json({ error: 'محاولاتٌ كثيرة. حاول بعد ربع ساعة.' }, 429);
+    if (await hashPw(String(b.current || ''), a.salt) !== a.hash) {
+      await S.log(ses.user.id, ses.role, 'password.fail', 'auth', ses.user.id, 0, 'current #' + n);
+      return json({ error: 'كلمة المرور الحالية غير صحيحة' }, 400);
+    }
     const salt = rand(8);
     await S.db.prepare('UPDATE auth SET salt=?, hash=?, must_change=0 WHERE user_id=?').bind(salt, await hashPw(np, salt), ses.user.id).run();
     await S.db.prepare('DELETE FROM sessions WHERE user_id=? AND token<>?').bind(ses.user.id, ses.token).run();
+    await S.db.prepare("DELETE FROM login_fails WHERE user_id=? AND ip='pwchange'").bind(ses.user.id).run();
     await S.log(ses.user.id, ses.role, 'password.change', 'auth', ses.user.id, 1, '');
     return json({ ok: true });
   }
@@ -754,6 +988,18 @@ export default {
     if (url.pathname.startsWith('/api/')) {
       try { await ensureReady(env.DB); return secure(await api(req, env, url)) }
       catch (e) { console.error(e); return secure(json({ error: 'خطأ في الخادم: ' + String(e && e.message || e).slice(0, 200) }, 500)) }
+    }
+    /* صفحات الكتب المصوّرة للاطلاع الداخلي وحده (حقوقها للناشر)، فلا
+       تُقدَّم إلا لمن دخل. كانت ملفاتٍ ثابتة يفتحها أي زائرٍ بالرابط. */
+    if (url.pathname.startsWith('/read/')) {
+      try {
+        await ensureReady(env.DB);
+        if (!(await session(req, new Store(env.DB)))) return secure(new Response('سجّل الدخول أولًا', { status: 401, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } }));
+        const r = await env.ASSETS.fetch(req);
+        if (r.status !== 200 || !/^image\//.test(r.headers.get('Content-Type') || '')) return secure(new Response('غير موجود', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } }));
+        const h = new Headers(r.headers); h.set('Cache-Control', 'private, max-age=3600'); h.set('Vary', 'Cookie');
+        return secure(new Response(r.body, { status: 200, headers: h }));
+      } catch (e) { console.error(e); return secure(new Response('خطأ في الخادم', { status: 500, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })) }
     }
     return secure(await env.ASSETS.fetch(req));
   }
