@@ -36,6 +36,9 @@ function sanCtx() {
     for (const f of ['v', 'id', 'kind', 't']) if (o && o[f] != null && o[f] !== '') x[f] = String(o[f]);
     A.push(x);
   };
+  // العدد مع معدوده بالعربية الصحيحة، فينقله النموذج كما هو: «موظفان»، «4 موظفين»، «12 موظفًا»
+  const cnt = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? `${n} ${few}` : `${n} ${many}`;
+  const emps = n => cnt(n, 'موظف واحد', 'موظفان', 'موظفين', 'موظفًا');
   const safe = (label, f) => { try { f() } catch (e) { console.warn('sanad ctx', label, e) } };
   safe('head', () => {
     const here = (navOf(S.role).find(x => x[0] === S.view) || [])[1] || NAV_LABEL(S.view);
@@ -76,11 +79,11 @@ function sanCtx() {
 
   if (R.includes('linemgr')) safe('linemgr', () => {
     const team = directs(u.id).filter(inc);
-    L.push(`- فريقك المباشر: ${team.length} موظف.`);
+    L.push(`- فريقك المباشر: ${emps(team.length)}.`);
     team.slice(0, 25).forEach(m => {
       const gs = gapsOfEmp(m), tn = gs.filter(isTrainNeed).map(g => (compById(g.jc.compId) || {}).name).filter(Boolean);
       const un = gs.filter(g => g.state === 'unrated').length, w = gs.some(g => g.a && g.a.self != null && g.a.mgr == null);
-      L.push(`  • ${m.name}: ${tn.length ? 'فجوات تدريبية في ' + tn.slice(0, 4).join('، ') : 'لا فجوات تدريبية مسجّلة'}${un ? `، ${un} كفايات غير مقيّمة` : ''}${w ? '، قيّم نفسه وينتظر تقييمك' : ''}.`);
+      L.push(`  • ${m.name}: ${tn.length ? 'فجوات تدريبية في ' + tn.slice(0, 4).join('، ') : 'لا فجوات تدريبية مسجّلة'}${un ? `، ${cnt(un, 'كفاية واحدة', 'كفايتان', 'كفايات', 'كفاية')} غير مقيّمة` : ''}${w ? '، قيّم نفسه وينتظر تقييمك' : ''}.`);
     });
     const ids = new Set(team.map(m => m.id));
     DB.visits.filter(v => inc(v) && ids.has(v.userId) && ['submitted', 'reported', 'pending_lm'].includes(v.status)).slice(0, 8).forEach(v => {
@@ -99,7 +102,7 @@ function sanCtx() {
     sc.courses.forEach(c => {
       const ts = k => DB.tests.filter(x => x.refId === c.id && x.kind === k && inc(x)).map(x => x.score);
       const pre = ts('pre'), post = ts('post');
-      if (pre.length || post.length) L.push(`  • «${clip(c.title, 50)}»: متوسط القبلي ${pre.length ? Math.round(avg(pre)) + '%' : '—'} (${pre.length})، والبعدي ${post.length ? Math.round(avg(post)) + '%' : '—'} (${post.length}).`);
+      if (pre.length || post.length) L.push(`  • «${clip(c.title, 50)}»: متوسط القبلي ${pre.length ? Math.round(avg(pre)) + '%' : '—'} (من ${cnt(pre.length, 'نتيجة واحدة', 'نتيجتين', 'نتائج', 'نتيجة')})، والبعدي ${post.length ? Math.round(avg(post)) + '%' : '—'} (من ${cnt(post.length, 'نتيجة واحدة', 'نتيجتين', 'نتائج', 'نتيجة')}).`);
     });
     sc.libs.forEach(l => {
       const T = libTrainees(l), st = T.filter(x => !x.done), max = (l.settings || {}).maxAttempts || DB.settings.maxAttempts || 3;
@@ -123,7 +126,7 @@ function sanCtx() {
     if (nd.length) L.push('- أعلى الاحتياجات التدريبية (تحليل الاحتياج):');
     nd.forEach(r => {
       const rec = DB.courses.filter(c => c.cat === mapCompToCat(r.comp.id) && c.status === 'open' && inc(c)).map(c => c.title);
-      L.push(`  • «${r.comp.name}»: ${r.train} موظف بحاجة تدريبية، ${rec.length ? 'تقابلها دورة مفتوحة: «' + clip(rec[0], 40) + '»' : 'لا تقابلها دورة مفتوحة في الكتالوج'}.`);
+      L.push(`  • «${r.comp.name}»: ${emps(r.train)} بحاجة تدريبية، ${rec.length ? 'تقابلها دورة مفتوحة: «' + clip(rec[0], 40) + '»' : 'لا تقابلها دورة مفتوحة في الكتالوج'}.`);
     });
     if (typeof trNoTrack === 'function') L.push(`- موظفون بلا مسار تدريبي: ${trNoTrack().length}.`);
     act('tm_requests', 'الطلبات والمتابعة', 'navgo', { v: 'trainmgr:requests' }); act('tm_needs', 'تحليل الاحتياج', 'navgo', { v: 'trainmgr:needs' });
@@ -137,7 +140,7 @@ function sanCtx() {
     L.push(`- هذا الشهر: ${cs.length} إتمام بـ${num(sum(cs.map(c => c.hours || 0)))} ساعة، و${DB.extreq.filter(x => inc(x) && x.status === 'approved' && String(x.date).slice(0, 7) === M).length} دورة خارجية معتمدة، و${DB.visits.filter(v => inc(v) && v.status === 'closed' && String(v.date).slice(0, 7) === M).length} زيارة مغلقة.`);
     const tops = DB.depts.filter(d => !d.parent && inc(d));
     const rows = tops.map(d => { const e = scopeEmps(d.id); const h = sum(e.map(x => hoursOf(x.id, Y + '-01-01'))); return { d, n: e.length, p: e.length ? Math.round(h / (e.length * TARGET_H) * 100) : null } }).filter(r => r.n);
-    if (rows.length) L.push('- إنجاز ساعات السنة من المستهدف حسب الإدارة: ' + rows.map(r => `${r.d.name} ${r.p}% (${r.n} موظف)`).join('، ') + '.');
+    if (rows.length) L.push('- إنجاز ساعات السنة من المستهدف حسب الإدارة: ' + rows.map(r => `${r.d.name} ${r.p}% (${emps(r.n)})`).join('، ') + '.');
     act('gm_dash', 'لوحة التحكم', 'navgo', { v: 'gm:dash' }); act('gm_reports', 'التقارير والمؤشرات', 'navgo', { v: 'gm:reports' }); act('gm_impact', 'قياس الأثر', 'navgo', { v: 'gm:impact' });
   });
 
