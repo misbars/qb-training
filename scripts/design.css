@@ -666,6 +666,10 @@ html.side-off .side-foot::after{display:none}
 .app .grid:has(> .kpi):not(.hero + .grid)>.kpi .v,.app .grid:has(> .kpi-c)>.kpi-c .v{text-align:center!important}
 /* لوحة الرئيسية: العناوين على خطٍّ واحد مهما اختلف حجم الرقم */
 .app .eh-num,.app .eh-stats span{justify-content:flex-end!important;padding-bottom:22px!important}
+/* والأرقام نفسها على خطٍّ واحد: تحت كل رقمٍ فراغٌ قدره 0.28 من حجم خطه، فالرقم
+   البطل الأكبر يرتفع عن جيرانه بفرق الفراغين، فيُنزَل بقدره ويبقى أكبر وذهبيًّا.
+   وهو كتلةٌ لا سطر، وإلا حدّ سطرُ الحاوية من نزوله في الجوال */
+.app .eh-num b{display:block;margin-bottom:calc(.28 * (clamp(30px,3.2vw,44px) - 1em))}
 /* البريد أصغر من الاسم وبوزنٍ عادي */
 .app td .dl-latin,.app td.num .dl-latin{font-size:14px;font-weight:400;color:var(--ink-2)}
 .app td .tag.demo,.app td .dl-latin + .tag,.app .tag + .tag{margin-inline-start:6px}
