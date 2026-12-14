@@ -9535,7 +9535,7 @@ function sanFab() {
   return `<button class="ai-fab" data-act="sanad-open" aria-label="افتح سَنَد، مساعدك في دال" aria-expanded="false"><span class="orb"><img src="/dal-white.svg" alt="">${SAN_I.spark}${SAN.msgs.length ? '<i class="dot"></i>' : ''}</span><span class="lbl">سَنَد<small>${SAN.msgs.length ? '<i></i>محادثتك محفوظة' : 'مساعدك في دال'}</small></span></button>`;
 }
 function sanPanel() {
-  const left = SAN.left != null && SAN.left <= 5 ? `<p class="ai-left">${SAN.left ? `باقي لك اليوم ${SAN.left} ${SAN.left === 1 ? 'سؤال' : SAN.left === 2 ? 'سؤالان' : 'أسئلة'}` : 'خلصت أسئلتك اليوم، ارجع لسند بكرة'}</p>` : '';
+  const left = SAN.left != null && SAN.left <= 5 ? `<p class="ai-left">${SAN.left ? `باقي لك اليوم ${SAN.left === 1 ? 'سؤال واحد' : SAN.left === 2 ? 'سؤالان' : SAN.left + ' أسئلة'}` : 'خلصت أسئلتك اليوم، ارجع لسند بكرة'}</p>` : '';
   return `<div class="ai-scrim" data-act="sanad-min"></div>
   <section class="ai-panel" role="dialog" aria-modal="false" aria-label="سَنَد، مساعدك في دال">
    <header class="ai-hd"><span class="orb" aria-hidden="true"><img src="/dal-white.svg" alt="">${SAN_I.spark}</span><div class="t"><b>سَنَد</b><span>مساعدك في دال</span></div>
