@@ -689,9 +689,13 @@ html.side-off .side-foot::after{display:none}
   /* الفلاتر: لا عنصر بنصف عرضٍ وحده في صفّه. البحث في أولها يأخذ صفًّا كاملًا فيقلب العدّ بعده،
      والقوائم إن كان عددها فرديًّا أخذت آخرتُها الصفّ كاملًا */
   .app .adm-bar>*:last-child:nth-child(odd),.app .row.wrap:has(> .inp):not(:has(> input.inp:first-child))>*:last-child:nth-child(odd),
-  .app .row.wrap:has(> input.inp:first-child)>*:last-child:nth-child(even),.app .adm-bar>select:last-of-type:nth-of-type(odd){grid-column:1/-1}
+  .app .row.wrap:has(> input.inp:first-child)>.inp:last-child:nth-child(even),.app .adm-bar>select:last-of-type:nth-of-type(odd){grid-column:1/-1}
   /* وما قبل صفّ الأزرار إن بقي وحده («النطاق» في منشئ التقارير) */
   .app .sel-bar>:nth-child(odd):has(+ * > .btn){grid-column:1/-1}
+  /* الفاصل الفارغ قبل زرّي التصدير يأخذ خانةً في الشبكة فيُدرّج الزرّين («المؤشرات الاثنا عشر») */
+  .app .sel-bar>span:empty{display:none}
+  /* شريطٌ يبدأ بعنوان («مستوى التجميع:»، «تصفية:»): العنوان وأول قائمة صفّ، والقائمة الأخيرة إن بقيت وحدها أخذت الصفّ */
+  .app .sel-bar>span.small:first-child~.inp:last-child:nth-child(odd){grid-column:1/-1}
   /* «عرض» في صناديق الشهادات لا يخرج عن حدّها */
   .app .tl-i .row,.app .tl-i>div{flex-wrap:wrap;min-width:0}
   .app .tl{padding-inline-start:26px}

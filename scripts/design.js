@@ -250,9 +250,8 @@ function mailBreaks(sp, s) {
         // آخر كلمتين، والمسافة التي لا تنكسر (في التاريخ مثلًا) جزءٌ من الكلمة
         const s = src.data.replace(/[ \t\n]+$/, ''), m = /(?:[^ \t\n]+[ \t\n]+)?[^ \t\n]+$/.exec(s);
         if (!m) { g.remove(); continue }
-        // ولا تُترك قبلهما كلمةٌ وحدها: «قسم / الاختبارات والإجازات» أسوأ من «قسم الاختبارات / والإجازات»
+        // كلمتان مع الشارة ولو بقيت قبلهما كلمةٌ وحدها: «قسم / خدمة المستفيدين [تجريبي]» لا «قسم خدمة / المستفيدين [تجريبي]»
         let take = m[0], rest = s.slice(0, m.index);
-        if (rest.trim() && !/[ \t\n]/.test(rest.trim()) && /[ \t\n]/.test(take)) { const k = take.search(/[ \t\n]+[^ \t\n]+$/); rest += take.slice(0, k) + ' '; take = take.slice(k).trimStart() }
         const box = src === p ? document.createTextNode(take) : Object.assign(p.cloneNode(false), { textContent: take });
         if (rest.trim()) src.data = rest; else p.remove();
         g.append(box);
