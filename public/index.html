@@ -10132,6 +10132,8 @@ html.side-off .nav-h::after{display:none}
 /* ================= الحقول ================= */
 .app .field label,.mask .field label{font-size:14.5px;color:var(--navy);font-weight:500}
 .app .inp,.mask .inp{border:1.5px solid transparent;background:var(--pp);border-radius:12px;min-height:48px;padding:10px 14px;font-size:15.5px}
+/* آيفون يكبّر الصفحة إذا لُمس حقلٌ خطّه دون 16px فتخرج الشاشة عن حافتها، فالحقول على الجوال 16 والمكتب كما هو */
+@media(max-width:900px){.app .inp,.mask .inp,:is(.app,.mask) :is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color]),select,textarea){font-size:16px}}
 .app textarea.inp,.mask textarea.inp{min-height:96px}
 .app .inp:focus,.mask .inp:focus{background:#fff;border-color:var(--teal);box-shadow:0 0 0 4px rgba(0,116,151,.1)}
 .app .pbar,.mask .pbar{background:rgba(0,116,151,.12)}
