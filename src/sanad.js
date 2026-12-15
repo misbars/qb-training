@@ -148,6 +148,9 @@ const later = ms => new Promise((_, rej) => setTimeout(() => rej(new Error('time
 // Gemini: الأحدث من Flash ثم الأخف منه. حصته المجانية عند Google لا تمسّ حصة Cloudflare،
 // ولا تُحتسب له وحدات. GEMINI_BASE للفحص المحلي بخادمٍ وهمي فقط
 export const G_MODELS = ['gemini-flash-latest', 'gemini-flash-lite-latest'];
+// الأقدم يقبل thinkingBudget، والأحدث thinkingLevel، وآخرها بلا ضبط
+export const G_THINK = [{ thinkingBudget: 0 }, { thinkingLevel: 'minimal' }, null];
+const gThink = {};
 export async function askGemini(env, model, messages) {
   const contents = [];
   for (const m of messages.slice(1)) {
@@ -158,17 +161,27 @@ export async function askGemini(env, model, messages) {
     else contents.push({ role, parts: [{ text: m.content }] });
   }
   const url = `${env.GEMINI_BASE || 'https://generativelanguage.googleapis.com/v1beta'}/models/${model}:generateContent`;
-  const call = async think => {
-    const generationConfig = { temperature: 0.3, maxOutputTokens: think ? OUT_MAX : 2048 };
-    if (think) generationConfig.thinkingConfig = { thinkingBudget: 0 }; // بلا تفكيرٍ يأكل حدّ الجواب
+  const call = async tc => {
+    // ميزانية الصفر تمنع التفكير فيبقى حدّ الجواب له؛ وما سواها يحتاج حدًّا أوسع يتسع للتفكير
+    const generationConfig = { temperature: 0.3, maxOutputTokens: tc && tc.thinkingBudget === 0 ? OUT_MAX : 2048 };
+    if (tc) generationConfig.thinkingConfig = tc;
     const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
       body: JSON.stringify({ systemInstruction: { parts: [{ text: messages[0].content }] }, contents, generationConfig }) });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) { const e = new Error(`gemini ${r.status} ${String((j.error && j.error.message) || '').slice(0, 160)}`); e.status = r.status; throw e }
+    if (!r.ok) { const e = new Error(`gemini ${r.status} ${String((j.error && j.error.message) || '').slice(0, 200)}`); e.status = r.status; throw e }
     return j;
   };
-  let j;
-  try { j = await call(true) } catch (e) { if (e.status === 400 && /think/i.test(e.message)) j = await call(false); else throw e }
+  // ضبط التفكير يختلف بين أجيال النموذج، ورفضه 400 بلا تفصيل: يُجرَّب التالي ويُحفظ ما نجح.
+  // والمشغول (500/503) يُعاد مرةً بعد لحظة
+  let i = gThink[model] || 0, busy = 0, j;
+  for (;;) {
+    try { j = await call(G_THINK[i]); gThink[model] = i; break }
+    catch (e) {
+      if (e.status === 400 && i < G_THINK.length - 1) { console.error('sanad', model, JSON.stringify(G_THINK[i]), e.message.slice(0, 200)); i++; continue }
+      if ((e.status === 500 || e.status === 503) && !busy++) { await new Promise(r => setTimeout(r, 1200)); continue }
+      throw e;
+    }
+  }
   const c = j.candidates && j.candidates[0];
   const text = ((c && c.content && c.content.parts) || []).filter(p => !p.thought).map(p => p.text || '').join('');
   const u = j.usageMetadata || {};
@@ -329,7 +342,7 @@ export async function sanadApi(req, env, S, ses, st, sub, json) {
       break;
     } catch (e) {
       const msg = String(e && e.message || e);
-      console.error('sanad', model, msg.slice(0, 120));
+      console.error('sanad', model, msg.slice(0, 200));
       res = null;
       // Gemini: حصته عند Google، ورفضه لا يكلّف شيئًا؛ يُنتقل إلى ما بعده
       if (g) { if (e && e.status === 429) gOut++; continue }
@@ -342,7 +355,8 @@ export async function sanadApi(req, env, S, ses, st, sub, json) {
   if (!res) {
     await refund();
     await S.db.prepare('UPDATE sanad_usage SET neurons=neurons+? WHERE day=? AND user_id=?').bind(spent, D, uid).run();
-    if (out || (capped && gOut === G_MODELS.length)) return json({ error: 'سند خلّص رصيده اليوم. ارجع له بكرة.', left: 0, out: 1 }, 429);
+    // «خلّص رصيده» حين نفدت الحصص كلها؛ وإن تعثّر Gemini لسببٍ غير الحصة فهو مشغولٌ لا خالص
+    if ((out || capped) && (!gem || gOut === G_MODELS.length)) return json({ error: 'سند خلّص رصيده اليوم. ارجع له بكرة.', left: 0, out: 1 }, 429);
     return json({ error: 'سند مشغول الحين، جرّب بعد شوي.' }, 503);
   }
   const raw = textOf(res.r);
