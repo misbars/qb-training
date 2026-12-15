@@ -517,6 +517,8 @@ body.has-sanad .content{padding-bottom:108px}
  .ai-hd{padding-top:24px}
  .ai-hd::before{content:"";position:absolute;top:8px;left:50%;width:42px;height:5px;margin-left:-21px;border-radius:5px;background:#DDD5C9}
  .ai-ft{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+ /* آيفون يكبّر الصفحة عند لمس حقلٍ خطّه دون 16px، فيخرج الحقل عن حافة الشاشة */
+ .ai-in textarea{font-size:16px}
  body.sanad-open{overflow:hidden}
  body.has-sanad .toasts{bottom:calc(168px + env(safe-area-inset-bottom,0px))}
  body.has-sanad .content{padding-bottom:calc(176px + env(safe-area-inset-bottom,0px))!important}
