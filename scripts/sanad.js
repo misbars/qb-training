@@ -163,8 +163,8 @@ function sanCtx() {
     const k = computeKPIs(null, Y).filter(x => x.ok);
     if (k.length) L.push('- مؤشرات السنة: ' + k.map(x => `${x.name} ${txt(kpiFmt(x))}`).join('، ') + '.');
     // أرقام «لوحة التحكم» نفسها: إنجازات السنة وساعاتها ومن تدرّب
-    const emps = allEmployees(), yc = DB.completions.filter(c => inc(c) && String(c.date).slice(0, 4) === Y), yh = sum(yc.map(c => c.hours || 0));
-    L.push(`- إجمالي الساعات التدريبية في الجمعية هذه السنة: ${num(yh)} ساعة من ${yc.length} إتمام، بمتوسط ${num(emps.length ? yh / emps.length : 0, 1)} ساعة للموظف (${Math.round(yh / Math.max(1, emps.length * TARGET_H) * 100)}% من مستهدف الساعات). المتدربون النشطون: ${new Set(yc.map(c => c.userId)).size} من ${emps.length} موظفًا.`);
+    const ye = allEmployees(), yc = DB.completions.filter(c => inc(c) && String(c.date).slice(0, 4) === Y), yh = sum(yc.map(c => c.hours || 0));
+    L.push(`- إجمالي الساعات التدريبية في الجمعية هذه السنة: ${num(yh)} ساعة من ${yc.length} إتمام، بمتوسط ${num(ye.length ? yh / ye.length : 0, 1)} ساعة للموظف (${Math.round(yh / Math.max(1, ye.length * TARGET_H) * 100)}% من مستهدف الساعات). المتدربون النشطون: ${new Set(yc.map(c => c.userId)).size} من ${emps(ye.length)}.`);
     const M = TODAY().slice(0, 7), cs = DB.completions.filter(c => inc(c) && String(c.date).slice(0, 7) === M);
     L.push(`- هذا الشهر: ${cs.length} إتمام بـ${num(sum(cs.map(c => c.hours || 0)))} ساعة، و${DB.extreq.filter(x => inc(x) && x.status === 'approved' && String(x.date).slice(0, 7) === M).length} دورة خارجية معتمدة، و${DB.visits.filter(v => inc(v) && v.status === 'closed' && String(v.date).slice(0, 7) === M).length} زيارة مغلقة.`);
     const tops = DB.depts.filter(d => !d.parent && inc(d));
