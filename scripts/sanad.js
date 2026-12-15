@@ -154,7 +154,8 @@ function sanCtx() {
       const rec = DB.courses.filter(c => c.cat === mapCompToCat(r.comp.id) && c.status === 'open' && inc(c)).map(c => c.title);
       L.push(`  • «${r.comp.name}»: ${emps(r.train)} بحاجة تدريبية، ${rec.length ? 'تقابلها دورة مفتوحة: «' + clip(rec[0], 40) + '»' : 'لا تقابلها دورة مفتوحة في الكتالوج'}.`);
     });
-    if (typeof trNoTrack === 'function') L.push(`- موظفون بلا مسار تدريبي: ${trNoTrack().length}.`);
+    if (typeof trNoTrack === 'function') { const nt = trNoTrack(); L.push(`- موظفون بلا مسار تدريبي: ${nt.length}${nt.length ? ' (' + nt.slice(0, 10).map(x => x.name).join('، ') + (nt.length > 10 ? '…' : '') + ')' : ''}.`) }
+    act('tm_tracks', 'المسارات التدريبية', 'navgo', { v: 'trainmgr:trackadm' });
     act('tm_requests', 'الطلبات والمتابعة', 'navgo', { v: 'trainmgr:requests' }); act('tm_needs', 'تحليل الاحتياج', 'navgo', { v: 'trainmgr:needs' });
     act('tm_reports', 'التقارير والمؤشرات', 'navgo', { v: 'trainmgr:reports' }); act('tm_plans', 'الخطط والبرامج', 'navgo', { v: 'trainmgr:plans' });
   });
