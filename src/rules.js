@@ -106,6 +106,13 @@ function visitRule(ses, oldO, newO, del, ctx, diff, only) {
       if (['decidedAt', 'decidedBy', 'mgrNote'].some(k => diff.includes(k))) return 'بيانات القرار لا يعدّلها صاحب الطلب';
       return true;
     }
+    /* طلبٌ بقي عند الاتصال المؤسسي ولا معتمد له غير صاحبه (أُرسل قبل طيّ
+       المحطة في هذه الحال): يمضي به صاحبه إلى رئيسه، ولا شيء غير ذلك */
+    if (oldSt === 'pending_comm' && newSt === 'pending_lm' && ctx.commOnFor && !ctx.commOnFor(owner)) {
+      if (!only('status', 'lmAt', 'decisions')) return 'لا يُعدَّل في الطلب غير مساره';
+      if (!appendOnly(oldO.decisions, newO.decisions, d => d.by === me && d.action === 'route')) return 'لا يُعاد كتابة سجل القرارات';
+      return true;
+    }
     if (oldSt === 'approved' && newSt === 'reported') {
       if (!only(...VS_REPORT)) return 'لا يُعدَّل في التقرير غير بيانات التنفيذ';
       if (!(newO.attach || []).length) return 'الشاهد مطلوب لإغلاق الزيارة';
@@ -215,6 +222,14 @@ export function authorize(ses, col, oldO, newO, del, ctx) {
   if (role === 'linemgr') {
     const T = team(me), target = row && (row.userId || row.empId);
     if (col === 'assess' && T.includes(target) && only('mgr','mgrAt','causes','note','history')) return true;
+    /* الموظف الذي لم يقيّم نفسه ليس له صفّ، وكان إنشاؤه يُحسب تغييرًا في كل
+       حقوله فيُرفض: «تم حفظ التقييم» ثم يختفي، ويبقى الجديد بلا تقييم رئيسه
+       وهو أقوى مصادر تحليل الاحتياج. ينشئه الرئيس لموظفه بحقوله هو وحدها. */
+    if (col === 'assess' && !oldO && newO && T.includes(newO.empId)) {
+      if (newO.self != null || newO.selfAt || newO.selfNote) return 'التقييم الذاتي لا يكتبه الرئيس';
+      if (newO.demo === true) return 'لا يُنشأ صفٌّ تجريبي';
+      return true;
+    }
     /* تقييم الأثر لكاتبه: كان الشرط على الصف الجديد وحده، فيكتب الرئيس
        فوق تقييم رئيسٍ آخر باسمه هو ثم يحذفه. القديم يُسأل عنه أيضًا،
        وصاحب التقييم وإتمامه لا يتغيّران بعد كتابته. */

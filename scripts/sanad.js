@@ -85,7 +85,7 @@ function sanCtx() {
 
   // معتمد الاتصال المؤسسي علمٌ على الحساب لا صفة، فلا تراه القائمة أعلاه
   if (typeof isCommApprover === 'function' && isCommApprover(u.id)) safe('comm', () => {
-    const pend = DB.visits.filter(v => inc(v) && v.status === 'pending_comm');
+    const pend = DB.visits.filter(v => inc(v) && v.status === 'pending_comm' && v.userId !== u.id);
     L.push(`- أنت معتمد الاتصال المؤسسي: موافقتك المبدئية على طلبات الزيارات الميدانية تسبق اعتماد الرئيس المباشر، من «الاعتماد المبدئي للزيارات» (توافق أو تعيد الطلب أو ترفضه). بانتظار موافقتك المبدئية: ${pend.length ? cnt(pend.length, 'زيارة واحدة', 'زيارتان', 'زيارات', 'زيارة') : 'لا شيء'}.`);
     pend.slice(0, 8).forEach(v => L.push(`  • «${clip(v.org, 40)}» من ${(U(v.userId) || {}).name || ''}${v.date ? '، التاريخ المقترح ' + fmt(v.date) : ''}.`));
     act('commvisits', 'الاعتماد المبدئي للزيارات', 'go', { v: 'commvisits' });
@@ -155,7 +155,7 @@ function sanCtx() {
     const nd = needsByComp({ type: 'org' }).filter(r => r.train > 0).sort((a, b) => b.score - a.score).slice(0, 6);
     if (nd.length) L.push('- أعلى الاحتياجات التدريبية (تحليل الاحتياج):');
     nd.forEach(r => {
-      const rec = DB.courses.filter(c => c.cat === mapCompToCat(r.comp.id) && c.status === 'open' && inc(c)).map(c => c.title);
+      const rec = DB.courses.filter(c => c.cat === mapCompToCat(r.comp.id) && courseOpen(c) && inc(c)).map(c => c.title);
       L.push(`  • «${r.comp.name}»: ${emps(r.train)} بحاجة تدريبية، ${rec.length ? 'تقابلها دورة مفتوحة: «' + clip(rec[0], 40) + '»' : 'لا تقابلها دورة مفتوحة في الكتالوج'}.`);
     });
     if (typeof trNoTrack === 'function') { const nt = trNoTrack(); L.push(`- موظفون بلا مسار تدريبي: ${nt.length}${nt.length ? ' (' + nt.slice(0, 10).map(x => x.name).join('، ') + (nt.length > 10 ? '…' : '') + ')' : ''}.`) }
@@ -168,8 +168,8 @@ function sanCtx() {
     const k = computeKPIs(null, Y).filter(x => x.ok);
     if (k.length) L.push('- مؤشرات السنة: ' + k.map(x => `${x.name} ${txt(kpiFmt(x))}`).join('، ') + '.');
     // أرقام «لوحة التحكم» نفسها: إنجازات السنة وساعاتها ومن تدرّب
-    const ye = allEmployees(), yc = DB.completions.filter(c => inc(c) && String(c.date).slice(0, 4) === Y), yh = sum(yc.map(c => c.hours || 0));
-    L.push(`- إجمالي الساعات التدريبية في الجمعية هذه السنة: ${num(yh)} ساعة من ${yc.length} إتمام، بمتوسط ${num(ye.length ? yh / ye.length : 0, 1)} ساعة للموظف (${Math.round(yh / Math.max(1, ye.length * TARGET_H) * 100)}% من مستهدف الساعات). المتدربون النشطون: ${new Set(yc.map(c => c.userId)).size} من ${emps(ye.length)}.`);
+    const ye = allEmployees(), yc = hourRows(new Set(ye.map(x => x.id)), Y + '-01-01', Y + '-12-31'), yh = sum(yc.map(c => c.hours));
+    L.push(`- إجمالي الساعات التدريبية في الجمعية هذه السنة: ${num(yh)} ساعة من ${yc.length} إتمام ودورة خارجية معتمدة، بمتوسط ${num(ye.length ? yh / ye.length : 0, 1)} ساعة للموظف (${Math.round(yh / Math.max(1, ye.length * TARGET_H) * 100)}% من مستهدف الساعات). المتدربون النشطون: ${new Set(yc.map(c => c.userId)).size} من ${emps(ye.length)}.`);
     const M = TODAY().slice(0, 7), cs = DB.completions.filter(c => inc(c) && String(c.date).slice(0, 7) === M);
     L.push(`- هذا الشهر: ${cs.length} إتمام بـ${num(sum(cs.map(c => c.hours || 0)))} ساعة، و${DB.extreq.filter(x => inc(x) && x.status === 'approved' && String(x.date).slice(0, 7) === M).length} دورة خارجية معتمدة، و${DB.visits.filter(v => inc(v) && v.status === 'closed' && String(v.date).slice(0, 7) === M).length} زيارة مغلقة.`);
     const tops = DB.depts.filter(d => !d.parent && inc(d));

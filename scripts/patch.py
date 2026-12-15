@@ -142,10 +142,13 @@ Object.assign(ACT,{
       const r=await api('/api/login',{method:'POST',body:JSON.stringify({email:em,password:pw})});
       if(S.portal==='trainer'&&!r.user.roles.includes('trainer')){await api('/api/logout');fail('هذه البوابة للمدربين فقط');btn.disabled=false;lab.textContent=lab0;return}
       S.role=ROLE_PRI.find(x=>r.user.roles.includes(x));
-      S.mustChange=!!r.mustChange;await loadAll();
+      S.mustChange=!!r.mustChange;
+      /* الخادم لا يعطي شيئًا قبل تغيير الكلمة المؤقتة: لا تحميل ولا دخول حتى تتغيّر */
+      if(S.mustChange){S.pwThen=r.user.id;btn.disabled=false;lab.textContent=lab0;askPwChange(true);return}
+      await loadAll();
       const lg=document.querySelector('.dl-login');
       if(lg&&!matchMedia('(prefers-reduced-motion: reduce)').matches){lg.classList.add('out');await new Promise(r2=>setTimeout(r2,240))}
-      doLogin(r.user.id);if(S.mustChange)askPwChange(true);
+      doLogin(r.user.id);
     // شاشة الدخول أول ما يُرى، فلا يصحّ أن يقف من انقطعت شبكته أمام
     // «Failed to fetch» ولا يدري أهو أخطأ كلمته أم الشبكة.
     }catch(e){fail(errMsg(e,'تعذّر الاتصال بالخادم — تحقّق من اتصالك ثم أعد المحاولة'));btn.disabled=false;lab.textContent=lab0}
@@ -176,7 +179,9 @@ BOOT = r"""(async function boot(){
   if(location.hash==='#login')S.gate='login';
   S.booting=true;draw();
   const slow=setTimeout(()=>{const m=document.querySelector('.dl-bt-msg');if(m)m.textContent='الاتصال أبطأ من المعتاد… ما زلنا نحاول'},6000);
-  try{const m=await api('/api/me');S.role=m.role;S.mustChange=!!m.mustChange;await loadAll();clearTimeout(slow);S.booting=false;doLogin(m.user.id);if(S.mustChange)askPwChange(true)}
+  try{const m=await api('/api/me');S.role=m.role;S.mustChange=!!m.mustChange;
+    if(S.mustChange){clearTimeout(slow);S.booting=false;S.gate='login';S.pwThen=m.user.id;draw();askPwChange(true)}
+    else{await loadAll();clearTimeout(slow);S.booting=false;doLogin(m.user.id)}}
   catch(e){clearTimeout(slow);markIn(0);S.booting=false;draw()}
   setInterval(poll,3000);
   window.addEventListener('beforeunload',()=>{if(ALLC().some(c=>diffCol(c).length))flush()});

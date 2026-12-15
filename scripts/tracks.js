@@ -412,23 +412,31 @@ function trTabs() {
 }
 
 /* ---------- الرئيس: بطاقات فريقه ---------- */
+/* كانت بطاقات الفريق تُقرأ من مسار الرئيس نفسه، والمسارات مقسومةٌ بالمستوى
+   (مدير إدارة، رؤساء أقسام، موظفون)، فلا يرى الرئيس في الغالب بطاقة موظفه
+   مع أن الإشعار وصله. كلُّ موظفٍ يُقرأ الآن من مساره هو، وكلُّ ما يُحسب من
+   «المسار المعروض» يُحسب في مساره بتبديله مؤقتًا ثم إرجاعه. */
+function trWith(tid, fn) { const keep = S.track; S.track = tid; try { return fn() } finally { S.track = keep } }
+const trTeam = () => DB.users.filter(u => inc(u) && u.managerId === S.me && myTracks(u.id).length);
 function trTeamCards() {
-  const team = DB.users.filter(u => inc(u) && u.managerId === S.me && isLeader(u));
   const out = [];
-  team.forEach(u => { const p = trProg(u.id); if (!p) return; Object.entries(p.axes || {}).forEach(([n, a]) => { if (a.card && a.card.at) out.push({ u, n: +n, a, card: a.card, ack: (p.acks || {})[n], p }) }) });
+  trTeam().forEach(u => myTracks(u.id).forEach(t => trWith(t.id, () => {
+    const p = trProg(u.id); if (!p) return;
+    Object.entries(p.axes || {}).forEach(([n, a]) => { if (a.card && a.card.at) out.push({ u, n: +n, a, card: a.card, ack: (p.acks || {})[n], p, track: t.id }) });
+  })));
   return out.sort((x, y) => (x.ack ? 1 : 0) - (y.ack ? 1 : 0) || y.card.at.localeCompare(x.card.at));
 }
 function vTrackTeam() {
-  const team = DB.users.filter(u => inc(u) && u.managerId === S.me && isLeader(u));
+  const team = trTeam();
   const cards = trTeamCards();
-  /* كان المقام «10» ثابتًا من يوم كان المسار واحدًا بعشرة محاور،
-     والمسارات اليوم من سبعةٍ إلى ثمانيةَ عشر محورًا — فالنسبة تكذب
-     في كل مسارٍ سواه. والساعات لا تُعرض لمسارٍ لا شهاداتِ فيه. */
-  const N = (TRACK.axes || []).length || 1;
-  const anyC = (TRACK.axes || []).some(a => !!a.c);
+  /* صفٌّ لكل موظفٍ في كل مسارٍ له، والمقام عدد محاور مساره هو: المسارات
+     من سبعةٍ إلى ثمانيةَ عشر محورًا. والساعات لا تُعرض إن لم يكن في
+     مسارات الفريق شهادات. واسم المسار يظهر إن اختلفت مسارات الفريق. */
+  const rows = []; team.forEach(u => myTracks(u.id).forEach(t => rows.push({ u, t })));
+  const anyC = rows.some(r => (r.t.axes || []).some(a => !!a.c)), many = new Set(rows.map(r => r.t.id)).size > 1;
   return `${pg('بطاقات التطبيق لفريقك', 'بطاقات التطبيق اللي أرسلها المرتبطون بك في مساراتهم. اطّلع عليها واكتب ملاحظة إذا حبيت.')}
-  ${team.length ? `<div class="card tbl-wrap" style="margin-bottom:16px"><table><thead><tr><th>${TRACK.axes.length === 1 ? 'المتدرّب' : 'المتدرّب'}</th><th>محاور مكتملة</th><th>بطاقات مرسلة</th>${anyC ? '<th>ساعات معتمدة</th>' : ''}</tr></thead><tbody>${team.map(u => { const s = trSummary(u.id); return `<tr><td><b>${esc(u.name)}</b></td><td class="num">${s.done} / ${N}</td><td class="num">${s.cards}</td>${anyC ? `<td class="num">${num(s.hours)}</td>` : ''}</tr>` }).join('')}</tbody></table></div>` : ''}
-  ${cards.length ? cards.map(x => trCardView(x, true)).join('') : `<div class="card empty">${ico('inbox')}<div>${team.length ? 'ما وصلت بطاقات للحين.' : 'ما عندك قادة مرتبطين بك في المسار.'}</div></div>`}`;
+  ${rows.length ? `<div class="card tbl-wrap" style="margin-bottom:16px"><table><thead><tr><th>المتدرّب</th><th>محاور مكتملة</th><th>بطاقات مرسلة</th>${anyC ? '<th>ساعات معتمدة</th>' : ''}</tr></thead><tbody>${rows.map(({ u, t }) => { const s = trWith(t.id, () => trSummary(u.id)), N = (t.axes || []).length || 1; return `<tr><td><b>${esc(u.name)}</b>${many ? `<div class="small muted">${esc(t.title)}</div>` : ''}</td><td class="num"><bdi>${s.done} / ${N}</bdi></td><td class="num">${s.cards}</td>${anyC ? `<td class="num">${num(s.hours)}</td>` : ''}</tr>` }).join('')}</tbody></table></div>` : ''}
+  ${cards.length ? cards.map(x => trWith(x.track, () => trCardView(x, true))).join('') : `<div class="card empty">${ico('inbox')}<div>${team.length ? 'ما وصلت بطاقات للحين.' : 'ما عندك قادة مرتبطين بك في المسار.'}</div></div>`}`;
 }
 function trCardView(x, canAck) {
   const a = TR_AX(x.n);
@@ -437,7 +445,7 @@ function trCardView(x, canAck) {
    <b class="tr-cname">${esc(a.k.t)}</b>
    <dl class="tr-dl">${a.k.f.map((l, i) => `<dt>${esc(l)}</dt><dd>${esc((x.card.f || [])[i] || '—')}</dd>`).join('')}</dl>
    ${x.ack ? (x.ack.note ? `<div class="small muted">ملاحظتك: ${esc(x.ack.note)}</div>` : '')
-    : canAck ? `<div class="row" style="gap:8px;margin-top:8px"><input class="inp" id="tra_${x.u.id}_${x.n}" placeholder="ملاحظة قصيرة للقائد (اختياري)" maxlength="300" style="flex:1"><button class="btn sec" data-act="tr-ack" data-u="${x.u.id}" data-n="${x.n}">اطّلعت</button></div>` : ''}</article>`;
+    : canAck ? `<div class="row" style="gap:8px;margin-top:8px"><input class="inp" id="tra_${x.u.id}_${esc(TRACK.id)}_${x.n}" placeholder="ملاحظة قصيرة للقائد (اختياري)" maxlength="300" style="flex:1"><button class="btn sec" data-act="tr-ack" data-u="${x.u.id}" data-t="${esc(TRACK.id)}" data-n="${x.n}">اطّلعت</button></div>` : ''}</article>`;
 }
 
 /* ---------- مدير التدريب: متابعة المسار ---------- */
@@ -582,14 +590,15 @@ Object.assign(ACT, {
     trNotifyUp(`${(ME() || {}).name} أكمل ${TRACK.title}`, `<p>أكمل ${axN(TRACK.axes.length)}: ${TRACK.axes.map(a => esc(a.t)).join('، ')}.</p><p>الساعات المعتمدة: <b>${num(sm.hours)}</b>. وبطاقات التطبيق في صفحة المسار.</p>`);
     toast('أُرسلت بطاقة الإنجاز. جزاك الله خيرًا'); draw();
   },
-  'tr-ack'(t) {
+  // البطاقة في مسار الموظف لا في المسار المعروض للرئيس: يُكتب الاطلاع ويُرسل إشعاره من مساره
+  'tr-ack'(t) { trWith(t.dataset.t || trCurId(), () => {
     const p = trProg(t.dataset.u), n = t.dataset.n; if (!p || !p.axes[n]) return;
-    const note = fieldVal(`tra_${t.dataset.u}_${n}`);
+    const note = fieldVal(`tra_${t.dataset.u}_${TRACK.id}_${n}`);
     p.acks = p.acks || {}; p.acks[n] = { by: S.me, at: nowISO(), note };
     trSave(p, 'ack');
     notify(t.dataset.u, `اطّلع ${(ME() || {}).name} على بطاقتك: ${TR_AX(n).k.t}`, TRACK.title, note ? `<p>${esc(note)}</p>` : '<p>اطّلع رئيسك على بطاقة التطبيق.</p>', 'افتح المسار', 'employee:track');
-    toast('تم'); draw();
-  },
+    toast('تم');
+  }); draw() },
   'tr-who'(t) {
     const u = U(t.dataset.u), p = trProg(u.id); if (!p) return;
     const list = Object.entries(p.axes || {}).filter(([, a]) => a.card && a.card.at).map(([n, a]) => ({ u, n: +n, a, card: a.card, ack: (p.acks || {})[n] }));

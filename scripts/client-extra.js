@@ -10,7 +10,7 @@ function pwChangeForm(forced){
   <p class="small" id="pw_err" role="alert" style="color:var(--bad)"></p>`;
 }
 function askPwChange(forced){
-  miniModal(forced?'اختر كلمة مرور جديدة':'تغيير كلمة المرور',pwChangeForm(forced),`${forced?'':'<button class="btn sec" data-act="mm-close">إلغاء</button>'}<button class="btn" data-act="pw-change">حفظ كلمة المرور</button>`);
+  miniModal(forced?'اختر كلمة مرور جديدة':'تغيير كلمة المرور',pwChangeForm(forced),`${forced?'<button class="btn sec" data-act="pw-out">خروج</button>':'<button class="btn sec" data-act="mm-close">إلغاء</button>'}<button class="btn" data-act="pw-change">حفظ كلمة المرور</button>`);
   if(forced){const x=$('#layer .m-x');if(x)x.remove()}
 }
 /* ===== تسليم كلمة المرور المؤقتة =====
@@ -86,8 +86,12 @@ Object.assign(ACT,{
     const cur=$('#pw_cur').value,n=$('#pw_new').value,n2=$('#pw_new2').value,err=$('#pw_err');
     if(n!==n2){err.textContent='كلمتا المرور الجديدتان غير متطابقتين';return}
     try{await api('/api/password/change',{method:'POST',body:JSON.stringify({current:cur,next:n})});S.mustChange=false;closeLayer();toast('تم تغيير كلمة المرور','سُجّل خروجك من الأجهزة الأخرى')}
-    catch(e){err.textContent=errMsg(e,'تعذّر إتمام العملية — تحقّق من اتصالك')}
+    catch(e){err.textContent=errMsg(e,'تعذّر إتمام العملية — تحقّق من اتصالك');return}
+    // الدخول المؤجَّل: لم يُحمَّل شيءٌ قبل تغيير الكلمة المؤقتة
+    if(S.pwThen){const id=S.pwThen;S.pwThen=null;try{await loadAll();doLogin(id)}catch(e){toast('تعذّر تحميل البيانات','حدّث الصفحة');draw()}}
   },
+  // الخروج من نافذة الكلمة المؤقتة: لا شيء محمّل بعد، فلا تدقيق ولا حفظ قبله
+  async 'pw-out'(){try{await api('/api/logout')}catch(e){}S.mustChange=false;S.pwThen=null;S.me=null;closeLayer();draw()},
   'user-toggle'(t){
     const u=U(t.dataset.id);if(!u)return;const off=u.active!==false;
     if(u.id===S.me){toast('لا يمكنك إيقاف حسابك بنفسك');return}

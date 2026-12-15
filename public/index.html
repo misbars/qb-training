@@ -1725,16 +1725,22 @@ const seatsLeft=c=>c.seats==null?null:Math.max(0,c.seats-seatsUsed(c.id));
 const myEnroll=(uid_,cid)=>DB.enrolls.find(e=>e.userId===uid_&&e.courseId===cid&&!['cancelled','rejected'].includes(e.status));
 const STATUS_AR={registered:'مسجّل',waitlist:'قائمة الانتظار',pending_lm:'بانتظار اعتماد الرئيس المباشر',pending_tm:'بانتظار اعتماد إدارة التدريب',rejected:'مرفوض',cancelled:'ملغى',attended:'حضر',completed:'مكتمل'};
 
+/* الدورة المتاحة للتسجيل: مفتوحة ولم يمضِ موعدها. كانت «مفتوحة» وحدها تكفي،
+   فتُقترح دورةٌ مضى موعدها بشهر ويُسجَّل فيها ويصل تأكيدها */
+const courseOpen=c=>!!c&&c.status==='open'&&String(c.date||'').slice(0,10)>=TODAY();
 function requestEnroll(userId,courseId,opts={}){
   const c=courseById(courseId),u=U(userId);
   if(!c||!u)return {ok:false,msg:'بيانات غير صحيحة'};
   if(c.status!=='open')return {ok:false,msg:'الدورة غير متاحة للتسجيل'};
+  // إدارة التدريب وحدها تضيف بعد الموعد، لتسجيل حضور من حضر
+  if(!opts.admin&&!courseOpen(c))return {ok:false,msg:'مضى موعد هذه الدورة'};
   if(myEnroll(userId,courseId))return {ok:false,msg:'يوجد تسجيل أو طلب قائم لهذه الدورة (تكرار مرفوض)'};
   if(DB.completions.some(x=>x.userId===userId&&x.kind==='c'&&x.refId===courseId))return {ok:false,msg:'أكملت هذه الدورة سابقًا'};
   let status;
   if(opts.nominatedBy)status='pending_tm';
   else if(DB.settings.lmApproval&&u.managerId)status='pending_lm';
-  else status=(c.seats!=null&&seatsLeft(c)===0)?'waitlist':'registered';
+  // لا يسبق المسجّلُ الجديد من ينتظر، ولو فرغ مقعدٌ لم يترقَّ إليه أحد بعد
+  else status=(c.seats!=null&&(seatsLeft(c)===0||enrollsOf(courseId).some(e=>e.status==='waitlist')))?'waitlist':'registered';
   const e={id:uid('en'),userId,courseId,status,at:TODAY(),by:opts.nominatedBy||userId,att:false,pre:null,post:null,demo:false};
   DB.enrolls.push(e);commit('enrolls');
   audit('enroll.request','enroll',e.id,`${u.name} → ${c.title} (${STATUS_AR[status]})`);
@@ -1746,16 +1752,10 @@ function requestEnroll(userId,courseId,opts={}){
   }
   return {ok:true,status,enroll:e};
 }
-function promoteWaitlist(courseId){
-  const c=courseById(courseId);if(!c)return;
-  while(seatsLeft(c)>0){
-    const w=enrollsOf(courseId).filter(e=>e.status==='waitlist').sort((a,b)=>a.at.localeCompare(b.at))[0];
-    if(!w)break;w.status='registered';
-    notify(w.userId,`توفر مقعد: ${c.title}`,'تم نقلك من قائمة الانتظار',`<p>توفر مقعد في دورة <b>${esc(c.title)}</b> وتم تسجيلك فيها.</p>`,'عرض تدريبي','my-learning',{anon:true});
-    audit('enroll.promote','enroll',w.id,c.title);
-  }
-  commit('enrolls');
-}
+/* الترقية من قائمة الانتظار يجريها الخادم بعد الإلغاء (src/worker.js،
+   promoteWait): من يلغي من الموظفين لا يرى صفوف زملائه كاملة ولا يكتبها،
+   فكانت تتعطّل عنده بخطأ ويبقى المقعد فارغًا. وتصل الترقية هنا بالمزامنة. */
+function promoteWaitlist(){}
 function setEnrollStatus(id,status,note){
   const e=DB.enrolls.find(x=>x.id===id);if(!e)return;
   const old=e.status;e.status=status;commit('enrolls');
@@ -1788,7 +1788,16 @@ function completeEnroll(enrollId){
 /* ================= الساعات والسجل ================= */
 const compsOf=uid_=>DB.completions.filter(c=>c.userId===uid_);
 // الإتمام المعلّق (بانتظار اعتماد إدارة التدريب) لا يُحتسب ساعاتٍ قبل اعتماده
-const hoursOf=(uid_,from,to)=>sum(compsOf(uid_).filter(c=>inc(c)&&!c.pending&&(!from||c.date>=from)&&(!to||c.date<=to)).map(c=>c.hours))+sum(DB.extreq.filter(x=>x.userId===uid_&&x.status==='approved'&&inc(x)&&(!from||x.date>=from)&&(!to||x.date<=to)).map(x=>x.hours));
+/* كل ساعةٍ معتمدة بمصدرها: الإنجاز غير المعلّق والدورة الخارجية المعتمدة. منها يُحسب الرصيد
+   والتقرير ولوحة التحكم ومؤشر الساعات وتوزيع المجالات، فلا يختلف رقمان على الساعات.
+   كانت اللوحة والمؤشر والمجالات تعدّ الإنجازات وحدها فتُسقط الدورات الخارجية. */
+function hourRows(who,from,to){
+  const ok=id=>!who||(typeof who==='string'?id===who:who.has(id)),inP=d=>(!from||d>=from)&&(!to||d<=to);
+  const catOf=c=>c.kind==='l'?(libById(c.refId)||{}).cat:c.kind==='c'?(courseById(c.refId)||DB.programs.find(p=>p.id===c.refId)||{}).cat:null;
+  return DB.completions.filter(c=>inc(c)&&!c.pending&&ok(c.userId)&&inP(c.date)).map(c=>({userId:c.userId,date:c.date,hours:+c.hours||0,cat:catOf(c)}))
+    .concat(DB.extreq.filter(x=>x.status==='approved'&&inc(x)&&ok(x.userId)&&inP(x.date)).map(x=>({userId:x.userId,date:x.date,hours:+x.hours||0,cat:x.field})));
+}
+const hoursOf=(uid_,from,to)=>uid_?sum(hourRows(uid_,from,to).map(r=>r.hours)):0;
 const TARGET_H=40;
 
 /* ================= الاستبيانات (المستوى الأول) ================= */
@@ -2460,7 +2469,7 @@ function hmPath(){
 }
 function loginView(){
   const demoUsers=['u_fahad','u_abdulaziz','u_noura','u_admin'].map(U).filter(Boolean);
-  const nEmp=DB.users.filter(isEmployee).length,nC=DB.courses.filter(c=>c.status==='open').length,nL=DB.libs.filter(l=>l.status==='published').length;
+  const nEmp=DB.users.filter(isEmployee).length,nC=DB.courses.filter(courseOpen).length,nL=DB.libs.filter(l=>l.status==='published').length;
   return `<div class="login">
  <section class="login-art"><div class="pattern"></div>
   <div class="brand-l" style="display:flex;flex-direction:column;align-items:center;gap:12px"><img class="logo-w" src="${LOGO}" alt="شعار تحفيظ بريدة" style="height:84px"><div><b style="font-size:30px;font-weight:600;display:block;line-height:1.4">منصة التطوير والتدريب</b><span style="color:#9FB8CA;font-size:14px">الجمعية الخيرية لتحفيظ القرآن الكريم ببريدة</span></div></div>
@@ -2480,7 +2489,7 @@ function doLogin(id){
   const u=U(id);if(!u||u.active===false){toast('الحساب غير متاح');return}
   if(S.portal==='trainer'&&!u.roles.includes('trainer')){toast('هذه البوابة للمدربين فقط','استخدم بوابة الموظفين والإدارة');return}
   S.me=u.id;S.role=ROLE_PRI.find(r=>u.roles.includes(r))||'employee';S.view=HOME_OF[S.role];S.showDemo=DB.settings.showDemo!==false;markIn(1);
-  audit('login','session',u.id,ROLES[S.role]);draw();window.scrollTo({top:0});
+  audit('login','session',u.id,ROLES[S.role]);visitReroute();draw();window.scrollTo({top:0});
 }
 
 const NAV={
@@ -2531,7 +2540,7 @@ function umenuHtml(u){
 /* ================= الرئيسية ================= */
 function recommendedFor(u){
   const gapCats=new Set(gapsOfEmp(u).filter(isTrainNeed).map(g=>mapCompToCat(g.jc.compId)));
-  return DB.courses.filter(c=>inc(c)&&c.status==='open'&&!myEnroll(u.id,c.id)&&!DB.completions.some(x=>x.userId===u.id&&x.refId===c.id))
+  return DB.courses.filter(c=>inc(c)&&courseOpen(c)&&!myEnroll(u.id,c.id)&&!DB.completions.some(x=>x.userId===u.id&&x.refId===c.id))
     .map(c=>({c,why:gapCats.has(c.cat)?'gap':(c.aud||[]).includes(u.deptId)?'aud':''})).filter(x=>x.why).sort((a,b)=>(a.why==='gap'?0:1)-(b.why==='gap'?0:1)||a.c.date.localeCompare(b.c.date));
 }
 function oppCard(c,u){
@@ -2575,7 +2584,7 @@ function vHome(){
 /* ================= الفرص ================= */
 function filteredCourses(){
   const f=S.f,q=f.q.trim();
-  let L=DB.courses.filter(c=>c.status==='open'&&inc(c));
+  let L=DB.courses.filter(c=>courseOpen(c)&&inc(c));
   if(q)L=L.filter(c=>(c.title+((trainerById(c.trainerId)||{}).name||'')+catName(c.cat)).includes(q));
   if(f.cat!=='all')L=L.filter(c=>c.cat===f.cat);
   if(f.fmt!=='all')L=L.filter(c=>c.fmt===f.fmt);
@@ -2607,7 +2616,7 @@ function detailModal(id){
     <div class="card pad" style="padding:14px;box-shadow:none"><div class="small muted">المقاعد</div><b>${c.seats?(full?'مكتملة':N(left)+' متبقية من '+N(c.seats)):'غير محدودة'}</b></div></div>
    ${(c.out||[]).length?`<h3 style="margin-bottom:8px">مخرجات التعلم</h3><ul style="padding-inline-start:20px;margin-bottom:18px;line-height:2">${c.out.map(o=>`<li>${esc(o)}</li>`).join('')}</ul>`:''}
    <h3 style="margin-bottom:10px">المدرب</h3><div class="row center" style="gap:14px"><div class="av" style="width:54px;height:54px;background:${palette[DB.trainers.indexOf(t)%8]||palette[0]}">${esc(initials(t.name))}</div><div><b style="color:var(--navy)">${esc(t.name)}</b><div class="small muted">${esc(t.title||'')}</div>${t.id?ratingHtml(t):''}</div></div></div>
-  <div class="m-f"><span class="small muted" style="margin-inline-end:auto;align-self:center">التأكيد والتذكير إلى ${esc(ME().email)}</span><button class="btn sec" data-act="close">إغلاق</button>${done?'<span class="tag ok" style="padding:8px 16px">أكملتها سابقًا</span>':en?`<span class="tag ok" style="padding:8px 16px">${STATUS_AR[en.status]}</span>`:`<button class="btn" data-act="enroll" data-id="${c.id}" data-from="modal">${full?'انضم لقائمة الانتظار':'سجّل في الدورة'}</button>`}</div>`,'wide');
+  <div class="m-f">${done||en||courseOpen(c)?`<span class="small muted" style="margin-inline-end:auto;align-self:center">التأكيد والتذكير إلى ${esc(ME().email)}</span>`:''}<button class="btn sec" data-act="close"${done||en||courseOpen(c)?'':' style="margin-inline-start:auto"'}>إغلاق</button>${done?'<span class="tag ok" style="padding:8px 16px">أكملتها سابقًا</span>':en?`<span class="tag ok" style="padding:8px 16px">${STATUS_AR[en.status]}</span>`:!courseOpen(c)?`<span class="tag warn" style="padding:8px 16px">${c.status!=='open'?'التسجيل مغلق':'مضى موعد الدورة'}</span>`:`<button class="btn" data-act="enroll" data-id="${c.id}" data-from="modal">${full?'انضم لقائمة الانتظار':'سجّل في الدورة'}</button>`}</div>`,'wide');
 }
 function doEnroll(id){
   const r=requestEnroll(S.me,id);
@@ -2631,10 +2640,10 @@ function vMine(){
 }
 
 /* ================= سجل الإنجاز والشهادات والاستبيان ================= */
-function catBars(uid_){
-  const m={};DB.completions.filter(c=>c.userId===uid_&&inc(c)&&!c.pending).forEach(x=>{const k=x.kind==='l'?(libById(x.refId)||{}).cat:(courseById(x.refId)||{}).cat;if(k)m[k]=(m[k]||0)+x.hours});
+function catBars(uid_,from){
+  const m={};hourRows(uid_,from).forEach(x=>{const k=CATS[x.cat]?x.cat:'other';m[k]=(m[k]||0)+x.hours});
   const mx=Math.max(1,...Object.values(m));
-  return Object.keys(CATS).filter(k=>m[k]).map(k=>`<div class="hb" style="grid-template-columns:130px 1fr 40px"><span class="t">${catName(k)}</span><div class="bar"><i style="width:${m[k]/mx*100}%"></i></div><b class="num">${num(m[k])}</b></div>`).join('')||'<div class="muted">يتكوّن هذا التوزيع بعد أول دورة تُعتمد لك.</div>';
+  return Object.keys(CATS).concat('other').filter(k=>m[k]).map(k=>`<div class="hb" style="grid-template-columns:130px 1fr 40px"><span class="t">${k==='other'?'أخرى':catName(k)}</span><div class="bar"><i style="width:${m[k]/mx*100}%"></i></div><b class="num">${num(m[k])}</b></div>`).join('')||'<div class="muted">يتكوّن هذا التوزيع بعد أول دورة تُعتمد لك.</div>';
 }
 function vRecord(){
   const u=ME(),year=TODAY().slice(0,4),h=hoursOf(u.id,year+'-01-01'),p=Math.min(100,Math.round(h/TARGET_H*100));
@@ -2646,7 +2655,7 @@ function vRecord(){
     <div class="bar" style="height:12px"><i style="width:${p}%"></i></div>
     <div class="small muted" style="margin-top:10px">${p>=100?'أحسنت! حققت المستهدف السنوي.':h?`متبقي ${N(Math.max(0,TARGET_H-h))} ساعة لتحقيق المستهدف.`:'ما بدأت بعد — أول ساعة تُعتمد لك تحرّك هذا الشريط.'}</div>
     <div class="grid g3" style="margin-top:18px;gap:10px">${[['الدورات',L.filter(x=>x.kind==='c').length],['المكتبة',L.filter(x=>x.kind==='l').length],['الشهادات',L.length]].map(([a,b])=>`<div style="background:var(--sky-3);border-radius:12px;padding:12px;text-align:center"><b class="num" style="font-size:22px;color:var(--navy)">${b}</b><div class="small muted">${a}</div></div>`).join('')}</div></div>
-   <div class="card pad"><h3>الساعات حسب المجال</h3><div class="h-sub">توزيع إنجازك التدريبي</div><div style="margin-top:12px">${catBars(u.id)}</div></div></div>
+   <div class="card pad"><h3>الساعات حسب المجال</h3><div class="h-sub">توزيع ساعاتك لعام ${year}</div><div style="margin-top:12px">${catBars(u.id,year+'-01-01')}</div></div></div>
   ${recordExtra(u.id)}
   <div class="card pad"><h3 style="margin-bottom:16px">الإنجازات والشهادات</h3>${L.length?`<div class="tl">${L.map(x=>{const sv=surveyOf(u.id,x.kind,x.refId);const t=x.kind==='l'?trainerById((libById(x.refId)||{}).trainerId):trainerById((courseById(x.refId)||{}).trainerId);
    return `<div class="tl-i"><div class="row between wrap" style="gap:10px"><div><b style="color:var(--navy);font-weight:600;font-size:16px">${esc(titleOf(x.kind,x.refId))}</b> ${demoTag(x)}<div class="small muted">${esc((t||{}).name||'')} · ${fmt(x.date)} · <span class="num">${num(x.hours)}</span> ساعات · ${x.kind==='l'?'مكتبة إلكترونية':'دورة'}</div></div>
@@ -3241,7 +3250,7 @@ function saveTA(){
 }
 function teamNom(){
   const mine=DB.enrolls.filter(e=>e.by===S.me&&e.userId!==S.me).sort((a,b)=>b.at.localeCompare(a.at));
-  const open=DB.courses.filter(c=>c.status==='open'&&inc(c));
+  const open=DB.courses.filter(c=>courseOpen(c)&&inc(c));
   return `<div class="card pad" style="margin-bottom:18px"><h3>ترشيح موظف لدورة</h3><div class="h-sub" style="margin-bottom:10px">يصل الترشيح إلى مدير التدريب للاعتماد</div><div class="fgrid">
    <div class="field"><label for="nm_e">الموظف</label><select class="inp" id="nm_e">${options(directs(S.me).filter(inc).map(u=>[u.id,u.name]),'','اختر…')}</select></div>
    <div class="field"><label for="nm_c">الدورة</label><select class="inp" id="nm_c">${options(open.map(c=>[c.id,c.title+' — '+fmtS(c.date)]),'','اختر…')}</select></div>
@@ -4060,9 +4069,23 @@ const commOn=()=>DB.settings.commApproval!==false&&commApprovers().length>0;
    يصل الطلبُ الشخصَ ذاته مرتين فيعتمده مرتين، والأولى لم تُراجِع شيئًا لم
    يُراجِعه في الثانية. تُطوى حينئذٍ ويذهب الطلب إلى رئيسه مباشرةً. ولو كان
    معه مفوَّضٌ أو معتمدٌ ثانٍ بقيت، لأن غيره قد يكون هو الذي ينظر فيها. */
+/* ولا يعتمد أحدٌ طلبه بنفسه: فإن لم يبقَ للمحطة معتمدٌ غير صاحب الطلب طُويت
+   كذلك، وإلا علق طلب معتمد الاتصال الوحيد عنده أبدًا. */
 const commOnFor=uid=>{if(!commOn())return false;
-  const u=U(uid),ap=commApprovers();
-  return !(u&&u.managerId&&ap.length===1&&ap[0].id===u.managerId)};
+  const u=U(uid),ap=commApprovers().filter(a=>a.id!==uid);
+  return !(!ap.length||(u&&u.managerId&&ap.length===1&&ap[0].id===u.managerId))};
+/* طلبٌ أُرسل قبل هذا الطيّ وبقي عند الاتصال ولا معتمد له غير صاحبه: يمضي
+   إلى رئيسه حين يدخل صاحبه، والخادم يقبل هذا النقل لصاحبه في هذه الحال وحدها */
+function visitReroute(){
+  const me=S.me,u=U(me);if(!u||!u.managerId||commOnFor(me))return;
+  DB.visits.filter(v=>v.userId===me&&v.status==='pending_comm').forEach(v=>{
+    v.status='pending_lm';v.lmAt=nowISO();
+    v.decisions=[...(v.decisions||[]),{at:nowISO(),by:me,action:'route',stage:'comm',note:'لا معتمد للاتصال المؤسسي غير صاحب الطلب'}];
+    notify(u.managerId,`طلب زيارة بانتظار اعتمادك: ${u.name}`,'طلب زيارة ميدانية',
+      `<p>يطلب <b>${esc(u.name)}</b> زيارة <b>${esc(v.org)}</b> بتاريخ ${fmt(v.date)}.</p>`,'مراجعة الطلب','lmvisits');
+    audit('visit.route','visit',v.id,`${u.name} — ${v.org}`);commit('visits');
+  });
+}
 /* الزيارة تُحتسب في سجل التطوير حين تُغلق باعتماد التقرير، لا حين يُؤذن بها.
    و'approved' القديمة تعني في الصفوف السابقة «اعتُمدت الزيارة» فتبقى محتسبة. */
 const visitCounts=v=>v.status==='closed'||(v.status==='approved'&&!v.reqAt);
@@ -4172,7 +4195,7 @@ function saveVisit(userId,f,submit){
     rec.decisions.push({at:nowISO(),by:userId,action:'submit',stage:'req',note:''});
     if(commOnFor(userId)){
       rec.status='pending_comm';
-      commApprovers().forEach(c=>notify(c.id,`طلب زيارة بانتظار موافقتكم: ${u.name}`,'طلب زيارة ميدانية',
+      commApprovers().filter(c=>c.id!==userId).forEach(c=>notify(c.id,`طلب زيارة بانتظار موافقتكم: ${u.name}`,'طلب زيارة ميدانية',
         `<p>يطلب <b>${esc(u.name)}</b> زيارة <b>${esc(rec.org)}</b> في ${esc(rec.place)} بتاريخ ${fmt(rec.date)}.</p><p>الهدف: ${esc(rec.goals)}</p>`,'مراجعة الطلب','commvisits'));
     }else{
       rec.status='pending_lm';rec.lmAt=nowISO();
@@ -4570,8 +4593,9 @@ function vLmVisits(){
 /* ---------- الاتصال المؤسسي: الموافقة المبدئية ونسخ التقارير ---------- */
 function vCommVisits(){
   const all=DB.visits.filter(v=>inc(v)&&v.status!=='draft');
-  const pend=all.filter(v=>v.status==='pending_comm');
-  const rest=all.filter(v=>v.status!=='pending_comm').sort((a,b)=>(b.at||'').localeCompare(a.at||''));
+  const mineP=v=>v.status==='pending_comm'&&v.userId!==S.me;
+  const pend=all.filter(mineP);
+  const rest=all.filter(v=>!mineP(v)).sort((a,b)=>(b.at||'').localeCompare(a.at||''));
   const row=(v,live)=>`<tr><td>${esc((U(v.userId)||{}).name||'')}</td><td><b style="color:var(--navy);font-weight:600">${esc(v.org)}</b>${demoTag(v)}<div class="small muted">${VS_KIND[v.kind]?VS_KIND[v.kind]+' · ':''}${esc(v.place||'')}</div></td><td>${fmt(v.date)}</td><td>${stTag(v.status)}</td><td><button class="btn ${live?'':'ghost'} sm" data-act="cmv-open" data-id="${v.id}">${live?'مراجعة':'عرض'}</button></td></tr>`;
   return `${pg('الزيارات الميدانية — الاتصال المؤسسي','موافقتكم المبدئية تسبق اعتماد الرئيس المباشر. وتصلكم نسخة من تقرير كل زيارة بعد إغلاقها.')}
   ${commDelegCard()}
@@ -4623,7 +4647,7 @@ function lmVisitModal(id){
 function commVisitModal(id){
   const v=DB.visits.find(x=>x.id===id);const u=v&&U(v.userId);
   if(!isCommApprover(S.me)||!v||!u){audit('denied','permission','visit.view.comm',id);toast('غير مصرّح');return}
-  S._lmv=id;const can=v.status==='pending_comm';
+  S._lmv=id;const can=v.status==='pending_comm'&&v.userId!==S.me;
   mask(`${mHead('طلب زيارة ميدانية',esc(u.name))}<div class="m-b">${visitReadOnly(v)}
   ${can?`<div class="field" style="margin-top:12px"><label for="lmv_n">ملاحظات / سبب القرار (إلزامي عند الإعادة أو الرفض)</label><textarea class="inp" id="lmv_n" rows="2"></textarea></div>`
       :`<div class="small muted">الحالة: ${esc(ST_AR[v.status]||v.status)}</div>`}</div>
@@ -4892,7 +4916,7 @@ function vHelp(){
 S.portal='staff';
 function loginView(){
   const trainer=S.portal==='trainer';
-  const nEmp=DB.users.filter(isEmployee).length,nC=DB.courses.filter(c=>c.status==='open').length,nL=DB.libs.filter(l=>l.status==='published').length;
+  const nEmp=DB.users.filter(isEmployee).length,nC=DB.courses.filter(courseOpen).length,nL=DB.libs.filter(l=>l.status==='published').length;
   const acc=trainer?DEMO_ACCOUNTS.filter(a=>a[0]==='trainer'):DEMO_ACCOUNTS.filter(a=>a[0]!=='trainer');
   const accU=acc.map(a=>[a,DB.users.find(u=>u.email.toLowerCase()===a[2])]).filter(x=>x[1]);
   return `<div class="login">
@@ -5277,8 +5301,8 @@ function watchDetail(userId,libId){
 /* ================= لوحة التحكم والتقارير والمؤشرات الاثنا عشر والتصدير ================= */
 const KPI_DICT=[
  ['exec','نسبة تنفيذ الخطة التدريبية','البرامج المعتمدة غير الملغاة التي نُفّذت فعلًا','(البرامج «منفذ» ÷ البرامج المعتمدة غير الملغاة) × 100','سجل البرامج في الخطة السنوية','ربع سنوي','مدير التدريب'],
- ['cover','نسبة التغطية','الموظفون الذين أتموا نشاطًا تدريبيًا واحدًا على الأقل خلال السنة','(عدد الموظفين ذوي إنجاز ≥ 1 ÷ إجمالي الموظفين النشطين) × 100','سجل الإنجازات + دليل الموظفين','ربع سنوي','مدير التدريب'],
- ['hours','متوسط ساعات التدريب للموظف','متوسط الساعات المعتمدة المنجزة لكل موظف في السنة','مجموع ساعات الإنجازات ÷ عدد الموظفين النشطين','سجل الإنجازات','شهري','مدير التدريب'],
+ ['cover','نسبة التغطية','الموظفون الذين أتموا نشاطًا تدريبيًا واحدًا على الأقل خلال السنة','(عدد الموظفين ذوي ساعة معتمدة ≥ 1 ÷ إجمالي الموظفين النشطين) × 100','سجل الإنجازات + الدورات الخارجية + دليل الموظفين','ربع سنوي','مدير التدريب'],
+ ['hours','متوسط ساعات التدريب للموظف','متوسط الساعات المعتمدة المنجزة لكل موظف في السنة','مجموع الساعات المعتمدة (الإنجازات والدورات الخارجية) ÷ عدد الموظفين النشطين','سجل الإنجازات + الدورات الخارجية المعتمدة','شهري','مدير التدريب'],
  ['compl','معدل الإتمام','نسبة من أتمّ الدورة من المستحقين لها','(إتمام الحضوري + اجتياز المكتبة) ÷ (المسجّلون في دورات انتهى موعدها + من بدأ دورة مسجّلة) × 100','سجل التسجيل والحضور + تتبع المكتبة','شهري','مدير التدريب'],
  ['pass','معدل النجاح في الاختبارات','نسبة من اجتاز الاختبار النهائي من الذين حاولوه','(عدد (متعلّم، دورة) الناجحين ÷ عدد من لديه محاولة واحدة على الأقل) × 100','محاولات اختبارات المكتبة','شهري','مدير التدريب'],
  ['sat','نسبة الرضا (المستوى 1)','متوسط رضا المتدربين عن البرامج','متوسط البنود الخمسة في الاستبيان ÷ 5 × 100','استبيانات الرضا','شهري','مدير التدريب'],
@@ -5292,7 +5316,7 @@ const KPI_DICT=[
 function scopeEmps(deptId){return allEmployees().filter(u=>!deptId||u.deptId===deptId||dirOfDept(u.deptId)===deptId)}
 function computeKPIs(deptId,year){
   const emps=scopeEmps(deptId),ids=new Set(emps.map(e=>e.id)),Y=String(year||TODAY().slice(0,4));
-  const comps=DB.completions.filter(c=>inc(c)&&ids.has(c.userId)&&c.date.slice(0,4)===Y);
+  const comps=hourRows(ids,Y+'-01-01',Y+'-12-31');
   const out={};const put=(id,v,n,min,unit,extra)=>{out[id]={id,v,n,min,unit,ok:v!=null&&n>=min&&isFinite(v),extra:extra||''}};
   const plans=DB.plans.filter(p=>p.year===+Y&&inc(p));const pst=plans.map(p=>planStats(p.id));
   const act=sum(pst.map(s=>s.act)),ex=sum(pst.map(s=>s.ex));put('exec',act?ex/act*100:null,act,1,'%',`${ex} من ${act}`);
@@ -5322,7 +5346,7 @@ const kpiFmt=k=>k.unit==='%'?'<bdi class="num">'+num(k.v,0)+'%</bdi>':k.unit==='
 
 /* ---- لوحة التحكم ---- */
 function vDash(){
-  const Y=TODAY().slice(0,4),emps=allEmployees(),comps=DB.completions.filter(c=>inc(c)&&c.date.slice(0,4)===Y);
+  const Y=TODAY().slice(0,4),emps=allEmployees(),comps=hourRows(new Set(emps.map(u=>u.id)),Y+'-01-01',Y+'-12-31');
   const K=Object.fromEntries(computeKPIs('',Y).map(k=>[k.id,k]));
   const active=new Set(comps.map(c=>c.userId)).size,hrs=sum(comps.map(c=>c.hours));
   const pendTm=DB.enrolls.filter(e=>e.status==='pending_tm').length,l3=l3Stats(),unc=gapsInScope({type:'org'}).filter(g=>g.type==='unclassified').length;
@@ -5381,7 +5405,7 @@ function deptReport(){
     const cs=DB.completions.filter(c=>c.userId===u.id&&inc(c)&&c.date>=f.from&&c.date<=f.to);
     const ts=DB.tests.filter(t=>t.userId===u.id&&inc(t)&&t.kind==='post'&&t.at>=f.from&&t.at<=f.to);
     const sv=DB.surveys.filter(s=>s.userId===u.id&&inc(s)&&s.at>=f.from&&s.at<=f.to);
-    return {u,courses:cs.filter(c=>c.kind==='c').length,libs:cs.filter(c=>c.kind==='l').length,hours:sum(cs.map(c=>c.hours)),score:ts.length?avg(ts.map(t=>t.score)):null,sat:sv.length?avg(sv.map(surveyPct)):null};
+    return {u,courses:cs.filter(c=>c.kind==='c').length,libs:cs.filter(c=>c.kind==='l').length,hours:hoursOf(u.id,f.from,f.to),score:ts.length?avg(ts.map(t=>t.score)):null,sat:sv.length?avg(sv.map(surveyPct)):null};
   }).sort((a,b)=>b.hours-a.hours);
   return rows;
 }
@@ -5682,7 +5706,14 @@ const ACT={
   const m=DB.mails.find(x=>x.id===t.dataset.id);if(!m)return;
   if(m.openC){go('opportunities');detailModal(m.openC);return}
   if(m.rate){go('record');rateModal('c',m.rate);return}
-  const ok=navOf().map(x=>x[0]);go(ok.includes(m.go)?m.go:'inbox');
+  /* وجهة الإشعار قد تكون شاشةً في صفةٍ أخرى («linemgr:track») أو باسمها
+     قبل أن تتجمّع القائمة («record»، «my-learning»). كان يُقبل منها ما في
+     قائمة الصفة الحالية حرفيًّا فقط، فتبقى كل الأزرار في الإشعارات. */
+  let g=String(m.go||''),v=g.includes(':')?g.split(':')[1]:g;
+  /* «الرئيسية» لمن لا رئيسية له (مدير الجمعية، مسؤول النظام، المدرب): أول شاشةٍ في قائمته */
+  if(v==='home'&&!canView('home')){const s=navSections(ME())[0];g=s?s.role+':'+s.items[0][0]:'';v=s?s.items[0][0]:''}
+  if(v==='commvisits'&&canView(v)){ACT.nav({dataset:{r:'commvisits',v:'commvisits'}});return}
+  go(v&&canView(v)?g:'inbox');
  },
  'demo-toggle'(){S.showDemo=!S.showDemo;DB.settings.showDemo=S.showDemo;commit('settings');draw()},
  tab(t){S.tab[t.dataset.key]=t.dataset.v;draw()},
@@ -5750,7 +5781,7 @@ const ACT={
  'complete-enr'(t){if(!guard('attend.write'))return;const e=DB.enrolls.find(x=>x.id===t.dataset.id);const ok=completeEnroll(t.dataset.id);toast(ok?'اعتُمد الإتمام وصدرت الشهادة':'تعذّر الاعتماد',ok?'':'يلزم تسجيل الحضور أولًا');manageModal(e.courseId)},
  'complete-all'(){if(!guard('attend.write'))return;const L=enrollsOf(S.mc).filter(e=>e.att&&e.status==='attended');if(!L.length){toast('لا حاضرين بانتظار الاعتماد');return}L.forEach(e=>completeEnroll(e.id));toast(`اعتُمد إتمام ${L.length}`);manageModal(S.mc)},
  'cancel-enr'(t){if(!guard('attend.write'))return;setEnrollStatus(t.dataset.id,'cancelled','بواسطة إدارة التدريب');manageModal(S.mc)},
- 'mc-add'(){if(!guard('attend.write'))return;const u=fieldVal('mc_add');if(!u){toast('اختر موظفًا');return}const r=requestEnroll(u,S.mc);if(!r.ok){toast('تعذّرت الإضافة',r.msg);return}if(r.status==='pending_lm')setEnrollStatus(r.enroll.id,'registered','تسجيل إداري');toast('تمت الإضافة');manageModal(S.mc)},
+ 'mc-add'(){if(!guard('attend.write'))return;const u=fieldVal('mc_add');if(!u){toast('اختر موظفًا');return}const r=requestEnroll(u,S.mc,{admin:true});if(!r.ok){toast('تعذّرت الإضافة',r.msg);return}if(r.status==='pending_lm')setEnrollStatus(r.enroll.id,'registered','تسجيل إداري');toast('تمت الإضافة');manageModal(S.mc)},
  'close-course'(){closeCourse()},
  'tm-approve'(t){if(!guard('nomination.approve'))return;const e=DB.enrolls.find(x=>x.id===t.dataset.id);if(!e||e.status!=='pending_tm'){toast('الحالة تغيّرت');return}setEnrollStatus(e.id,'registered','اعتماد إدارة التدريب');toast('تم الاعتماد');if(t.dataset.back)manageModal(e.courseId);else draw()},
  'tm-reject'(t){if(!guard('nomination.approve'))return;askReason('tm',t.dataset.id)},
@@ -5794,7 +5825,8 @@ document.addEventListener('click',e=>{
   run(t,e);
 });
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&$('#layer').innerHTML){closeLayer();return}
+  // نافذة كلمة المرور المؤقتة بلا إلغاء عمدًا، وكان Esc يغلقها فيتنقّل صاحبها بالكلمة المؤقتة
+  if(e.key==='Escape'&&$('#layer').innerHTML){if(S.mustChange)return;closeLayer();return}
   if(e.key==='Escape'&&(S.dd||S.um)){S.dd=false;S.um=false;draw();return}
   if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-act][tabindex]')){e.preventDefault();e.target.click()}
   if(e.key==='Enter'&&e.target.id==='lg_email'){ACT['login-email']()}
@@ -5889,10 +5921,13 @@ Object.assign(ACT,{
       const r=await api('/api/login',{method:'POST',body:JSON.stringify({email:em,password:pw})});
       if(S.portal==='trainer'&&!r.user.roles.includes('trainer')){await api('/api/logout');fail('هذه البوابة للمدربين فقط');btn.disabled=false;lab.textContent=lab0;return}
       S.role=ROLE_PRI.find(x=>r.user.roles.includes(x));
-      S.mustChange=!!r.mustChange;await loadAll();
+      S.mustChange=!!r.mustChange;
+      /* الخادم لا يعطي شيئًا قبل تغيير الكلمة المؤقتة: لا تحميل ولا دخول حتى تتغيّر */
+      if(S.mustChange){S.pwThen=r.user.id;btn.disabled=false;lab.textContent=lab0;askPwChange(true);return}
+      await loadAll();
       const lg=document.querySelector('.dl-login');
       if(lg&&!matchMedia('(prefers-reduced-motion: reduce)').matches){lg.classList.add('out');await new Promise(r2=>setTimeout(r2,240))}
-      doLogin(r.user.id);if(S.mustChange)askPwChange(true);
+      doLogin(r.user.id);
     // شاشة الدخول أول ما يُرى، فلا يصحّ أن يقف من انقطعت شبكته أمام
     // «Failed to fetch» ولا يدري أهو أخطأ كلمته أم الشبكة.
     }catch(e){fail(errMsg(e,'تعذّر الاتصال بالخادم — تحقّق من اتصالك ثم أعد المحاولة'));btn.disabled=false;lab.textContent=lab0}
@@ -5926,7 +5961,7 @@ function pwChangeForm(forced){
   <p class="small" id="pw_err" role="alert" style="color:var(--bad)"></p>`;
 }
 function askPwChange(forced){
-  miniModal(forced?'اختر كلمة مرور جديدة':'تغيير كلمة المرور',pwChangeForm(forced),`${forced?'':'<button class="btn sec" data-act="mm-close">إلغاء</button>'}<button class="btn" data-act="pw-change">حفظ كلمة المرور</button>`);
+  miniModal(forced?'اختر كلمة مرور جديدة':'تغيير كلمة المرور',pwChangeForm(forced),`${forced?'<button class="btn sec" data-act="pw-out">خروج</button>':'<button class="btn sec" data-act="mm-close">إلغاء</button>'}<button class="btn" data-act="pw-change">حفظ كلمة المرور</button>`);
   if(forced){const x=$('#layer .m-x');if(x)x.remove()}
 }
 /* ===== تسليم كلمة المرور المؤقتة =====
@@ -6002,8 +6037,12 @@ Object.assign(ACT,{
     const cur=$('#pw_cur').value,n=$('#pw_new').value,n2=$('#pw_new2').value,err=$('#pw_err');
     if(n!==n2){err.textContent='كلمتا المرور الجديدتان غير متطابقتين';return}
     try{await api('/api/password/change',{method:'POST',body:JSON.stringify({current:cur,next:n})});S.mustChange=false;closeLayer();toast('تم تغيير كلمة المرور','سُجّل خروجك من الأجهزة الأخرى')}
-    catch(e){err.textContent=errMsg(e,'تعذّر إتمام العملية — تحقّق من اتصالك')}
+    catch(e){err.textContent=errMsg(e,'تعذّر إتمام العملية — تحقّق من اتصالك');return}
+    // الدخول المؤجَّل: لم يُحمَّل شيءٌ قبل تغيير الكلمة المؤقتة
+    if(S.pwThen){const id=S.pwThen;S.pwThen=null;try{await loadAll();doLogin(id)}catch(e){toast('تعذّر تحميل البيانات','حدّث الصفحة');draw()}}
   },
+  // الخروج من نافذة الكلمة المؤقتة: لا شيء محمّل بعد، فلا تدقيق ولا حفظ قبله
+  async 'pw-out'(){try{await api('/api/logout')}catch(e){}S.mustChange=false;S.pwThen=null;S.me=null;closeLayer();draw()},
   'user-toggle'(t){
     const u=U(t.dataset.id);if(!u)return;const off=u.active!==false;
     if(u.id===S.me){toast('لا يمكنك إيقاف حسابك بنفسك');return}
@@ -7005,23 +7044,31 @@ function trTabs() {
 }
 
 /* ---------- الرئيس: بطاقات فريقه ---------- */
+/* كانت بطاقات الفريق تُقرأ من مسار الرئيس نفسه، والمسارات مقسومةٌ بالمستوى
+   (مدير إدارة، رؤساء أقسام، موظفون)، فلا يرى الرئيس في الغالب بطاقة موظفه
+   مع أن الإشعار وصله. كلُّ موظفٍ يُقرأ الآن من مساره هو، وكلُّ ما يُحسب من
+   «المسار المعروض» يُحسب في مساره بتبديله مؤقتًا ثم إرجاعه. */
+function trWith(tid, fn) { const keep = S.track; S.track = tid; try { return fn() } finally { S.track = keep } }
+const trTeam = () => DB.users.filter(u => inc(u) && u.managerId === S.me && myTracks(u.id).length);
 function trTeamCards() {
-  const team = DB.users.filter(u => inc(u) && u.managerId === S.me && isLeader(u));
   const out = [];
-  team.forEach(u => { const p = trProg(u.id); if (!p) return; Object.entries(p.axes || {}).forEach(([n, a]) => { if (a.card && a.card.at) out.push({ u, n: +n, a, card: a.card, ack: (p.acks || {})[n], p }) }) });
+  trTeam().forEach(u => myTracks(u.id).forEach(t => trWith(t.id, () => {
+    const p = trProg(u.id); if (!p) return;
+    Object.entries(p.axes || {}).forEach(([n, a]) => { if (a.card && a.card.at) out.push({ u, n: +n, a, card: a.card, ack: (p.acks || {})[n], p, track: t.id }) });
+  })));
   return out.sort((x, y) => (x.ack ? 1 : 0) - (y.ack ? 1 : 0) || y.card.at.localeCompare(x.card.at));
 }
 function vTrackTeam() {
-  const team = DB.users.filter(u => inc(u) && u.managerId === S.me && isLeader(u));
+  const team = trTeam();
   const cards = trTeamCards();
-  /* كان المقام «10» ثابتًا من يوم كان المسار واحدًا بعشرة محاور،
-     والمسارات اليوم من سبعةٍ إلى ثمانيةَ عشر محورًا — فالنسبة تكذب
-     في كل مسارٍ سواه. والساعات لا تُعرض لمسارٍ لا شهاداتِ فيه. */
-  const N = (TRACK.axes || []).length || 1;
-  const anyC = (TRACK.axes || []).some(a => !!a.c);
+  /* صفٌّ لكل موظفٍ في كل مسارٍ له، والمقام عدد محاور مساره هو: المسارات
+     من سبعةٍ إلى ثمانيةَ عشر محورًا. والساعات لا تُعرض إن لم يكن في
+     مسارات الفريق شهادات. واسم المسار يظهر إن اختلفت مسارات الفريق. */
+  const rows = []; team.forEach(u => myTracks(u.id).forEach(t => rows.push({ u, t })));
+  const anyC = rows.some(r => (r.t.axes || []).some(a => !!a.c)), many = new Set(rows.map(r => r.t.id)).size > 1;
   return `${pg('بطاقات التطبيق لفريقك', 'بطاقات التطبيق اللي أرسلها المرتبطون بك في مساراتهم. اطّلع عليها واكتب ملاحظة إذا حبيت.')}
-  ${team.length ? `<div class="card tbl-wrap" style="margin-bottom:16px"><table><thead><tr><th>${TRACK.axes.length === 1 ? 'المتدرّب' : 'المتدرّب'}</th><th>محاور مكتملة</th><th>بطاقات مرسلة</th>${anyC ? '<th>ساعات معتمدة</th>' : ''}</tr></thead><tbody>${team.map(u => { const s = trSummary(u.id); return `<tr><td><b>${esc(u.name)}</b></td><td class="num">${s.done} / ${N}</td><td class="num">${s.cards}</td>${anyC ? `<td class="num">${num(s.hours)}</td>` : ''}</tr>` }).join('')}</tbody></table></div>` : ''}
-  ${cards.length ? cards.map(x => trCardView(x, true)).join('') : `<div class="card empty">${ico('inbox')}<div>${team.length ? 'ما وصلت بطاقات للحين.' : 'ما عندك قادة مرتبطين بك في المسار.'}</div></div>`}`;
+  ${rows.length ? `<div class="card tbl-wrap" style="margin-bottom:16px"><table><thead><tr><th>المتدرّب</th><th>محاور مكتملة</th><th>بطاقات مرسلة</th>${anyC ? '<th>ساعات معتمدة</th>' : ''}</tr></thead><tbody>${rows.map(({ u, t }) => { const s = trWith(t.id, () => trSummary(u.id)), N = (t.axes || []).length || 1; return `<tr><td><b>${esc(u.name)}</b>${many ? `<div class="small muted">${esc(t.title)}</div>` : ''}</td><td class="num"><bdi>${s.done} / ${N}</bdi></td><td class="num">${s.cards}</td>${anyC ? `<td class="num">${num(s.hours)}</td>` : ''}</tr>` }).join('')}</tbody></table></div>` : ''}
+  ${cards.length ? cards.map(x => trWith(x.track, () => trCardView(x, true))).join('') : `<div class="card empty">${ico('inbox')}<div>${team.length ? 'ما وصلت بطاقات للحين.' : 'ما عندك قادة مرتبطين بك في المسار.'}</div></div>`}`;
 }
 function trCardView(x, canAck) {
   const a = TR_AX(x.n);
@@ -7030,7 +7077,7 @@ function trCardView(x, canAck) {
    <b class="tr-cname">${esc(a.k.t)}</b>
    <dl class="tr-dl">${a.k.f.map((l, i) => `<dt>${esc(l)}</dt><dd>${esc((x.card.f || [])[i] || '—')}</dd>`).join('')}</dl>
    ${x.ack ? (x.ack.note ? `<div class="small muted">ملاحظتك: ${esc(x.ack.note)}</div>` : '')
-    : canAck ? `<div class="row" style="gap:8px;margin-top:8px"><input class="inp" id="tra_${x.u.id}_${x.n}" placeholder="ملاحظة قصيرة للقائد (اختياري)" maxlength="300" style="flex:1"><button class="btn sec" data-act="tr-ack" data-u="${x.u.id}" data-n="${x.n}">اطّلعت</button></div>` : ''}</article>`;
+    : canAck ? `<div class="row" style="gap:8px;margin-top:8px"><input class="inp" id="tra_${x.u.id}_${esc(TRACK.id)}_${x.n}" placeholder="ملاحظة قصيرة للقائد (اختياري)" maxlength="300" style="flex:1"><button class="btn sec" data-act="tr-ack" data-u="${x.u.id}" data-t="${esc(TRACK.id)}" data-n="${x.n}">اطّلعت</button></div>` : ''}</article>`;
 }
 
 /* ---------- مدير التدريب: متابعة المسار ---------- */
@@ -7175,14 +7222,15 @@ Object.assign(ACT, {
     trNotifyUp(`${(ME() || {}).name} أكمل ${TRACK.title}`, `<p>أكمل ${axN(TRACK.axes.length)}: ${TRACK.axes.map(a => esc(a.t)).join('، ')}.</p><p>الساعات المعتمدة: <b>${num(sm.hours)}</b>. وبطاقات التطبيق في صفحة المسار.</p>`);
     toast('أُرسلت بطاقة الإنجاز. جزاك الله خيرًا'); draw();
   },
-  'tr-ack'(t) {
+  // البطاقة في مسار الموظف لا في المسار المعروض للرئيس: يُكتب الاطلاع ويُرسل إشعاره من مساره
+  'tr-ack'(t) { trWith(t.dataset.t || trCurId(), () => {
     const p = trProg(t.dataset.u), n = t.dataset.n; if (!p || !p.axes[n]) return;
-    const note = fieldVal(`tra_${t.dataset.u}_${n}`);
+    const note = fieldVal(`tra_${t.dataset.u}_${TRACK.id}_${n}`);
     p.acks = p.acks || {}; p.acks[n] = { by: S.me, at: nowISO(), note };
     trSave(p, 'ack');
     notify(t.dataset.u, `اطّلع ${(ME() || {}).name} على بطاقتك: ${TR_AX(n).k.t}`, TRACK.title, note ? `<p>${esc(note)}</p>` : '<p>اطّلع رئيسك على بطاقة التطبيق.</p>', 'افتح المسار', 'employee:track');
-    toast('تم'); draw();
-  },
+    toast('تم');
+  }); draw() },
   'tr-who'(t) {
     const u = U(t.dataset.u), p = trProg(u.id); if (!p) return;
     const list = Object.entries(p.axes || {}).filter(([, a]) => a.card && a.card.at).map(([n, a]) => ({ u, n: +n, a, card: a.card, ack: (p.acks || {})[n] }));
@@ -7432,6 +7480,9 @@ function viewsOfRole(r) {
   const v = (NAV[r] || []).map(x => x[0]);
   if (r === 'employee') v.push('player', 'reader', ...Object.keys(EMP_GROUP_OF));
   if (r === 'linemgr') v.push('track', 'reports');
+  /* شاشات إدارة التدريب مجموعةٌ في admplus، فلا يجدها الانتقال بأسمائها
+     المفردة («libadmin»، «trackadm») ويعرض لمن جمع صفتين الرئيسيةَ بدلها. */
+  if (r === 'trainmgr' && typeof TM_GROUP_OF === 'object') v.push(...Object.keys(TM_GROUP_OF));
   return v;
 }
 /* هل يبلغ هذا المستخدمُ هذه الشاشة أصلًا؟ يُسأل قبل عرض زرٍّ يقود
@@ -7439,8 +7490,9 @@ function viewsOfRole(r) {
    مدير التدريب مجموعةٌ في admplus، فلا تظهر في NAV باسمها المفرد. */
 function canView(v) {
   const R = ((ME() || {}).roles) || [];
-  if (R.some(r => viewsOfRole(r).includes(v))) return true;
-  return R.includes('trainmgr') && typeof TM_GROUP_OF === 'object' && !!TM_GROUP_OF[v];
+  // معتمد الاتصال علمٌ لا صفة، فشاشته لا تقع في قائمة صفةٍ من صفاته
+  if (v === 'commvisits') return typeof isCommApprover === 'function' && !!isCommApprover(S.me);
+  return R.some(r => viewsOfRole(r).includes(v));
 }
 function roleForView(v) {
   const u = ME(); if (!u) return S.role;
@@ -9433,7 +9485,7 @@ function sanCtx() {
 
   // معتمد الاتصال المؤسسي علمٌ على الحساب لا صفة، فلا تراه القائمة أعلاه
   if (typeof isCommApprover === 'function' && isCommApprover(u.id)) safe('comm', () => {
-    const pend = DB.visits.filter(v => inc(v) && v.status === 'pending_comm');
+    const pend = DB.visits.filter(v => inc(v) && v.status === 'pending_comm' && v.userId !== u.id);
     L.push(`- أنت معتمد الاتصال المؤسسي: موافقتك المبدئية على طلبات الزيارات الميدانية تسبق اعتماد الرئيس المباشر، من «الاعتماد المبدئي للزيارات» (توافق أو تعيد الطلب أو ترفضه). بانتظار موافقتك المبدئية: ${pend.length ? cnt(pend.length, 'زيارة واحدة', 'زيارتان', 'زيارات', 'زيارة') : 'لا شيء'}.`);
     pend.slice(0, 8).forEach(v => L.push(`  • «${clip(v.org, 40)}» من ${(U(v.userId) || {}).name || ''}${v.date ? '، التاريخ المقترح ' + fmt(v.date) : ''}.`));
     act('commvisits', 'الاعتماد المبدئي للزيارات', 'go', { v: 'commvisits' });
@@ -9503,7 +9555,7 @@ function sanCtx() {
     const nd = needsByComp({ type: 'org' }).filter(r => r.train > 0).sort((a, b) => b.score - a.score).slice(0, 6);
     if (nd.length) L.push('- أعلى الاحتياجات التدريبية (تحليل الاحتياج):');
     nd.forEach(r => {
-      const rec = DB.courses.filter(c => c.cat === mapCompToCat(r.comp.id) && c.status === 'open' && inc(c)).map(c => c.title);
+      const rec = DB.courses.filter(c => c.cat === mapCompToCat(r.comp.id) && courseOpen(c) && inc(c)).map(c => c.title);
       L.push(`  • «${r.comp.name}»: ${emps(r.train)} بحاجة تدريبية، ${rec.length ? 'تقابلها دورة مفتوحة: «' + clip(rec[0], 40) + '»' : 'لا تقابلها دورة مفتوحة في الكتالوج'}.`);
     });
     if (typeof trNoTrack === 'function') { const nt = trNoTrack(); L.push(`- موظفون بلا مسار تدريبي: ${nt.length}${nt.length ? ' (' + nt.slice(0, 10).map(x => x.name).join('، ') + (nt.length > 10 ? '…' : '') + ')' : ''}.`) }
@@ -9516,8 +9568,8 @@ function sanCtx() {
     const k = computeKPIs(null, Y).filter(x => x.ok);
     if (k.length) L.push('- مؤشرات السنة: ' + k.map(x => `${x.name} ${txt(kpiFmt(x))}`).join('، ') + '.');
     // أرقام «لوحة التحكم» نفسها: إنجازات السنة وساعاتها ومن تدرّب
-    const ye = allEmployees(), yc = DB.completions.filter(c => inc(c) && String(c.date).slice(0, 4) === Y), yh = sum(yc.map(c => c.hours || 0));
-    L.push(`- إجمالي الساعات التدريبية في الجمعية هذه السنة: ${num(yh)} ساعة من ${yc.length} إتمام، بمتوسط ${num(ye.length ? yh / ye.length : 0, 1)} ساعة للموظف (${Math.round(yh / Math.max(1, ye.length * TARGET_H) * 100)}% من مستهدف الساعات). المتدربون النشطون: ${new Set(yc.map(c => c.userId)).size} من ${emps(ye.length)}.`);
+    const ye = allEmployees(), yc = hourRows(new Set(ye.map(x => x.id)), Y + '-01-01', Y + '-12-31'), yh = sum(yc.map(c => c.hours));
+    L.push(`- إجمالي الساعات التدريبية في الجمعية هذه السنة: ${num(yh)} ساعة من ${yc.length} إتمام ودورة خارجية معتمدة، بمتوسط ${num(ye.length ? yh / ye.length : 0, 1)} ساعة للموظف (${Math.round(yh / Math.max(1, ye.length * TARGET_H) * 100)}% من مستهدف الساعات). المتدربون النشطون: ${new Set(yc.map(c => c.userId)).size} من ${emps(ye.length)}.`);
     const M = TODAY().slice(0, 7), cs = DB.completions.filter(c => inc(c) && String(c.date).slice(0, 7) === M);
     L.push(`- هذا الشهر: ${cs.length} إتمام بـ${num(sum(cs.map(c => c.hours || 0)))} ساعة، و${DB.extreq.filter(x => inc(x) && x.status === 'approved' && String(x.date).slice(0, 7) === M).length} دورة خارجية معتمدة، و${DB.visits.filter(v => inc(v) && v.status === 'closed' && String(v.date).slice(0, 7) === M).length} زيارة مغلقة.`);
     const tops = DB.depts.filter(d => !d.parent && inc(d));
@@ -9885,7 +9937,9 @@ body.has-sanad .content{padding-bottom:108px}
   if(location.hash==='#login')S.gate='login';
   S.booting=true;draw();
   const slow=setTimeout(()=>{const m=document.querySelector('.dl-bt-msg');if(m)m.textContent='الاتصال أبطأ من المعتاد… ما زلنا نحاول'},6000);
-  try{const m=await api('/api/me');S.role=m.role;S.mustChange=!!m.mustChange;await loadAll();clearTimeout(slow);S.booting=false;doLogin(m.user.id);if(S.mustChange)askPwChange(true)}
+  try{const m=await api('/api/me');S.role=m.role;S.mustChange=!!m.mustChange;
+    if(S.mustChange){clearTimeout(slow);S.booting=false;S.gate='login';S.pwThen=m.user.id;draw();askPwChange(true)}
+    else{await loadAll();clearTimeout(slow);S.booting=false;doLogin(m.user.id)}}
   catch(e){clearTimeout(slow);markIn(0);S.booting=false;draw();loadPublicStats()}
   setInterval(poll,3000);
   window.addEventListener('beforeunload',()=>{if(ALLC().some(c=>diffCol(c).length))flush()});

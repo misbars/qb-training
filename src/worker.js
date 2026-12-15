@@ -113,12 +113,12 @@ class Store {
 
 async function session(req, S) {
   const m = /(?:^|;\s*)qbs=([a-f0-9]+)/.exec(req.headers.get('Cookie') || ''); if (!m) return null;
-  const s = await S.db.prepare('SELECT * FROM sessions WHERE token=?').bind(m[1]).first(); if (!s) return null;
+  const s = await S.db.prepare('SELECT s.*, a.must_change FROM sessions s LEFT JOIN auth a ON a.user_id = s.user_id WHERE s.token=?').bind(m[1]).first(); if (!s) return null;
   if (Date.now() - s.created > SESSION_DAYS * 864e5) { await S.db.prepare('DELETE FROM sessions WHERE token=?').bind(s.token).run(); return null }
   const u = await S.user(s.user_id); if (!u || u.active === false) return null;
   let role = req.headers.get('X-Role');
   if (!role || !u.roles.includes(role)) role = ROLE_PRI.find(r => u.roles.includes(r));
-  return { token: s.token, user: u, role };
+  return { token: s.token, user: u, role, mustChange: !!s.must_change };
 }
 
 // سياق الترشيح: فريق الرئيس المباشر يُحسب مرة واحدة لكل طلب
@@ -173,8 +173,9 @@ async function readCtx(ses, S) {
   };
   const commOnFor = uid => {
     if (!commOn) return false;
-    const t = users.find(u => u.id === uid), ap = effective();
-    return !(t && t.managerId && ap.length === 1 && ap[0].id === t.managerId);
+    // ولا يعتمد أحدٌ طلبه: إن لم يبقَ معتمدٌ غير صاحب الطلب طُويت المحطة
+    const t = users.find(u => u.id === uid), ap = effective().filter(a => a.id !== uid);
+    return !(!ap.length || (t && t.managerId && ap.length === 1 && ap[0].id === t.managerId));
   };
   /* برامج المدرب: ما أُسند إلى ملفه (trainerId) من دورات مسجلة ومواد
      ومقروءة ودورات حضورية، ودروسُ دوراته المسجلة (التقدّم يُسجَّل بالدرس).
@@ -425,6 +426,46 @@ async function notifyRow(S, to, subj, title, body, cta, go) {
   return put(S, 'mails', id, { id, to, subj, title, body, cta: cta || '', go: go || '', date: today(), at: now(), unread: true, from: 'منصة التطوير والتدريب', demo: false }, to);
 }
 
+/* المقاعد وقائمة الانتظار في الخادم: كانت الترقية تجري في متصفح من ألغى،
+   والموظف لا يرى صفوف زملائه كاملة ولا يملك كتابتها، فيُحفظ إلغاؤه ويبقى
+   المقعد فارغًا والمنتظرون مكانهم، ثم يسبقهم أول من يسجّل. */
+const ACTIVE_ENR = ['registered', 'attended', 'completed'];
+async function seatState(S, courseId) {
+  const cr = await S.row('courses', String(courseId || ''));
+  if (!cr || cr.deleted || cr.obj.seats == null) return null;
+  const { results } = await S.db.prepare("SELECT id, data FROM rows WHERE col='enrolls' AND deleted=0 AND json_extract(data,'$.courseId')=? ORDER BY json_extract(data,'$.at'), rowid").bind(String(courseId)).all();
+  const rs = results.map(r => { try { return { id: r.id, o: JSON.parse(r.data) } } catch (e) { return null } }).filter(Boolean);
+  return { course: cr.obj, used: rs.filter(r => ACTIVE_ENR.includes(r.o.status)).length, wait: rs.filter(r => r.o.status === 'waitlist') };
+}
+// تاريخ اليوم في الرياض: الدورات بتاريخها المحلي، وUTC يتأخر عنه ثلاث ساعات
+const todayKSA = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+async function enrollGate(S, o) {
+  const cr = await S.row('courses', String(o.courseId || ''));
+  if (!cr || cr.deleted) return 'الدورة غير موجودة';
+  const c = cr.obj;
+  if (c.status && c.status !== 'open') return 'التسجيل في هذه الدورة مغلق';
+  if (!c.date || String(c.date).slice(0, 10) < todayKSA()) return 'مضى موعد هذه الدورة، فلا تسجيل فيها';
+  if (o.status === 'registered') {
+    const st = await seatState(S, o.courseId);
+    if (st && (st.used >= st.course.seats || st.wait.length)) return 'اكتملت مقاعد الدورة أو لها قائمة انتظار: سجّل في قائمة الانتظار';
+  }
+  return true;
+}
+async function promoteWait(S, courseId, by) {
+  const st = await seatState(S, courseId);
+  // دورةٌ مضى موعدها لا يُرقّى إليها أحد: إلغاءٌ بعدها لا يفتح مقعدًا
+  if (!st || !st.course.date || String(st.course.date).slice(0, 10) < todayKSA()) return;
+  let left = st.course.seats - st.used;
+  for (const w of st.wait) {
+    if (left <= 0) break;
+    if (!(await put(S, 'enrolls', w.id, { ...w.o, status: 'registered' }, by))) continue;
+    left--;
+    await notifyRow(S, w.o.userId, `توفر مقعد: ${st.course.title}`, 'تم نقلك من قائمة الانتظار',
+      `<p>توفر مقعد في دورة <b>${esc(st.course.title)}</b> وتم تسجيلك فيها.</p>`, 'عرض تدريبي', 'my-learning');
+    await S.log(by, 'system', 'promote', 'enrolls', w.id, 1, st.course.title);
+  }
+}
+
 // إصدار إنجاز الدورة المسجّلة: مرة واحدة، بساعات الدورة ورقم شهادة من الخادم
 /* دورةٌ بلا اختبار كانت تُصدر شهادةً برقمٍ رسميّ وساعاتٍ في السجل، بناءً
    على إقرار الموظف نفسه أنه شاهد. فبابٌ مكتوبٌ عليه «غير مُتحقَّق» يُخرج
@@ -662,7 +703,13 @@ async function sync(ses, S, ops) {
       await S.log(ses.user.id, ses.role, 'invalid', col, id, 0, sane);
       continue;
     }
-    const verdict = authorize(ses, col, curObj, newObj, del, ctx);
+    const verdict0 = authorize(ses, col, curObj, newObj, del, ctx);
+    /* من يسجّل نفسه: لا في دورةٍ مضى موعدها أو أُغلق تسجيلها (كان يُقبل ويصله
+       تأكيد)، ولا يأخذ مقعدًا والدورة ممتلئة أو لها منتظرون، بل يدخل الانتظار.
+       وإدارة التدريب تسجّل من شاءت متى شاءت، كتسجيل حضورٍ بعد الدورة. */
+    const verdict = verdict0 === true && col === 'enrolls' && !curObj && !del && newObj.userId === ses.user.id && ses.role !== 'trainmgr'
+      ? await enrollGate(S, newObj)
+      : verdict0;
     if (verdict === 'skip') { results.push({ col, id, ok: true, ver: curVer }); continue }
     if (verdict !== true) {
       results.push({ col, id, ok: false, denied: true, reason: verdict, ver: curVer, data: vis(col, curObj) });
@@ -699,6 +746,9 @@ async function sync(ses, S, ops) {
     if (col !== 'audit') await S.log(ses.user.id, ses.role, del ? 'delete' : (curObj ? 'update' : 'insert'), col, id, 1, changed(curObj, newObj).slice(0, 8).join(','));
     if (col === 'users' && !del && newObj.email) await ensureAuth(S, newObj);
     if (col === 'retakes' && !del && newObj.status === 'approved' && !(curObj && curObj.status === 'approved')) await rewatchReset(S, newObj, ses.user.id);
+    // مقعدٌ فرغ بإلغاءٍ أو حذف، أو مقاعد زِيدت: يترقّى أقدم المنتظرين
+    if (col === 'enrolls' && curObj && ACTIVE_ENR.includes(curObj.status) && (del || !ACTIVE_ENR.includes(newObj.status))) await promoteWait(S, curObj.courseId, ses.user.id);
+    if (col === 'courses' && !del && curObj && newObj.seats != null && (curObj.seats == null || newObj.seats > curObj.seats)) await promoteWait(S, id, ses.user.id);
     /* الحساب الموقوف أو المحذوف تُلغى جلساته. كانت تُعلَّق فقط: تُرفض ما
        دام موقوفًا، ثم تعود صالحةً كما هي إن أُعيد تفعيله أو أُنشئ من جديد. */
     if (col === 'users' && (del || newObj.active === false)) await S.db.prepare('DELETE FROM sessions WHERE user_id=?').bind(id).run();
@@ -943,7 +993,11 @@ async function api(req, env, url) {
 
   const ses = await session(req, S);
   if (!ses) return json({ error: 'انتهت الجلسة، سجّل الدخول من جديد' }, 401);
-  if (p === '/api/me') { const a = await S.db.prepare('SELECT must_change FROM auth WHERE user_id=?').bind(ses.user.id).first(); return json({ user: ses.user, role: ses.role, mustChange: !!(a && a.must_change) }) }
+  if (p === '/api/me') return json({ user: ses.user, role: ses.role, mustChange: ses.mustChange });
+  /* كلمة المرور المؤقتة يعرفها من أصدرها ومن سلّمها. كان تغييرها مطلوبًا في
+     النافذة وحدها، فيغلقها Esc ويتنقّل صاحبها في المنصة كلها بها والخادم
+     يقبل. لا يُقبل الآن ما سوى تغييرها حتى تتغيّر (والخروج قبل هذا الحدّ). */
+  if (ses.mustChange && p !== '/api/password/change') return json({ error: 'غيّر كلمة المرور المؤقتة أولًا', mustChange: true }, 403);
   if (p === '/api/progress' && req.method === 'POST') return watchTick(ses, S, await req.json().catch(() => ({})));
   if (p === '/api/exam' && req.method === 'POST') return examSubmit(ses, S, await req.json().catch(() => ({})));
   if (p === '/api/lib/claim' && req.method === 'POST') return libClaim(ses, S, await req.json().catch(() => ({})));
@@ -1104,7 +1158,8 @@ export default {
     if (url.pathname.startsWith('/read/')) {
       try {
         await ensureReady(env.DB);
-        if (!(await session(req, new Store(env.DB)))) return secure(new Response('سجّل الدخول أولًا', { status: 401, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } }));
+        const rs = await session(req, new Store(env.DB));
+        if (!rs || rs.mustChange) return secure(new Response('سجّل الدخول أولًا', { status: 401, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } }));
         const r = await env.ASSETS.fetch(req);
         if (r.status !== 200 || !/^image\//.test(r.headers.get('Content-Type') || '')) return secure(new Response('غير موجود', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } }));
         const h = new Headers(r.headers); h.set('Cache-Control', 'private, max-age=3600'); h.set('Vary', 'Cookie');

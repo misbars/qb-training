@@ -23,6 +23,9 @@ function viewsOfRole(r) {
   const v = (NAV[r] || []).map(x => x[0]);
   if (r === 'employee') v.push('player', 'reader', ...Object.keys(EMP_GROUP_OF));
   if (r === 'linemgr') v.push('track', 'reports');
+  /* شاشات إدارة التدريب مجموعةٌ في admplus، فلا يجدها الانتقال بأسمائها
+     المفردة («libadmin»، «trackadm») ويعرض لمن جمع صفتين الرئيسيةَ بدلها. */
+  if (r === 'trainmgr' && typeof TM_GROUP_OF === 'object') v.push(...Object.keys(TM_GROUP_OF));
   return v;
 }
 /* هل يبلغ هذا المستخدمُ هذه الشاشة أصلًا؟ يُسأل قبل عرض زرٍّ يقود
@@ -30,8 +33,9 @@ function viewsOfRole(r) {
    مدير التدريب مجموعةٌ في admplus، فلا تظهر في NAV باسمها المفرد. */
 function canView(v) {
   const R = ((ME() || {}).roles) || [];
-  if (R.some(r => viewsOfRole(r).includes(v))) return true;
-  return R.includes('trainmgr') && typeof TM_GROUP_OF === 'object' && !!TM_GROUP_OF[v];
+  // معتمد الاتصال علمٌ لا صفة، فشاشته لا تقع في قائمة صفةٍ من صفاته
+  if (v === 'commvisits') return typeof isCommApprover === 'function' && !!isCommApprover(S.me);
+  return R.some(r => viewsOfRole(r).includes(v));
 }
 function roleForView(v) {
   const u = ME(); if (!u) return S.role;
