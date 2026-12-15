@@ -44,7 +44,7 @@ function sanReqLines(u, clip) {
       waitlist: past ? `في قائمة الانتظار لـ${n} وموعدها مضى (${fmt(c.date)})، فلن ينتقل منها إلى مقعد.` : `في قائمة الانتظار لـ${n}، ومقعده غير مؤكّد. موعدها ${when(c)}، وإن فرغ مقعد قبله انتقل إليه تلقائيًا بالأسبق ووصله إشعار.`,
       pending_lm: `طلب تسجيله في ${n} عند ${mgN} لاعتماده، ومقعده غير مؤكّد بعد.`,
       pending_tm: e.by && e.by !== u.id ? `رشّحه ${first(U(e.by)) || 'رئيسه'} لـ${n}، والترشيح عند إدارة التدريب لاعتماده، ومقعده غير مؤكّد بعد.` : `طلب تسجيله في ${n} عند إدارة التدريب لاعتماده.`,
-      rejected: recent(e.at) ? `لم يُعتمد طلب تسجيله في ${n}.` : null,
+      rejected: recent(e.at) ? `رُفض طلب تسجيله في ${n}، وسبب الرفض إن كُتب وصله في إشعاراته.` : null,
     }[e.status];
     if (s) L.push(s);
   });
@@ -70,7 +70,7 @@ function sanReqLines(u, clip) {
       pending: `${n}: عند إدارة التدريب لاعتمادها.`, submitted: `${n}: عند إدارة التدريب لاعتمادها.`,
       returned: `${n}: أعادتها إدارة التدريب للتعديل${noteOf(x)}.`,
       approved: recent(x.decidedAt || x.at) ? `${n}: اعتُمدت وأُضيفت ساعاتها إلى سجله.` : null,
-      rejected: recent(x.decidedAt || x.at) ? `${n}: لم تُعتمد${noteOf(x)}.` : null,
+      rejected: recent(x.decidedAt || x.at) ? `${n}: رُفضت${noteOf(x)}.` : null,
     }[x.status];
     if (s) L.push(s);
   });
@@ -159,6 +159,7 @@ function sanCtx() {
 
   if (R.includes('linemgr')) safe('linemgr', () => {
     const team = directs(u.id).filter(inc);
+    if (S.role === 'linemgr' && S.view === 'track') L.splice(1, 0, '- هو الآن في «بطاقات فريقي» رئيسًا: يقرأ فيها بطاقات التطبيق التي أرسلها فريقه، ويكتب للموظف ملاحظة إن شاء، ثم يضغط «اطّلعت» فيصله إشعار. وبطاقته هو في مساره، لا في هذه الصفحة.');
     L.push(`- فريقك المباشر: ${emps(team.length)}.`);
     // ملخّصٌ صريح بالفريقين أولًا: النموذج الصغير يخلط إن استنتجهما من السطور وحده
     const needs = team.slice(0, 25).filter(m => gapsOfEmp(m).some(isTrainNeed)), rest = team.slice(0, 25).filter(m => !needs.includes(m));
@@ -176,7 +177,8 @@ function sanCtx() {
     const ids = new Set(team.map(m => m.id));
     DB.visits.filter(v => inc(v) && ids.has(v.userId) && ['submitted', 'reported', 'pending_lm'].includes(v.status)).slice(0, 8).forEach(v => {
       const since = v.status === 'reported' ? v.repAt : v.lmAt || v.at;
-      L.push(`  • ${v.status === 'reported' ? 'تقرير زيارة' : 'زيارة'} «${clip(v.org, 40)}» من ${(U(v.userId) || {}).name || ''} تنتظر اعتمادك${since ? ago(dBetween(String(since).slice(0, 10), TODAY())) : ''}.`);
+      const w = since ? ago(dBetween(String(since).slice(0, 10), TODAY())) : '', who = (U(v.userId) || {}).name || '';
+      L.push(v.status === 'reported' ? `  • تقرير زيارة «${clip(v.org, 40)}» من ${who} ينتظر اعتمادك${w}، وباعتماده تُغلق الزيارة.` : `  • زيارة «${clip(v.org, 40)}» من ${who} تنتظر تصريحك${w}، ولا يذهب قبله.`);
     });
     const nm = x => (U(x) || {}).name || '';
     DB.enrolls.filter(e => inc(e) && ids.has(e.userId) && e.status === 'pending_lm').slice(0, 6).forEach(e =>
@@ -188,7 +190,7 @@ function sanCtx() {
     const ev = evalsDue().filter(x => x.state === 'due' && ids.has(x.u.id));
     L.push(ev.length ? `- تقييمات أثر مستحقة عليك (من «فريقي» ← «تقييم الأثر»): ${ev.slice(0, 6).map(x => `${x.u.name} في «${clip(titleOf(x.cp.kind, x.cp.refId), 34)}» بعد ${x.days} يومًا`).join('، ')}.` : '- لا تقييمات أثر مستحقة عليك الآن.');
     const noms = DB.enrolls.filter(e => inc(e) && e.by === u.id && e.userId !== u.id);
-    const NS = { pending_tm: 'عند إدارة التدريب', registered: 'اعتُمد ومقعده مؤكّد', waitlist: 'اعتُمد وهو في قائمة الانتظار', rejected: 'لم يُعتمد', completed: 'أتمّ الدورة', attended: 'حضر' };
+    const NS = { pending_tm: 'عند إدارة التدريب', registered: 'اعتُمد ومقعده مؤكّد', waitlist: 'اعتُمد وهو في قائمة الانتظار', rejected: 'رُفض', completed: 'أتمّ الدورة', attended: 'حضر' };
     if (noms.length) L.push(`- ترشيحاتك: ${noms.slice(0, 6).map(e => `${nm(e.userId)} لـ«${clip((courseById(e.courseId) || {}).title, 34)}»: ${NS[e.status] || 'أُلغي'}`).join('، ')}.`);
     act('team', 'فريقي', 'navgo', { v: 'linemgr:team' }); act('lmvisits', 'اعتماد الزيارات', 'navgo', { v: 'linemgr:lmvisits' });
     act('team_cards', 'بطاقات فريقي', 'navgo', { v: 'linemgr:track' });
