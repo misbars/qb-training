@@ -376,13 +376,15 @@ async function sanUsageLoad() {
   SAN.uLoading = false; if (S.view === 'adm-set') draw();
 }
 function sanAdmCard() {
-  const c = Object.assign({ on: true, userDay: 15, dayCap: 9000 }, DB.settings.sanad || {}), u = SAN.usage;
+  // حالة التشغيل من الخادم: فيها ما تبدأ به البيئة إن لم يحفظ المسؤول شيئًا
+  const c = Object.assign({ userDay: 15, dayCap: 9000 }, DB.settings.sanad || {}), u = SAN.usage;
+  c.on = u && u.conf ? u.conf.on : typeof c.on === 'boolean' ? c.on : SAN.on;
   if (!u && !SAN.uLoading) setTimeout(sanUsageLoad, 0);
   const t = u && u.today, cap = (u && u.conf && u.conf.dayCap) || c.dayCap, used = t ? t.neurons : 0, pc = Math.min(100, Math.round(used / Math.max(1, cap) * 100));
   const days = u && u.days ? u.days.slice(0, 7) : [];
   return `<div class="grid g2" style="margin-top:36px">
   <section class="card pad"><h3>سَنَد، مساعد المنصة</h3><div class="h-sub">نماذج Workers AI داخل Cloudflare، بلا مفتاح ولا اشتراك. الحصة المجانية <span style="white-space:nowrap">10,000 وحدة</span> يوميًّا، والسؤال الواحد بين 40 <span style="white-space:nowrap">و100 وحدة</span>، ونحو 70 في المتوسط.</div><div style="margin-top:12px">
-   <label class="chk"><input type="checkbox" id="sn_on" ${c.on !== false ? 'checked' : ''}>تشغيل سند لكل المستخدمين</label>
+   <label class="chk"><input type="checkbox" id="sn_on" ${c.on ? 'checked' : ''}>تشغيل سند لكل المستخدمين</label>
    <div class="fgrid" style="margin-top:10px"><div class="field"><label for="sn_ud">أسئلة لكل مستخدم في اليوم</label><input class="inp" id="sn_ud" type="number" min="1" max="100" value="${+c.userDay || 15}"></div>
    <div class="field"><label for="sn_dc">حدّ الجمعية اليومي (وحدة)</label><input class="inp" id="sn_dc" type="number" min="500" max="10000" step="100" value="${+c.dayCap || 9000}"></div></div>
    <div class="ins">إذا بلغ الاستهلاك 70% من حدّ اليوم ينتقل سند إلى نموذجٍ أخفّ، وإذا بلغ الحدّ توقّف إلى الغد. والمحادثات لا يقرؤها أحد من داخل المنصة، ولا تدخل في النسخ الاحتياطي.</div>

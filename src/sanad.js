@@ -24,7 +24,7 @@ const M_MAIN = '@cf/qwen/qwen3.8-27b', M_LITE = '@cf/google/gemma-4-26b-a4b-it';
 const PRICE = { [M_MAIN]: [0.45, 3.2], [M_LITE]: [0.1, 0.3] };
 const NEURON_USD = 0.011 / 1000;
 export const FREE_DAY = 10000;               // الحصة المجانية اليومية من Cloudflare
-const DEF = { on: true, userDay: 15, dayCap: 9000 };
+const DEF = { userDay: 15, dayCap: 9000 };
 const LITE_AT = 0.7;                          // بعد 70% من حدّ اليوم يُستعمل الأخف
 const Q_MAX = 600, CTX_MAX = 7000, HIST = 6, KEEP = 40, OUT_MAX = 450, A_MAX = 1800;
 const ACTS = ['go', 'navgo', 'navteam', 'openlib', 'rate', 'emp-visit', 'visit-report', 'tr-axis', 'tr-ask', 'tr-open', 'ext-new', 'visit-new', 'team-assess'];
@@ -33,10 +33,12 @@ const KEY_RE = /^[a-z][a-z0-9_]{0,23}$/, VAL_RE = /^[A-Za-z0-9_:|.\-]{0,100}$/;
 const day = () => new Date().toISOString().slice(0, 10);   // اليوم بتوقيت Cloudflare (يتجدد الرصيد عند منتصف الليل UTC)
 const clampInt = (v, lo, hi, d) => { v = Math.round(+v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d };
 
-export function sanadConf(st) {
+/* التشغيل: ما حفظه مسؤول النظام إن حفظ، وإلا ما تقوله البيئة. فالإنتاج يبدأ
+   موقوفًا حتى يُعتمد سند، والتجربة تبدأ مشغّلة (SANAD_DEFAULT في wrangler.toml). */
+export function sanadConf(st, env) {
   const s = (st && st.sanad) || {};
   return {
-    on: s.on !== false && DEF.on,
+    on: typeof s.on === 'boolean' ? s.on : !!env && env.SANAD_DEFAULT === 'on',
     userDay: clampInt(s.userDay, 1, 100, DEF.userDay),
     dayCap: clampInt(s.dayCap, 500, FREE_DAY, DEF.dayCap),
   };
@@ -275,7 +277,7 @@ async function readChat(S, uid) {
 }
 
 export async function sanadApi(req, env, S, ses, st, sub, json) {
-  const conf = sanadConf(st), uid = ses.user.id;
+  const conf = sanadConf(st, env), uid = ses.user.id;
 
   if (sub === '/usage') {
     // مسؤول النظام: أرقامٌ فقط. لا نص محادثة ولا اسم مستخدم
