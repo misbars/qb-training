@@ -1,7 +1,8 @@
 /* سَنَد — مساعد المنصة.
-   يعمل بنماذج Workers AI داخل Cloudflare نفسها، فلا يخرج سؤالٌ ولا سياقٌ
-   إلى جهةٍ أخرى. ولا يكتب في سجلات المنصة شيئًا: يجيب ويدلّ على الزر،
-   والمستخدم هو من يضغط.
+   يعمل بنماذج Workers AI داخل Cloudflare نفسها. وإن وُضع المفتاح السرّي
+   GEMINI_API_KEY جرّب Gemini (طبقة Google المجانية) أولًا ثم رجع إلى
+   Workers AI، وحينها يخرج السؤال وسياقه إلى Google. ولا يكتب في سجلات
+   المنصة شيئًا: يجيب ويدلّ على الزر، والمستخدم هو من يضغط.
 
    الخصوصية: المحادثات في جدولٍ خاص خارج «rows»، فلا تصل إليها المزامنة
    ولا الترشيح ولا النسخ الاحتياطي ولا شاشة مسؤول النظام. ولا يُقرأ منها
@@ -144,6 +145,36 @@ function textOf(r) {
 
 const later = ms => new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms));
 
+// Gemini: الأحدث من Flash ثم الأخف منه. حصته المجانية عند Google لا تمسّ حصة Cloudflare،
+// ولا تُحتسب له وحدات. GEMINI_BASE للفحص المحلي بخادمٍ وهمي فقط
+export const G_MODELS = ['gemini-flash-latest', 'gemini-flash-lite-latest'];
+export async function askGemini(env, model, messages) {
+  const contents = [];
+  for (const m of messages.slice(1)) {
+    const role = m.role === 'assistant' ? 'model' : 'user';
+    if (!contents.length && role === 'model') continue;           // تبدأ المحادثة عنده بالمستخدم
+    const last = contents[contents.length - 1];
+    if (last && last.role === role) last.parts[0].text += '\n\n' + m.content; // ولا يتتابع دوران من جهةٍ واحدة
+    else contents.push({ role, parts: [{ text: m.content }] });
+  }
+  const url = `${env.GEMINI_BASE || 'https://generativelanguage.googleapis.com/v1beta'}/models/${model}:generateContent`;
+  const call = async think => {
+    const generationConfig = { temperature: 0.3, maxOutputTokens: think ? OUT_MAX : 2048 };
+    if (think) generationConfig.thinkingConfig = { thinkingBudget: 0 }; // بلا تفكيرٍ يأكل حدّ الجواب
+    const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: messages[0].content }] }, contents, generationConfig }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(`gemini ${r.status} ${String((j.error && j.error.message) || '').slice(0, 160)}`); e.status = r.status; throw e }
+    return j;
+  };
+  let j;
+  try { j = await call(true) } catch (e) { if (e.status === 400 && /think/i.test(e.message)) j = await call(false); else throw e }
+  const c = j.candidates && j.candidates[0];
+  const text = ((c && c.content && c.content.parts) || []).filter(p => !p.thought).map(p => p.text || '').join('');
+  const u = j.usageMetadata || {};
+  return { r: { response: text, usage: { prompt_tokens: u.promptTokenCount || 0, completion_tokens: u.candidatesTokenCount || 0 } }, model, free: 1 };
+}
+
 async function ask(env, model, messages) {
   if (env.SANAD_FAKE === '1') {
     // للتجربة المحلية وحدها: لا نموذج في الحاوية. يعيد جوابًا ثابتًا فيه زرّ أول
@@ -267,7 +298,9 @@ export async function sanadApi(req, env, S, ses, st, sub, json) {
 
   // حدّ الجمعية اليومي أولًا، ثم حجزُ سؤالٍ من حدّ المستخدم ذرّيًّا قبل استدعاء النموذج
   const t = await usedToday(S);
-  if (t.neurons >= conf.dayCap) return json({ error: 'سند خلّص رصيده اليوم. ارجع له بكرة.', left: 0, out: 1 }, 429);
+  // حدّ اليوم حدُّ Workers AI وحده؛ ومع مفتاح Gemini يبقى سند يجيب منه
+  const gem = !!env.GEMINI_API_KEY && env.SANAD_FAKE !== '1', capped = t.neurons >= conf.dayCap;
+  if (capped && !gem) return json({ error: 'سند خلّص رصيده اليوم. ارجع له بكرة.', left: 0, out: 1 }, 429);
   const D = day();
   const got = await S.db.prepare(`INSERT INTO sanad_usage(day,user_id,n) VALUES(?1,?2,1)
       ON CONFLICT(day,user_id) DO UPDATE SET n=n+1 WHERE n<?3 RETURNING n`).bind(D, uid, conf.userDay).first();
@@ -284,11 +317,13 @@ export async function sanadApi(req, env, S, ses, st, sub, json) {
   const messages = [{ role: 'system', content: sys }, ...hist, { role: 'user', content: q }];
   const inChars = messages.reduce((s, m) => s + m.content.length, 0);
 
-  let res = null, spent = 0, lite = 0, out = 0;
+  let res = null, spent = 0, lite = 0, out = 0, gOut = 0;
   const first = t.neurons >= conf.dayCap * LITE_AT ? M_LITE : M_MAIN;
-  for (const model of first === M_MAIN ? [M_MAIN, M_LITE] : [M_LITE]) {
+  const plan = (gem ? G_MODELS : []).concat(capped ? [] : first === M_MAIN ? [M_MAIN, M_LITE] : [M_LITE]);
+  for (const model of plan) {
+    const g = G_MODELS.includes(model);
     try {
-      res = await ask(env, model, messages);
+      res = g ? await Promise.race([askGemini(env, model, messages), later(20000)]) : await ask(env, model, messages);
       const txt = textOf(res.r);
       if (!txt.trim()) throw new Error('empty');
       break;
@@ -296,6 +331,8 @@ export async function sanadApi(req, env, S, ses, st, sub, json) {
       const msg = String(e && e.message || e);
       console.error('sanad', model, msg.slice(0, 120));
       res = null;
+      // Gemini: حصته عند Google، ورفضه لا يكلّف شيئًا؛ يُنتقل إلى ما بعده
+      if (g) { if (e && e.status === 429) gOut++; continue }
       // نفدت حصة الحساب اليومية عند Cloudflare (وهي مشتركة بين كل عمّال الحساب): النماذج كلها ترفض إلى منتصف الليل UTC
       if (/\b4006\b|daily free allocation/.test(msg)) { out = 1; break }
       // المحاولة الفاشلة قد تُحتسب عند Cloudflare؛ تُقدَّر بالدخل وحده
@@ -305,12 +342,12 @@ export async function sanadApi(req, env, S, ses, st, sub, json) {
   if (!res) {
     await refund();
     await S.db.prepare('UPDATE sanad_usage SET neurons=neurons+? WHERE day=? AND user_id=?').bind(spent, D, uid).run();
-    if (out) return json({ error: 'سند خلّص رصيده اليوم. ارجع له بكرة.', left: 0, out: 1 }, 429);
+    if (out || (capped && gOut === G_MODELS.length)) return json({ error: 'سند خلّص رصيده اليوم. ارجع له بكرة.', left: 0, out: 1 }, 429);
     return json({ error: 'سند مشغول الحين، جرّب بعد شوي.' }, 503);
   }
   const raw = textOf(res.r);
-  spent += neuronsOf(res.model, res.r.usage, { in: inChars, out: raw.length });
-  if (res.model === M_LITE) lite = 1;
+  if (!res.free) spent += neuronsOf(res.model, res.r.usage, { in: inChars, out: raw.length });
+  if (res.model === M_LITE || res.model === G_MODELS[1]) lite = 1;
   const { text, b: btns } = pickButtons(raw, acts);
   const a = tidy(text) || 'ما عندي جواب واضح لهذا. جرّب تسأل بصيغة ثانية.';
   await S.db.prepare('UPDATE sanad_usage SET neurons=neurons+?, lite=lite+? WHERE day=? AND user_id=?').bind(spent, lite, D, uid).run();
