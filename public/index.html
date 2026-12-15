@@ -9427,6 +9427,14 @@ function sanCtx() {
     act('record', 'سجلي التدريبي', 'go', { v: 'record' });
   });
 
+  // معتمد الاتصال المؤسسي علمٌ على الحساب لا صفة، فلا تراه القائمة أعلاه
+  if (typeof isCommApprover === 'function' && isCommApprover(u.id)) safe('comm', () => {
+    const pend = DB.visits.filter(v => inc(v) && v.status === 'pending_comm');
+    L.push(`- أنت معتمد الاتصال المؤسسي: موافقتك المبدئية على طلبات الزيارات الميدانية تسبق اعتماد الرئيس المباشر، من «الاعتماد المبدئي للزيارات» (توافق أو تعيد الطلب أو ترفضه). بانتظار موافقتك المبدئية: ${pend.length ? cnt(pend.length, 'زيارة واحدة', 'زيارتان', 'زيارات', 'زيارة') : 'لا شيء'}.`);
+    pend.slice(0, 8).forEach(v => L.push(`  • «${clip(v.org, 40)}» من ${(U(v.userId) || {}).name || ''}${v.date ? '، التاريخ المقترح ' + fmt(v.date) : ''}.`));
+    act('commvisits', 'الاعتماد المبدئي للزيارات', 'go', { v: 'commvisits' });
+  });
+
   if (R.includes('linemgr')) safe('linemgr', () => {
     const team = directs(u.id).filter(inc);
     L.push(`- فريقك المباشر: ${emps(team.length)}.`);
@@ -9434,10 +9442,14 @@ function sanCtx() {
     const needs = team.slice(0, 25).filter(m => gapsOfEmp(m).some(isTrainNeed)), rest = team.slice(0, 25).filter(m => !needs.includes(m));
     if (needs.length) L.push(`- منهم ${needs.length === 1 ? 'موظف واحد' : emps(needs.length)} بحاجة تدريبية (فجوات مسجّلة): ${needs.map(m => m.name).join('، ')}.`);
     if (rest.length) L.push(`- ${needs.length ? 'وبلا' : 'كلهم بلا'} فجوات تدريبية مسجّلة: ${rest.map(m => m.name).join('، ')}.`);
+    // التقييم الذاتي صريحًا بالاسم: استنتاجه من «كفايات غير مقيّمة» كان يُدخل من قيّم نفسه فيمن لم يقيّم
+    const selfDone = m => DB.assess.some(a => a.empId === m.id && a.self != null);
+    const sd = team.slice(0, 25).filter(selfDone), sn = team.slice(0, 25).filter(m => !selfDone(m));
+    L.push(`- التقييم الذاتي للكفايات: ${sd.length ? 'قيّم نفسه ' + sd.map(m => m.name).join('، ') : 'لم يقيّم أحدٌ نفسه بعد'}.${sd.length && sn.length ? ` ولم يقيّم نفسه بعد: ${sn.map(m => m.name).join('، ')}.` : sd.length ? ' وكلهم قيّموا أنفسهم.' : ''}`);
     team.slice(0, 25).forEach(m => {
       const gs = gapsOfEmp(m), tn = gs.filter(isTrainNeed).map(g => (compById(g.jc.compId) || {}).name).filter(Boolean);
       const un = gs.filter(g => g.state === 'unrated').length, w = gs.some(g => g.a && g.a.self != null && g.a.mgr == null);
-      L.push(`  • ${m.name}: ${tn.length ? 'فجوات تدريبية في ' + tn.slice(0, 4).join('، ') : 'لا فجوات تدريبية مسجّلة'}${un ? `، ${cnt(un, 'كفاية واحدة', 'كفايتان', 'كفايات', 'كفاية')} غير مقيّمة` : ''}${w ? '، قيّم نفسه وينتظر تقييمك' : ''}.`);
+      L.push(`  • ${m.name}: ${selfDone(m) ? 'قيّم نفسه' : 'لم يقيّم نفسه بعد'}${w ? ' وينتظر تقييمك' : ''}، ${tn.length ? 'فجوات تدريبية في ' + tn.slice(0, 4).join('، ') : 'لا فجوات تدريبية مسجّلة'}${un ? `، ${cnt(un, 'كفاية واحدة', 'كفايتان', 'كفايات', 'كفاية')} لم يكتمل تقييمها` : ''}.`);
     });
     const ids = new Set(team.map(m => m.id));
     DB.visits.filter(v => inc(v) && ids.has(v.userId) && ['submitted', 'reported', 'pending_lm'].includes(v.status)).slice(0, 8).forEach(v => {
@@ -9451,7 +9463,15 @@ function sanCtx() {
   if (R.includes('trainer')) safe('trainer', () => {
     const sc = trainerScope(); if (!sc.tid) return;
     const cms = DB.comments.filter(c => { if (!inc(c)) return false; const x = cmTarget(c); return x && x.trainerId === sc.tid }), open = cms.filter(c => c.status !== 'answered');
-    L.push(`- برامجك: ${sc.libs.length} دورة مسجّلة، ${sc.reads.length} مادة مقروءة، ${sc.courses.length} دورة حضورية. تعليقات تنتظر ردّك: ${open.length}.`);
+    L.push(`- برامجك: ${sc.libs.length} دورة مسجّلة بالفيديو، ${sc.reads.length} مادة مقروءة، ${sc.courses.length} دورة حضورية. تعليقات تنتظر ردّك: ${open.length}.`);
+    // المتدربون بأرقام «لوحة المدرب» نفسها: الحضوري من التسجيلات النشطة، والمسجّل والمقروء من تقدّم أصحابها
+    const cEn = sc.courses.map(c => [c, DB.enrolls.filter(e => e.courseId === c.id && ACTIVE_ENR.includes(e.status)).length, DB.completions.filter(x => x.refId === c.id).length]);
+    const lEn = sc.libs.map(l => { const T = libTrainees(l); return [l, T.length, T.filter(x => x.done).length] });
+    const rEn = sc.reads.map(r => { const ps = DB.readprog.filter(p => p.readingId === r.id && inc(p)); return [r, ps.length, ps.filter(p => p.done).length] });
+    const tot = a => [sum(a.map(x => x[1])), sum(a.map(x => x[2]))], [c1, c2] = tot(cEn), [l1, l2] = tot(lEn), [r1, r2] = tot(rEn);
+    L.push(`- المسجّلون في برامجك كلها: ${c1 + l1 + r1}، أتمّ منهم ${c2 + l2 + r2}. تفصيلها: الدورات الحضورية ${c1} مسجّلًا أتمّ ${c2}، والدورات المسجّلة بالفيديو ${l1} أتمّ ${l2}، والمواد المقروءة ${r1} قارئًا أكمل ${r2}.`);
+    cEn.forEach(([c, n, d]) => L.push(`  • الدورة الحضورية «${clip(c.title, 50)}»: ${n} مسجّل، أتمّ ${d}.`));
+    rEn.forEach(([r, n, d]) => L.push(`  • المادة المقروءة «${clip(r.title, 50)}»: ${n} قارئ، أكمل ${d}.`));
     open.slice(0, 5).forEach(c => L.push(`  • تعليق على «${clip((cmTarget(c) || {}).title, 40)}»: «${clip(c.text, 110)}»`));
     sc.courses.forEach(c => {
       const ts = k => DB.tests.filter(x => x.refId === c.id && x.kind === k && inc(x)).map(x => x.score);
@@ -9460,7 +9480,7 @@ function sanCtx() {
     });
     sc.libs.forEach(l => {
       const T = libTrainees(l), st = T.filter(x => !x.done), max = (l.settings || {}).maxAttempts || DB.settings.maxAttempts || 3;
-      L.push(`  • «${clip(l.title, 50)}»: ${T.length} مسجّل، أتمّ ${T.filter(x => x.done).length}.`);
+      L.push(`  • الدورة المسجّلة بالفيديو «${clip(l.title, 50)}»: ${T.length} مسجّل، أتمّ ${T.filter(x => x.done).length}.`);
       st.filter(x => x.attempts >= max || (x.attempts && x.best != null) || dBetween(String(x.last || '').slice(0, 10) || TODAY(), TODAY()) > 14).slice(0, 6)
         .forEach(x => L.push(`    – ${x.u.name}: تقدّم ${x.pct}%، محاولات ${x.attempts}${x.best != null ? '، أفضل نتيجة ' + x.best + '%' : ''}.`));
     });
@@ -9490,6 +9510,9 @@ function sanCtx() {
   if (R.includes('gm')) safe('gm', () => {
     const k = computeKPIs(null, Y).filter(x => x.ok);
     if (k.length) L.push('- مؤشرات السنة: ' + k.map(x => `${x.name} ${txt(kpiFmt(x))}`).join('، ') + '.');
+    // أرقام «لوحة التحكم» نفسها: إنجازات السنة وساعاتها ومن تدرّب
+    const emps = allEmployees(), yc = DB.completions.filter(c => inc(c) && String(c.date).slice(0, 4) === Y), yh = sum(yc.map(c => c.hours || 0));
+    L.push(`- إجمالي الساعات التدريبية في الجمعية هذه السنة: ${num(yh)} ساعة من ${yc.length} إتمام، بمتوسط ${num(emps.length ? yh / emps.length : 0, 1)} ساعة للموظف (${Math.round(yh / Math.max(1, emps.length * TARGET_H) * 100)}% من مستهدف الساعات). المتدربون النشطون: ${new Set(yc.map(c => c.userId)).size} من ${emps.length} موظفًا.`);
     const M = TODAY().slice(0, 7), cs = DB.completions.filter(c => inc(c) && String(c.date).slice(0, 7) === M);
     L.push(`- هذا الشهر: ${cs.length} إتمام بـ${num(sum(cs.map(c => c.hours || 0)))} ساعة، و${DB.extreq.filter(x => inc(x) && x.status === 'approved' && String(x.date).slice(0, 7) === M).length} دورة خارجية معتمدة، و${DB.visits.filter(v => inc(v) && v.status === 'closed' && String(v.date).slice(0, 7) === M).length} زيارة مغلقة.`);
     const tops = DB.depts.filter(d => !d.parent && inc(d));
