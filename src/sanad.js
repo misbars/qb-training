@@ -148,9 +148,11 @@ const later = ms => new Promise((_, rej) => setTimeout(() => rej(new Error('time
 // Gemini: الأحدث من Flash ثم الأخف منه. حصته المجانية عند Google لا تمسّ حصة Cloudflare،
 // ولا تُحتسب له وحدات. GEMINI_BASE للفحص المحلي بخادمٍ وهمي فقط
 export const G_MODELS = ['gemini-flash-latest', 'gemini-flash-lite-latest'];
-// الأقدم يقبل thinkingBudget، والأحدث thinkingLevel، وآخرها بلا ضبط
-export const G_THINK = [{ thinkingBudget: 0 }, { thinkingLevel: 'minimal' }, null];
+// الأحدث يقبل thinkingLevel، والأقدم thinkingBudget، وآخرها بلا ضبط
+export const G_THINK = [{ thinkingLevel: 'minimal' }, { thinkingBudget: 0 }, null];
 const gThink = {};
+// المشغول عند Google (503 أو بطء) يُتخطّى دقائق، فلا ينتظره كل سؤال
+const gCool = {}, G_COOL = 180000;
 export async function askGemini(env, model, messages) {
   const contents = [];
   for (const m of messages.slice(1)) {
@@ -332,11 +334,12 @@ export async function sanadApi(req, env, S, ses, st, sub, json) {
 
   let res = null, spent = 0, lite = 0, out = 0, gOut = 0;
   const first = t.neurons >= conf.dayCap * LITE_AT ? M_LITE : M_MAIN;
-  const plan = (gem ? G_MODELS : []).concat(capped ? [] : first === M_MAIN ? [M_MAIN, M_LITE] : [M_LITE]);
+  const gList = G_MODELS.filter(m => !(gCool[m] > Date.now()));
+  const plan = (gem ? (gList.length ? gList : G_MODELS) : []).concat(capped ? [] : first === M_MAIN ? [M_MAIN, M_LITE] : [M_LITE]);
   for (const model of plan) {
     const g = G_MODELS.includes(model);
     try {
-      res = g ? await Promise.race([askGemini(env, model, messages), later(20000)]) : await ask(env, model, messages);
+      res = g ? await Promise.race([askGemini(env, model, messages), later(model === G_MODELS[0] ? 10000 : 15000)]) : await ask(env, model, messages);
       const txt = textOf(res.r);
       if (!txt.trim()) throw new Error('empty');
       break;
@@ -345,7 +348,11 @@ export async function sanadApi(req, env, S, ses, st, sub, json) {
       console.error('sanad', model, msg.slice(0, 200));
       res = null;
       // Gemini: حصته عند Google، ورفضه لا يكلّف شيئًا؛ يُنتقل إلى ما بعده
-      if (g) { if (e && e.status === 429) gOut++; continue }
+      if (g) {
+        if (e && e.status === 429) gOut++;
+        else if ((e && e.status >= 500) || msg === 'timeout') gCool[model] = Date.now() + G_COOL;
+        continue;
+      }
       // نفدت حصة الحساب اليومية عند Cloudflare (وهي مشتركة بين كل عمّال الحساب): النماذج كلها ترفض إلى منتصف الليل UTC
       if (/\b4006\b|daily free allocation/.test(msg)) { out = 1; break }
       // المحاولة الفاشلة قد تُحتسب عند Cloudflare؛ تُقدَّر بالدخل وحده
