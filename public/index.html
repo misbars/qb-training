@@ -9397,7 +9397,8 @@ function sanCtx() {
 
   if (R.includes('employee')) safe('employee', () => {
     const h = hoursOf(u.id, Y + '-01-01');
-    L.push(`- مستهدف السنة: ${TARGET_H} ساعة. المنجز: ${num(h)} ساعة. المتبقي: ${num(Math.max(0, TARGET_H - h))} ساعة.`);
+    // إن تجاوز المستهدف قيل صريحًا، وإلا كتب النموذج «أنجزت 50 من أصل 40»
+    L.push(`- مستهدف السنة: ${TARGET_H} ساعة. المنجز: ${num(h)} ساعة. ${h >= TARGET_H ? `حقّق المستهدف${h > TARGET_H ? ' وزاد عليه ' + num(h - TARGET_H) + ' ساعة' : ''}، ولا متبقّي.` : `المتبقي: ${num(TARGET_H - h)} ساعة.`}`);
     L.push(`- الشهادات والإنجازات المسجّلة: ${DB.completions.filter(c => c.userId === u.id && inc(c)).length}.`);
     const mt = myTracks(u.id);
     if (!mt.length) {
