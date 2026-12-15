@@ -2984,7 +2984,8 @@ function actKPIs(f){
 }
 
 /* ================= واجهات الموظف والمدرب والرئيس المباشر لأنشطة التطوير ================= */
-const stTag=s=>`<span class="tag ${s==='completed'||s==='approved'||s==='answered'?'ok':s==='rejected'?'bad':s==='pending'||s==='submitted'||s==='returned'||s==='new'?'warn':''} mini">${esc(ST_AR[s]||s)}</span>`;
+/* حالات الزيارة الجديدة (pending_lm وأخواتها) كانت بلا لون، فتظهر الحالة نفسها بلونين بجانب «submitted» القديمة */
+const stTag=s=>`<span class="tag ${s==='completed'||s==='approved'||s==='answered'||s==='closed'?'ok':s==='rejected'?'bad':['pending','submitted','returned','new','pending_lm','pending_comm','reported'].includes(s)?'warn':''} mini">${esc(ST_AR[s]||s)}</span>`;
 const dateOf=iso=>iso?fmt(iso.slice(0,10)):'—';
 const minTxt=m=>m>=60?`${num(m/60,1)} ساعة`:`${m} دقيقة`;
 const emptyBox=(ic,t)=>`<div class="card empty">${ico(ic)}<div>${t}</div></div>`;
