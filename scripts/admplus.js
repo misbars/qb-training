@@ -244,6 +244,11 @@ const AUD_ONE = {
   'trainer.rate': 'تقييم مدرب', 'trainer.status': 'تغيير حالة مدرب',
   'trainer.update': 'تعديل بيانات مدرب', 'visit.report': 'رفع تقرير زيارة',
   'visit.save': 'حفظ طلب زيارة', 'visit.submit': 'إرسال طلب زيارة',
+  'visit.route': 'تحويل طلب زيارة إلى الرئيس المباشر',
+  'assess.self': 'تقييم ذاتي للمهارات', 'assess.mgr': 'تقييم الرئيس لمهارات موظفه',
+  'track.start': 'وقفة البداية في مسار', 'track.card': 'إرسال بطاقة تطبيق',
+  'track.ack': 'اطّلاع الرئيس على بطاقة تطبيق', 'track.podcast': 'إتمام محاضرة في مسار',
+  'track.bonus': 'بطاقة تجربة في مسار', 'track.final': 'إتمام مسار',
   'yt.embed.fail': 'تعذّر تضمين فيديو', 'yt.embed.ok': 'نجح تضمين فيديو'
 };
 const AUD_SUBJ = {
@@ -255,7 +260,7 @@ const AUD_SUBJ = {
   extreq: 'طلب تدريب خارجي', libenr: 'تسجيل في مادة', permission: 'صلاحية',
   readprog: 'تقدّم قراءة', report: 'تقرير', session: 'جلسة', settings: 'الإعدادات',
   survey: 'استبانة', test: 'اختبار', tracks: 'المسارات', trainer: 'مدرب',
-  users: 'المستخدمون', visit: 'زيارة ميدانية'
+  users: 'المستخدمون', visit: 'زيارة ميدانية', trackprog: 'تقدّم المسار'
 };
 const AUD_VERB = {
   create: 'إنشاء', update: 'تعديل', delete: 'حذف', status: 'تغيير حالة', submit: 'إرسال', approve: 'اعتماد',

@@ -716,7 +716,7 @@ function requestEnroll(userId,courseId,opts={}){
   else status=(c.seats!=null&&(seatsLeft(c)===0||enrollsOf(courseId).some(e=>e.status==='waitlist')))?'waitlist':'registered';
   const e={id:uid('en'),userId,courseId,status,at:TODAY(),by:opts.nominatedBy||userId,att:false,pre:null,post:null,demo:false};
   DB.enrolls.push(e);commit('enrolls');
-  audit('enroll.request','enroll',e.id,`${u.name} → ${c.title} (${STATUS_AR[status]})`);
+  audit('enroll.request','enroll',e.id,`${u.name} ← ${c.title} (${STATUS_AR[status]})`);
   if(status==='registered'){
     notify(userId,`تأكيد التسجيل: ${c.title}`,'تم تسجيلك بنجاح',`<p>تم تأكيد تسجيلك في دورة <b>${esc(c.title)}</b> مع ${esc((trainerById(c.trainerId)||{}).name||'')}.</p><p>📅 ${c.fmt==='ذاتي'?'مسار ذاتي حتى '+fmt(c.date):dow(c.date)+' '+fmt(c.date)} · ${esc(c.time||'')}<br>📍 ${esc(c.loc||'')}<br>⏱ ${hrsTxt(c.hours)} معتمدة</p>`,'عرض تدريبي','my-learning');
   }else if(status==='pending_lm'&&u.managerId){
@@ -731,7 +731,7 @@ function promoteWaitlist(){}
 function setEnrollStatus(id,status,note){
   const e=DB.enrolls.find(x=>x.id===id);if(!e)return;
   const old=e.status;e.status=status;commit('enrolls');
-  audit('enroll.status','enroll',id,`${old} → ${status}${note?' — '+note:''}`);
+  audit('enroll.status','enroll',id,`${STATUS_AR[old]||old} ← ${STATUS_AR[status]||status}${note?' — '+note:''}`);
   const c=courseById(e.courseId);
   if(status==='registered'&&c){
     if(c.seats!=null&&seatsUsed(c.id)>c.seats){e.status='waitlist';status='waitlist'}
@@ -1747,7 +1747,7 @@ function libSplitGo(id) {
   if (!made.length) { toast('فُصلت من قبل'); closeLayer(); return }
   const src = libById(l.id); src.status = 'archived'; src.active = false;
   commit('libs'); closeLayer();
-  audit('lib.split', 'lib', l.id, `${l.title} → ${made.length} دورات`);
+  audit('lib.split', 'lib', l.id, `${l.title} ← ${made.length} دورات`);
   toast(`فُصلت إلى ${num(made.length)} دورات`, 'راجع ساعات كل واحدة قبل نشرها');
   draw();
 }
@@ -2510,7 +2510,7 @@ function registerLib(userId,libId){
   if(libEnrOf(userId,libId))return {ok:false,msg:'أنت مسجّل في هذه الدورة بالفعل (تكرار مرفوض)'};
   if(libPassed(userId,libId))return {ok:false,msg:'أكملت هذه الدورة سابقًا'};
   const e={id:uid('le'),userId,libId,at:nowISO(),status:'registered',demo:false};
-  DB.libenr.push(e);commit('libenr');audit('lib.register','libenr',e.id,`${u.name} → ${lib.title}`);
+  DB.libenr.push(e);commit('libenr');audit('lib.register','libenr',e.id,`${u.name} ← ${lib.title}`);
   return {ok:true,enroll:e};
 }
 
