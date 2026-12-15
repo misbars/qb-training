@@ -51,7 +51,7 @@ function sanReqLines(u, clip) {
   DB.visits.filter(v => v.userId === u.id && inc(v)).forEach(v => {
     const n = `زيارة «${clip(v.org || 'جهة', 50)}»`, D = v.decisions || [], last = D[D.length - 1] || {};
     const comm = D.some(d => d.stage === 'comm' && d.action === 'approve');
-    const lm = `${comm ? 'وافق الاتصال المؤسسي عليها موافقةً مبدئية، و' : ''}التصريح بها الآن عند ${mgN}، فلا يذهب قبل تصريحه.`;
+    const lm = `${comm ? 'وافق الاتصال المؤسسي عليها موافقةً مبدئية، و' : ''}بقي تصريح ${mgN}، فلا يذهب قبل أن يصرّح له.`;
     const s = {
       draft: `${n}: مسودة لم تُرسل.`,
       pending_comm: `${n}: عند معتمد الاتصال المؤسسي للموافقة المبدئية، ثم تنتقل إلى ${mgN} للتصريح.`,
@@ -102,6 +102,7 @@ function sanCtx() {
   // العدد مع معدوده بالعربية الصحيحة، فينقله النموذج كما هو: «موظفان»، «4 موظفين»، «12 موظفًا»
   const cnt = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? `${n} ${few}` : `${n} ${many}`;
   const emps = n => cnt(n, 'موظف واحد', 'موظفان', 'موظفين', 'موظفًا');
+  const ago = d => d <= 0 ? ' من اليوم' : ' منذ ' + (d === 1 ? 'يوم' : d === 2 ? 'يومين' : d <= 10 ? d + ' أيام' : d + ' يومًا');
   const safe = (label, f) => { try { f() } catch (e) { console.warn('sanad ctx', label, e) } };
   safe('head', () => {
     const here = (navOf(S.role).find(x => x[0] === S.view) || [])[1] || NAV_LABEL(S.view);
@@ -175,7 +176,7 @@ function sanCtx() {
     const ids = new Set(team.map(m => m.id));
     DB.visits.filter(v => inc(v) && ids.has(v.userId) && ['submitted', 'reported', 'pending_lm'].includes(v.status)).slice(0, 8).forEach(v => {
       const since = v.status === 'reported' ? v.repAt : v.lmAt || v.at;
-      L.push(`  • ${v.status === 'reported' ? 'تقرير زيارة' : 'زيارة'} «${clip(v.org, 40)}» من ${(U(v.userId) || {}).name || ''} تنتظر اعتمادك${since ? ' منذ ' + Math.max(0, dBetween(String(since).slice(0, 10), TODAY())) + ' يوم' : ''}.`);
+      L.push(`  • ${v.status === 'reported' ? 'تقرير زيارة' : 'زيارة'} «${clip(v.org, 40)}» من ${(U(v.userId) || {}).name || ''} تنتظر اعتمادك${since ? ago(dBetween(String(since).slice(0, 10), TODAY())) : ''}.`);
     });
     const nm = x => (U(x) || {}).name || '';
     DB.enrolls.filter(e => inc(e) && ids.has(e.userId) && e.status === 'pending_lm').slice(0, 6).forEach(e =>
