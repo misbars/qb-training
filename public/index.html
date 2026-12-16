@@ -9551,6 +9551,23 @@ function sanCtx() {
     const RQ = sanReqLines(u, clip);
     L.push(RQ.length ? '- حالات طلباته وتسجيلاته الآن:' : '- حالات طلباته وتسجيلاته: لا طلب ولا تسجيل قائم عنده الآن.');
     RQ.slice(0, 12).forEach(x => L.push('  • ' + x));
+    // قياس مهاراته وفجواته والمقترح له، من بياناته: كان إذا قال «قستها وخلصت» صدّقه
+    // والتقييم لم يُحفظ، ثم بنى له «خطة» بأسئلةٍ وأقسامٍ من عنده
+    safe('skills', () => {
+      const G = gapsOfEmp(u); if (!G.length) return;
+      const cn = g => (compById(g.jc.compId) || {}).name || '';
+      const un = G.filter(g => !g.a || g.a.self == null).map(cn);
+      L.push(`- قياس مهاراته («حسابي» ← «مهاراتي»): في وصفه الوظيفي ${cnt(G.length, 'كفاية واحدة', 'كفايتان', 'كفايات', 'كفاية')}، ${un.length ? `لم يقس منها ${un.length}: ${un.slice(0, 6).join('، ')}.` : 'قاسها كلها وحُفظ تقييمه.'}`);
+      const dr = Object.entries(S.selfDraft || {}).filter(([cid, v]) => { const x = assessOf(u.id, cid); return !x || x.self !== v }).length;
+      if (dr) L.push(`- عبّأ تقييم ${cnt(dr, 'كفاية واحدة', 'كفايتين', 'كفايات', 'كفاية')} في «مهاراتي» ولم يضغط «حفظ تقييمي»، فلم يُحفظ بعد ولا يُحتسب.`);
+      const sg = G.filter(g => g.state === 'rated' && g.gap > 0 && g.src === 'self').map(cn);
+      if (sg.length) L.push(`- فجوات من تقييمه الذاتي تنتظر تقييم رئيسه: ${sg.join('، ')}.`);
+      const tn = G.filter(isTrainNeed).map(cn);
+      L.push(tn.length ? `- احتياجه التدريبي المعتمد بعد تقييم رئيسه: ${tn.join('، ')}.` : '- لا احتياج تدريبي معتمد له بعد.');
+      const rec = recommendedFor(u).slice(0, 4);
+      L.push(rec.length ? `- الدورات المقترحة له («مقترح لك» في الرئيسية و«الفرص التدريبية»): ${rec.map(x => `«${clip(x.c.title, 50)}» ${fmt(x.c.date)}${x.why === 'gap' ? ' لاحتياجه' : ' لإدارته'}`).join('، ')}.` : '- لا دورات مقترحة له الآن.');
+      act('skills', 'مهاراتي', 'go', { v: 'selfassess' });
+    });
     act('ext_new', 'سجّل دورة خارجية', 'ext-new'); act('visit_new', 'اطلب زيارة ميدانية', 'visit-new');
     act('opps', 'الفرص التدريبية', 'go', { v: 'opportunities' }); act('library', 'المكتبة الإلكترونية', 'go', { v: 'library' });
     act('record', 'سجلي التدريبي', 'go', { v: 'record' });
