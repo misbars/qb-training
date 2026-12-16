@@ -9791,18 +9791,20 @@ const sanEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': 
 const sanDay = at => { const d = new Date(at), k = d.toISOString().slice(0, 10), t = TODAY(); return k === t ? 'اليوم' : k === addDays(t, -1) ? 'أمس' : fmt(k) };
 const SAN_LI = /^\s*([٠-٩0-9]{1,2}|[أبجده])\s*[).\-–:](?![0-9٠-٩])\s*(.+)$/;   // سطرٌ مرقّم
 const SAN_UL = /^\s*[-•*]\s+(.+)$/;                                  // سطرٌ بنقطة
+/* العدد لا ينفصل عن الكلمة بعده في آخر السطر: «4 خطوات»، «47 يوم» */
+const sanNb = s => sanEsc(s).replace(/([0-9٠-٩]) (?=[\u0621-\u064A])/g, '$1\u00A0');
 /* الفقرات بسطرٍ فارغ، والسطور المرقّمة أو المنقوطة قائمةٌ تُقرأ لا أزرار */
 function sanText(t) {
   return String(t || '').trim().split(/\n{2,}/).map(par => {
     let h = '', list = null; const txt = [];
     const endList = () => { if (list) { h += `<${list.t} class="ai-${list.t}">${list.i.join('')}</${list.t}>`; list = null } };
-    const endTxt = () => { if (txt.length) { h += `<p>${txt.map(sanEsc).join('<br>')}</p>`; txt.length = 0 } };
+    const endTxt = () => { if (txt.length) { h += `<p>${txt.map(sanNb).join('<br>')}</p>`; txt.length = 0 } };
     for (const l of par.split('\n')) {
       const o = SAN_LI.exec(l), u = !o && SAN_UL.exec(l);
       if (o || u) {
         endTxt(); const k = o ? 'ol' : 'ul';
         if (!list || list.t !== k) { endList(); list = { t: k, i: [] } }
-        list.i.push(o ? `<li><span class="n">${sanEsc(o[1])}</span><span>${sanEsc(o[2])}</span></li>` : `<li><span>${sanEsc(u[1])}</span></li>`);
+        list.i.push(o ? `<li><span class="n">${sanEsc(o[1])}</span><span>${sanNb(o[2])}</span></li>` : `<li><span>${sanNb(u[1])}</span></li>`);
       } else if (l.trim()) { endList(); txt.push(l) }
     }
     endList(); endTxt(); return h;
