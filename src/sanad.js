@@ -305,7 +305,10 @@ export const claimA = cl => `ما ظهر لي ${cl.steps.map(x => x.n || 'إنه
 // الجواب عن الادّعاء محسوبٌ كله: كان النموذج يصيب المعنى ويخطئ اللفظ («ما ظهر لي إنها انحرفت»).
 // فعلٌ محدّد («سجلت») وخطوته باقية: ما ظهر. وإلا فإن خرج مما دُلّ عليه شيء: تمام وما بعده. وإلا ما ظهر
 export function claimReply(q, lastA, next) {
-  const hit = claimHit(q); if (!hit || !lastA) return null;
+  const hit = claimHit(q); if (!hit) return null;
+  // لا شيء عليه ولم يخرج شيءٌ مما دُلّ عليه: لا خطوة تُحسب، ولا يُترك «تمام.» وحدها
+  if (!next.length && !(lastA && goneOf(lastA.x, next).length)) return 'تمام، وما ظهر لي شيءٌ مطلوب منك الحين.';
+  if (!lastA) return null;
   const cl = claimCheck(q, lastA.t, next), gone = goneOf(lastA.x, next);
   if (cl && hit.some(([, k]) => k)) return claimA(cl);
   if (gone.length) return doneA(lastA.t, next, gone);
@@ -511,20 +514,23 @@ export async function sanadApi(req, env, S, ses, st, sub, json) {
     }
   }
 
-  const chat = await readChat(S, uid), lastA = [...chat].reverse().find(m => m.r === 'a');
+  const chat = await readChat(S, uid), asst = chat.filter(m => m.r === 'a'), lastA = asst[asst.length - 1];
+  // «تمام.» ردٌّ على إقرارٍ لا يدلّ على شيء: ما قبلها هو ما دُلّ عليه. والصفحة القديمة لا ترسل خطواتها (next)،
+  // فلا يُحكم لها بأن لا شيء عليه
+  const refA = lastA && lastA.t === 'تمام.' && asst.length > 1 ? asst[asst.length - 2] : lastA, known = Array.isArray(b.next);
   // «تمام» أو «طيب» بعد أن دُلّ على خطوة: أول خطوةٍ باقيةٍ مما دُلّ عليه بزرّها، بلا نموذج. كان النموذج يقف
   // عند «تمام.» أو يقرؤها ادّعاءً أو يقول «إذا حفظت…» وهي لم تُحفظ. وإن خرج مما دُلّ عليه شيءٌ فقد تقدّم:
   // «تمام» وما بعده. وإن قالها ثانيةً بعد ردٍّ ينتهي بـ«قل لي وأكمل معك» فقد سمعه: «تمام.»
-  if (isAck(q) && lastA) {
-    const gone = goneOf(lastA.x, next), s1 = !gone.length && !lastA.c ? ackStep(lastA.t, next) : null;
-    const txt = gone.length ? doneA(lastA.t, next, gone) : s1 ? condA(s1) : lastA.c ? 'تمام.' : '';
+  if (isAck(q) && refA) {
+    const gone = goneOf(refA.x, next), s1 = !gone.length && !refA.c ? ackStep(refA.t, next) : null;
+    const txt = gone.length ? doneA(refA.t, next, gone) : s1 ? condA(s1) : refA.c ? 'تمام.' : '';
     if (txt) return calc(chat, txt, /قل لي وأكمل معك/.test(txt) ? { c: 1 } : {});
   }
   // «وش ينتظرني؟» وأخواتها: من بياناته بترتيب الأعجل
   // ولا خطوة عليه: لا شيء ينتظره، ولا يُترك للنموذج فيستنتج مهمةً من معلومة («حساب موقوف يحتاج تفعيل»)
-  if (PEND.test(arNorm(q))) return calc(chat, next.length ? pendA(next, pr) : 'ما ظهر لي شيءٌ ينتظرك الآن في شاشاتك.');
+  if (known && PEND.test(arNorm(q))) return calc(chat, next.length ? pendA(next, pr) : 'ما ظهر لي شيءٌ ينتظرك الآن في شاشاتك.');
   // «تم» و«سجلت» و«رديت»: الحكم لبياناته (claimReply)
-  const cr = claimReply(q, lastA, next);
+  const cr = known ? claimReply(q, refA, next) : null;
   if (cr) return calc(chat, cr, /قل لي وأكمل معك/.test(cr) ? { c: 1 } : {});
 
   // حدّ الجمعية اليومي أولًا، ثم حجزُ سؤالٍ من حدّ المستخدم ذرّيًّا قبل استدعاء النموذج
