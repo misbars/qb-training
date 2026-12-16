@@ -218,15 +218,15 @@ export function claimCheck(q, lastA, ctx) {
   const out = { draft: dr ? dr[1] : '', left: un ? un[1] : none ? 'كفاياتك' : '', reg: reg.join('، ') };
   return out.draft || out.left || out.reg ? out : null;
 }
-// الجواب يصحّح الادّعاء: يقول صريحًا إنها لم تُحفظ، أو يسمّي الكفاية الناقصة ويطلب قياسها أو حفظها.
+// الجواب يصحّح الادّعاء: يقول صريحًا إنها ما ظهرت له محفوظة أو مسجّلة.
 // و«باقي» وحدها لا تكفي: «تمام. باقي تسجّل في الدورة» صدّقه ثم انتقل
 // وإن بقي تسجيلٌ دُلّ عليه فلا بدّ أن يسمّي دورته
 export const denies = (t, cl) => {
   const n = arNorm(t || ''), has = s => String(s || '').split('، ').filter(Boolean).some(x => n.includes(arNorm(x).split(' ').slice(0, 2).join(' ')));
   const no = /ما ظهر|ما انحفظ|ما تنحفظ|لم تنحفظ|لم يحفظ|ما حفظت|ما ضغطت|ما قست|ما سجلت|ما انسجلت|لسه ما|للحين ما/.test(n), yes = /^(تمام|احسنت|زين|ممتاز|الله يعطيك)/.test(n);
-  if (cl.reg && !has(cl.reg)) return false;
-  if (!cl.draft && !cl.left) return no || !yes && /(^|\s)(سجل|تسجل)(\s|$)/.test(n);
-  return no || !yes && has(cl.draft || cl.left) && /(^|\s)قس|حفظ تقييمي|احفظ/.test(n);
+  // نفيٌ صريح لا يبدأ بتصديق: «باقي «التواصل الفعّال»، قسها» وحدها لا تقول له إن كلامه غير ما في الشاشة
+  if (yes || !no) return false;
+  return !cl.reg || has(cl.reg);
 };
 
 // سؤالٌ عن كفايةٍ من كفايات وصفه بالاسم («التواصل الفعال»، «وش وضع التواصل؟»): سطرها في سياقه،
@@ -239,8 +239,8 @@ export function compAsk(q, ctx) {
     const bn = bare(m[1]);
     const hit = bq.includes(bn) ? bq.replace(bn, ' ') : bq.length >= 5 && bn.includes(bq) ? ' ' : null;
     if (hit === null || hit.trim().split(/\s+/).filter(Boolean).length > 3) continue;
-    const titles = [...m[2].matchAll(/«([^»]+)» \(موعدها [^)]+\)/g)].map(x => x[1]);
-    return titles.length ? { name: m[1], line: m[2], titles } : null;
+    const titles = [...m[2].matchAll(/«([^»]+)» \(موعدها ([^)]+)\)/g)].map(x => ({ t: x[1], d: x[2] }));
+    return titles.length ? { name: m[1], line: m[2], titles, need: /احتياج تدريبي معتمد/.test(m[2]) } : null;
   }
   return null;
 }
@@ -258,7 +258,7 @@ export function planFirst(lastA, ctx) {
   const keys = [...first.matchAll(/«([^»]+)»/g)].map(x => x[1]).filter(x => !/^(الفرص التدريبية|مهاراتي)$/.test(x));
   return keys.some(k => la.includes(arNorm(k).split(' ').slice(0, 2).join(' '))) ? first : '';
 }
-export const condA = first => `${first}، وإذا سوّيتها قل لي وأكمل معك.` + (/الفرص التدريبية/.test(first) ? '\n[زر:opps]' : '') + (/مهاراتي/.test(first) ? '\n[زر:skills]' : '');
+export const condA = first => `${first}، وإذا ${/^سجّل/.test(first) ? 'سجّلت' : /^قس/.test(first) ? 'حفظت تقييمك' : /^اضغط/.test(first) ? 'ضغطته' : 'سوّيتها'} قل لي وأكمل معك.` + (/الفرص التدريبية/.test(first) ? '\n[زر:opps]' : '') + (/مهاراتي/.test(first) ? '\n[زر:skills]' : '');
 
 export function repeats(prev, next) {
   const A = words(prev), B = words(next), n = Math.min(A.size, B.size);
@@ -428,6 +428,21 @@ export async function sanadApi(req, env, S, ses, st, sub, json) {
     }
   }
 
+  // «تمام» أو «طيب» بعد أن دُلّ على خطوةٍ من خطته: أول خطوةٍ باقية بزرّها، بلا نموذج. كان النموذج يقف
+  // عند «تمام.» أو يقرؤها ادّعاءً («ما ظهر لي إنها انحفظت») أو يقول «إذا حفظت…» وهي لم تُحفظ.
+  // وإن قالها مرةً ثانية بعد هذا الردّ نفسه فقد سمعها: «تمام.»
+  if (isAck(q)) {
+    const chat = await readChat(S, uid), lastA = [...chat].reverse().find(m => m.r === 'a');
+    const s1 = lastA && !lastA.c ? planFirst(lastA.t, ctx) : '';
+    if (s1 || lastA && lastA.c) {
+      const at = Date.now(), { text, b: btns } = s1 ? pickButtons(condA(s1), acts) : { text: 'تمام.', b: [] }, a = tidy(text);
+      const msgs = chat.concat([{ r: 'u', t: q, at }, { r: 'a', t: a, b: btns, at, c: 1 }]).slice(-KEEP);
+      await S.db.prepare(`INSERT INTO sanad_chats(user_id,msgs,at) VALUES(?,?,?)
+          ON CONFLICT(user_id) DO UPDATE SET msgs=excluded.msgs, at=excluded.at`).bind(uid, JSON.stringify(msgs), at).run();
+      return json({ a, b: btns, at, left: Math.max(0, conf.userDay - await myCount(S, uid)) });
+    }
+  }
+
   // حدّ الجمعية اليومي أولًا، ثم حجزُ سؤالٍ من حدّ المستخدم ذرّيًّا قبل استدعاء النموذج
   const t = await usedToday(S);
   // حدّ اليوم حدُّ Workers AI وحده؛ ومع مفتاح Gemini يبقى سند يجيب منه
@@ -489,19 +504,17 @@ export async function sanadApi(req, env, S, ses, st, sub, json) {
   // سؤالٌ جديد وجوابٌ مكرّر: يُعاد مرةً واحدة بالنموذج نفسه مع تنبيهٍ صريح
   const lastU = [...chat].reverse().find(m => m.r === 'u'), lastA = [...chat].reverse().find(m => m.r === 'a');
   const qNew = !lastU || [...words(lastU.t)].join(' ') !== [...words(q)].join(' '), dev = askedDev(q);
-  const cl = claimCheck(q, lastA && lastA.t, ctx), comp = compAsk(q, ctx), step1 = lastA && isAck(q) ? planFirst(lastA.t, ctx) : '';
-  const named = t => comp.titles.some(x => arNorm(t).includes(arNorm(x).split(' ').slice(0, 2).join(' ')));
-  const why = t => { const v = tidy(pickButtons(t, acts).text);
-    return !v ? 'empty' : cl && !denies(t, cl) ? 'claim' : comp && !named(t) ? 'line' : step1 && /^(اذا|لو|ان) |^تمام$/.test(arNorm(v)) ? 'cond'
-      : lastA && qNew && repeats(lastA.t, t) ? 'repeat' : !dev && devLeak(t) ? 'dev' : '' };
+  const cl = claimCheck(q, lastA && lastA.t, ctx), comp = compAsk(q, ctx);
+  // سؤال الكفاية: جوابه يسمّي دورتها، ويقول إنها احتياجٌ معتمد إن كانت كذلك
+  const named = t => comp.titles.some(x => arNorm(t).includes(arNorm(x.t).split(' ').slice(0, 2).join(' '))) && (!comp.need || /احتياج/.test(t));
+  const why = t => !tidy(pickButtons(t, acts).text) ? 'empty' : cl && !denies(t, cl) ? 'claim' : comp && !named(t) ? 'line'
+    : lastA && qNew && repeats(lastA.t, t) ? 'repeat' : !dev && devLeak(t) ? 'dev' : '';
   const w1 = why(raw);
   if (w1) {
     const note = w1 === 'claim'
       ? `تنبيه: قال إنه سوّاها، وسياقه يقول: ${[cl.draft && `عبّأ ${cl.draft} ولم يضغط «حفظ تقييمي»`, !cl.draft && cl.left && `لم يقس ولم يحفظ: ${cl.left}`, cl.reg && `لم يسجّل في ${cl.reg}`].filter(Boolean).join('، و')}. فالحكم لسياقه لا لكلامه: قل له بلطف إنه ما ظهر لك، وسمِّ ما بقي كله بترتيب «الخطوة التالية»، ولا تقل «تمام» ولا «أحسنت».`
       : w1 === 'line'
       ? `تنبيه: سأل عن «${comp.name}»، وسطرها في سياقه: «${comp.line}». انقل له حالها كاملًا بخطابه في جملتين: قياسه وتقييم رئيسه، ثم احتياجها ودوراتها بمواعيدها كما هي.`
-      : w1 === 'cond'
-      ? `تنبيه: قال «${clean(q, 40)}» بعد أن دللته على خطوةٍ من خطته لم يسوّها بعد. لا تفترض أنه سوّاها ولا تبدأ بـ«إذا» ولا تقف عند «تمام»: قل له في جملةٍ واحدة «${step1}»، ثم «وإذا سوّيتها قل لي وأكمل معك»، والزر.`
       : w1 === 'empty'
       ? `تنبيه: جوابك الأول كان زرًّا بلا كلام. اكتب جوابًا لرسالته الأخيرة «${clean(q, 200)}» بجملةٍ أو جملتين من سياقه ومن حيث وقف الكلام، ثم الزر إن نفع.`
       : w1 === 'repeat'
@@ -529,7 +542,6 @@ export async function sanadApi(req, env, S, ses, st, sub, json) {
     const fix = (t, w) => w === 'empty' ? ''
       : w === 'dev' ? noDev(t) || 'ما فهمت قصدك. وضّح لي وش تبي؟'
       : w === 'line' ? t.trim() + '\n' + lineA(comp)
-      : w === 'cond' ? condA(step1)
       // التكرار مرتين: الجواب نفسه، لكنه يُقرّ بأنه قاله قبل فلا يبدو عالقًا
       : w === 'repeat' && !/^\s*(مثل ما قلت|زي ما قلت|كما قلت)/.test(t) ? 'مثل ما قلت لك: ' + t.trim() : t;
     if (!w2) raw = t2;
@@ -540,6 +552,8 @@ export async function sanadApi(req, env, S, ses, st, sub, json) {
     else raw = fix(w1 === 'dev' && !dev ? noDev(t2) || t2 : t2, w2);
     console.log('sanad guard', w1, !w2 ? 'fixed' : cl ? 'calc' : 'kept:' + w2);
   }
+  // دورة الكفاية مذكورةٌ بلا موعدها: يُضاف بعد اسمها كما في سياقه
+  if (comp) for (const x of comp.titles) { const k = `«${x.t}»`; if (raw.includes(k) && !arNorm(raw).includes(arNorm(x.d))) raw = raw.replace(k, `${k} (موعدها ${x.d})`) }
   if (res.model === M_LITE || res.model === G_MODELS[1]) lite = 1;
   const { text, b: btns } = pickButtons(raw, acts);
   const a = tidy(text) || 'ما عندي جواب واضح لهذا. جرّب تسأل بصيغة ثانية.';
