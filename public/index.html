@@ -9581,8 +9581,9 @@ function sanCtx() {
         let st;
         if (isTrainNeed(g)) {
           const cat = mapCompToCat(g.jc.compId), o = rec.filter(x => x.why === 'gap' && x.c.cat === cat).map(x => x.c), r = mine.filter(x => x.c.cat === cat);
-          o.forEach((c, k) => { if (!open.includes(c) && !more.includes(c)) (k ? more : open).push(c) });
-          st = 'فهي احتياج تدريبي معتمد' + (r.length ? '، وهو ' + ls(r.map(x => `${ST[x.e.status]}${x.e.status === 'waitlist' ? '' : ' '}${crs(x.c)}`)) : '') + (o.length ? `، ودورات مفتوحة لها لم يسجّل فيها: ${ls(o.slice(0, 3).map(crs))}` : '') + (!r.length && !o.length ? '، ولا دورة مفتوحة لها الآن (تظهر لإدارة التدريب في «تحليل الاحتياج»، وله أن يسجّل دورة خارجية)' : '');
+          // مسجّلٌ (أو طلبه قائم) في دورةٍ لهذا الاحتياج: لا تُطلب منه أخرى له في الخطوة التالية
+          if (!r.length) o.forEach((c, k) => { if (!open.includes(c) && !more.includes(c)) (k ? more : open).push(c) });
+          st = 'فهي احتياج تدريبي معتمد' + (r.length ? '، وهو ' + ls(r.map(x => `${ST[x.e.status]}${x.e.status === 'waitlist' ? '' : ' '}${crs(x.c)}`)) : '') + (o.length ? `، ودورات ${r.length ? 'أخرى ' : ''}مفتوحة لها لم يسجّل فيها: ${ls(o.slice(0, 3).map(crs))}` : '') + (!r.length && !o.length ? '، ولا دورة مفتوحة لها الآن (تظهر لإدارة التدريب في «تحليل الاحتياج»، وله أن يسجّل دورة خارجية)' : '');
         } else if (g.state !== 'rated') st = 'فلا يُعرف نقصه فيها بعد';
         else if (g.gap === 0) st = 'ولا نقص فيها';
         else if (g.src === 'self') st = 'وفيها نقصٌ من تقييمه لنفسه ينتظر تقييم رئيسه، ولا تُقترح لها دورة قبله';
@@ -9600,7 +9601,7 @@ function sanCtx() {
       if (draft.length) next.push('اضغط «حفظ تقييمي» في «مهاراتي»');
       if (open.length) next.push(`سجّل في ${ls(open.slice(0, 3).map(c => '«' + clip(c.title, 50) + '»'))} من «الفرص التدريبية»`);
       const left = unSelf.filter(n => !draft.includes(n));
-      if (left.length) next.push(`قس ${ls(left)} في «مهاراتي» واضغط «حفظ تقييمي»`);
+      if (left.length) next.push(`قس ${ls(left.map(n => '«' + n + '»'))} في «مهاراتي» واضغط «حفظ تقييمي»`);
       if (!next.length && self.length) next.push('ما عليك شيء في القياس: باقي تقييم رئيسك لكفاياتك، وبعده تُقترح لك دورات نقصك');
       else if (!next.length && unMgr.length) next.push('ما عليك شيء في القياس: باقي تقييم رئيسك');
       const also = !open.length && aud.length ? ` وتقدر تسجّل الآن في «${clip(aud[0].title, 50)}» المفتوحة لإدارتك.` : '';
