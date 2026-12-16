@@ -370,7 +370,12 @@ function sanCtx() {
 
   let ctx = L.join('\n');
   if (ctx.length > 6800) ctx = ctx.slice(0, 6799) + '…';
-  return { ctx, acts: A, next: NX.map(x => A.some(a => a.k === x.b) ? x : { ...x, b: '' }) };
+  // الأعجل أولًا في كل الصفات: مسوّدةٌ تضيع، ثم ما ينتظره غيره (تصريح، طلب، قرار)، ثم ما أُعيد إليه،
+  // ثم ما يفوت (مقعد، تقرير)، ثم البقية. والصفحة المفتوحة (pr) تحدّد صفة «وش ينتظرني؟»
+  const PRI = ['save', 'visit', 'enroll', 'decide', 'fix', 'reg', 'vreport', 'report', 'reply', 'pw', 'measure', 'learn', 'survey', 'assess', 'impact', 'ack', 'track'];
+  const next = NX.map((x, i) => [x, i]).sort((a, b) => PRI.indexOf(a[0].kd) - PRI.indexOf(b[0].kd) || a[1] - b[1])
+    .map(([x]) => A.some(a => a.k === x.b) ? x : { ...x, b: '' });
+  return { ctx, acts: A, next, pr: S.view === 'commvisits' ? 'comm' : S.role };
 }
 
 /* ---------- الرسم ----------
@@ -491,13 +496,13 @@ async function sanLoad() {
 async function sanSend(q) {
   q = String(q || '').trim(); if (!q || SAN.busy) return;
   if (q.length > 600) return toast('السؤال طويل', 'اختصره في 600 حرف');
-  const { ctx, acts, next } = sanCtx();
+  const { ctx, acts, next, pr } = sanCtx();
   SAN.busy = true; SAN.draft = '';
   SAN.msgs.push({ r: 'u', t: q, at: Date.now(), tmp: 1 });
   const t = document.getElementById('ai_q'); if (t) t.value = '';
   sanRender();
   try {
-    const r = await api('/api/sanad', { method: 'POST', body: JSON.stringify({ q, ctx, acts, next }) });
+    const r = await api('/api/sanad', { method: 'POST', body: JSON.stringify({ q, ctx, acts, next, pr }) });
     SAN.msgs = SAN.msgs.filter(m => !m.tmp).concat([{ r: 'u', t: q, at: r.at }, { r: 'a', t: r.a, b: r.b || [], at: r.at }]).slice(-40);
     SAN.left = r.left; SAN.out = 0;
   } catch (e) {

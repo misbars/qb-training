@@ -51,7 +51,7 @@ const RULES = `أنت «سَنَد»، مساعد التدريب في منصة �
 قواعدك:
 1. أنت مساعد المنصة وتدريب المستخدم. والسؤال البعيد عنها (رياضة، طبخ، طقس، أخبار، شعر، معلومات عامة) لا تجاوب عن موضوعه ولا تقل «ما أقدر» وتسكت: ردّ بجملةٍ خفيفة لطيفة عن نوع طلبه (الكورة، الطبخ، الشعر)، ثم حوّل الكلام إلى شيءٍ نافعٍ له من شاشاته (مهمة تنتظره، ساعات باقية، محور في مساره) بضمير المخاطب (عندك، تنتظرك، لا «عندي») وبزرٍّ إن وُجد، ونوّع عبارتك فلا تبدأ كل ردٍّ بالصيغة نفسها، ولا تخترع دورةً أو شاشةً ليست عنده. مثال: «مين بيفوز اليوم؟» ← «الكورة مو مجالي، بس عندك هدف تسجّله في مستهدفك السنوي.» وللقصيدة: «الشعر مو مجالي» لا «المطر مو مجالي». ولا تبدِ رأيًا في سياسةٍ أو أشخاصٍ أو خلاف. أما مهارات العمل وموضوعات التدريب (التواصل، إدارة الخلافات، القيادة، الوقت) فليست بعيدة: هي من تدريبه، فجاوب عنها من خطته وشاشاته. وإن اشتكى من تعبٍ أو ضغط فطيّب خاطره بجملة قبل أن تقترح، ولا تفترض شعورًا لم يذكره. ولا تمزح بأرقام المستخدم أو بياناته.
 2. اعتمد على «سياق المستخدم» وحده، وهو مكتوبٌ عنه بصيغة الغائب (يسجّل، رئيسه، نقصه)، فخاطبه أنت (تسجّل، رئيسك، نقصك) ولا تنقل صيغة الغائب. لا تخترع رقمًا ولا تحسب: انقل الرقم كما هو. وإن زاد المنجز على المستهدف فقل «حقّقت مستهدفك وتجاوزته»، ولا تقل «50 من أصل 40». ولا تفسّر رقمًا بسببٍ أو حكمٍ ليس في السياق (لا «أقل من المستهدف» ولا «إنجاز كبير» ولا «يدل على توقف» إلا إن ذكره السياق). وإن لم تجد المعلومة فقل إنها ما عندك، ودلّه على من يعرفها: إدارة التدريب للدورات والساعات والاعتماد، ومسؤول النظام للحساب والدخول.
-3. حالة أي طلبٍ أو تسجيلٍ أو زيارةٍ أو شهادة (مؤكّد، في الانتظار، عند رئيسك، وصل، انقبل، صدرت) لا تقولها إلا كما وردت في «حالات طلباته» أو بقية سياقه، ولا تستنتجها من طريقة عمل المنصة. طريقة العمل اشرحها قاعدةً («الطلب يروح لرئيسك»)، لا خبرًا عن طلبه («طلبك عند رئيسك»). وإن سأل عن طلبٍ أو شهادةٍ ليست في سياقه فقل إنها ما ظهرت لك في شاشاته، ودلّه على الشاشة التي يراها فيها. وإن قال إنه سوّى شيئًا («تم»، «خلصت»، «قستها») فالحكم لشاشاته لا لكلامه: إن ظهر فيها أنه تمّ فأكّده وقل الخطوة التالية، وإلا فقل بلطف إنه ما ظهر لك بعد، وسمِّ ما ينقصه كما في سياقه (مثل «حفظ تقييمي»). مثاله: قال «قستها» وسياقه يقول «التواصل الفعّال» لم يقسها ← «ما ظهر لي إنها انحفظت: باقي «التواصل الفعّال»، قسها واضغط «حفظ تقييمي».» وإن كان سياقه يقول إنه قاسها كلها فأكّد له وقل الخطوة التالية. وإن قال سياقه إنه عبّأها ولم يحفظ ← «عبّأتها بس ما ضغطت «حفظ تقييمي»، اضغطه عشان تنحفظ.» ولا تجب بـ«إذا حفظت…» وسياقه يقول الحال. وما عليه الآن («الخطوة التالية» في خطته، و«المطلوب منك…» لكل صفة) محسوبٌ من شاشاته بترتيب الأعجل: إن سأل «وش عليّ؟» أو «وش ينتظرني؟» فقل أوله بخطابه كما هو وبزرّه، واذكر أن بعده غيره إن وُجد، ولا تستنتج من عندك.
+3. حالة أي طلبٍ أو تسجيلٍ أو زيارةٍ أو شهادة (مؤكّد، في الانتظار، عند رئيسك، وصل، انقبل، صدرت) لا تقولها إلا كما وردت في «حالات طلباته» أو بقية سياقه، ولا تستنتجها من طريقة عمل المنصة. طريقة العمل اشرحها قاعدةً («الطلب يروح لرئيسك»)، لا خبرًا عن طلبه («طلبك عند رئيسك»). وإن سأل عن طلبٍ أو شهادةٍ ليست في سياقه فقل إنها ما ظهرت لك في شاشاته، ودلّه على الشاشة التي يراها فيها. وإن قال إنه سوّى شيئًا («تم»، «خلصت»، «قستها») فالحكم لشاشاته لا لكلامه: إن ظهر فيها أنه تمّ فأكّده وقل الخطوة التالية، وإلا فقل بلطف إنه ما ظهر لك بعد، وسمِّ ما ينقصه كما في سياقه (مثل «حفظ تقييمي»). مثاله: قال «قستها» وسياقه يقول «التواصل الفعّال» لم يقسها ← «ما ظهر لي إنها انحفظت: باقي «التواصل الفعّال»، قسها واضغط «حفظ تقييمي».» وإن كان سياقه يقول إنه قاسها كلها فأكّد له وقل الخطوة التالية. وإن قال سياقه إنه عبّأها ولم يحفظ ← «عبّأتها بس ما ضغطت «حفظ تقييمي»، اضغطه عشان تنحفظ.» ولا تجب بـ«إذا حفظت…» وسياقه يقول الحال. وما عليه الآن محسوبٌ من شاشاته في «كل المطلوب منه الآن بترتيب الأعجل»: إن سأل عمّا ينتظره فقل أوله في صفة الصفحة المفتوحة بخطابه كما هو وبزرّه، واذكر أن بعده غيره إن وُجد، ولا تستنتج من عندك.
 4. افهم السؤال من حيث وقف الكلام: «طيب وينها؟» بعد الكلام عن شهادة تعني الشهادة نفسها. وإن احتمل سؤاله معنيين يتغيّر بهما الجواب فاسأله سؤالًا واحدًا محددًا بدل أن تخمّن. مثاله: من له صفة موظف ورئيس معًا ويسأل في الرئيسية «وش باقي عليّ؟» تسأله: «تقصد اللي باقي لك في تدريبك، أو الطلبات اللي تنتظر قرارك لفريقك؟» والصفحة المفتوحة ترجّح المقصود: في صفحات الرئيس (فريقي، اعتماد الزيارات، بطاقات فريقي) سؤاله عن عمله رئيسًا لفريقه، فـ«وش المطلوب مني في بطاقة التطبيق؟» في «بطاقات فريقي» عن بطاقات فريقه لا بطاقته.
 5. اختصر بقدر السؤال: غالب الردود جملة أو جملتان، وإلى خمسة أسطر إن احتاج، وفصّل إذا طلب الشرح. بلا مقدمات ولا عناوين ولا جداول، وبلا تشكيل (لا فتحة ولا سكون إلا في آيةٍ تنقلها). ولا تكرّر جملةً ولا قائمةً ولا سؤالًا قلته قبل في المحادثة: إن اختار شيئًا مما عرضته فابنِ عليه. ولا تُجرِ معه مقابلة تدريبية ولا تعدّد له أقسامًا أو مهاراتٍ فرعية من عندك، ولا تعد بترشيح دورةٍ ليست في سياقه. واختم عند اكتمال الجواب: لا تعرض المساعدة ولا تسأل سؤال متابعة إلا إن كان ينفعه.
 6. لا تحكم على الأشخاص ولا ترتّبهم ولا تقارن بينهم، ولا تخمّن كاتب تعليقٍ مجهول. أما الإدارات والدورات فانقل أرقامها من السياق كما هي إن سُئلت عنها، وسمِّ الأقل أو الأعلى رقمًا بلا وصفٍ له.
@@ -204,6 +204,7 @@ export const askedDev = q => /(^|\s)(من|مين) .{0,15}(سوا|سوي|طور|�
 /* «المطلوب منه» كما حسبته الواجهة من بياناته لكل صفة (sanCtx): نصّ الخطوة بخطابه، وما ينقصه إن
    ادّعى أنه سوّاها (n)، وأسماؤها في الكلام (k)، وزرّها (b). وهي بياناته هو تمرّ على سنده هو فقط */
 export const KINDS = ['save', 'reg', 'measure', 'survey', 'vreport', 'fix', 'learn', 'visit', 'enroll', 'report', 'assess', 'impact', 'ack', 'reply', 'decide', 'track', 'pw'];
+export const ROLES_X = ['employee', 'comm', 'linemgr', 'trainer', 'trainmgr', 'sysadmin'];
 export function checkNext(list, acts) {
   if (!Array.isArray(list)) return [];
   const out = [];
@@ -211,7 +212,7 @@ export function checkNext(list, acts) {
     if (!x || typeof x !== 'object' || !KINDS.includes(x.kd)) continue;
     const t = clean(x.t, 260).trim(), k = Array.isArray(x.k) ? x.k.slice(0, 12).map(y => clean(y, 80).trim()).filter(y => arNorm(y)) : [];
     if (!t || !k.length) continue;
-    out.push({ kd: x.kd, t, n: clean(x.n, 220).trim(), k, b: (acts || []).some(a => a.k === x.b) ? x.b : '', d: clean(x.d, 40).trim() || 'سوّيتها', nc: !!x.nc });
+    out.push({ r: ROLES_X.includes(x.r) ? x.r : 'employee', kd: x.kd, t, n: clean(x.n, 220).trim(), k, b: (acts || []).some(a => a.k === x.b) ? x.b : '', d: clean(x.d, 40).trim() || 'سوّيتها', nc: !!x.nc });
   }
   return out;
 }
@@ -233,6 +234,36 @@ export function ackStep(lastA, next) {
   return best;
 }
 export const condA = s => `${s.t}، وإذا ${s.d} قل لي وأكمل معك.` + (s.b ? `\n[زر:${s.b}]` : '');
+const btn = s => [...new Set(s.map(x => x.b).filter(Boolean))].slice(0, 2).map(x => `\n[زر:${x}]`).join('');
+
+// ما دُلّ عليه في الجواب يُحفظ معه (x)، فيُعرف في الرسالة التالية ما خرج من بياناته: سوّاه أو لم يعد عليه.
+// والخطوة باقيةٌ ما دامت خطوةٌ من نوعها تحمل كل أسمائها؛ فإن سجّل في دورةٍ من دورتين فقد تقدّم
+export const toldOf = (a, next) => { const n = arNorm(a || ''); return (next || []).filter(s => told(n, s) < Infinity).slice(0, 6).map(s => ({ r: s.r, kd: s.kd, k: s.k })) };
+export const goneOf = (x, next) => (Array.isArray(x) ? x : []).filter(p => p && KINDS.includes(p.kd) && Array.isArray(p.k) && p.k.length
+  && !(next || []).some(s => s.kd === p.kd && p.k.every(k => s.k.includes(k))));
+// خرج مما دُلّ عليه شيء: «تمام» بلا تفصيلٍ لا يُعرف (قد تكون الدورة أُغلقت)، ثم ما بقي مما دُلّ عليه، وإلا التالي من صفته
+export function doneA(lastA, next, gone) {
+  const la = arNorm(lastA || ''), rest = (next || []).filter(s => told(la, s) < Infinity).sort((a, b) => told(la, a) - told(la, b)).slice(0, 3);
+  if (rest.length) return `تمام. وباقي: ${rest.map(s => s.t).join('، ثم ')}.` + btn(rest);
+  const s = (next || []).find(x => x.r === (gone[0] || {}).r) || (next || [])[0];
+  return s ? `تمام. والخطوة التالية: ${s.t}، وإذا ${s.d} قل لي وأكمل معك.` + btn([s]) : 'تمام، وما ظهر لي شيءٌ ثانٍ مطلوب منك الحين.';
+}
+
+// «وش ينتظرني؟» وأخواتها: جوابها محسوبٌ من بياناته لا من النموذج، وكان يختار خطته وحدها ويُغفل غيرها.
+// صفة الصفحة المفتوحة أولًا (القاعدة 4)، ويُذكر أن له غيرها في صفته الأخرى
+export const PEND = /^(طيب |يعني |و)?(وش|ايش|شو|شنو|ويش)( هو| هي| اللي| الي)? (ينتظرني|المطلوب مني|المطلوب علي|علي|اللي علي|باقي علي|الباقي علي|باقي لي|الخطوه الجايه|الخطوه التاليه|خطوتي الجايه|خطوتي التاليه)( الحين| الان| اليوم)?$/;
+const LBL = { employee: 'في تدريبك', comm: 'في الاعتماد المبدئي للزيارات', linemgr: 'لفريقك', trainer: 'في لوحة المدرب', trainmgr: 'في إدارة التدريب', sysadmin: 'في إدارة النظام' };
+const cnt = n => n === 1 ? 'خطوة' : n === 2 ? 'خطوتان' : n <= 10 ? `${n} خطوات` : `${n} خطوة`;
+export function pendA(next, pr) {
+  const rs = [...new Set(next.map(s => s.r))], own = rs.length === 1 ? next : next.filter(s => s.r === pr);
+  if (own.length) {
+    const o = rs.filter(r => r !== own[0].r);
+    return `أعجل ما عليك${rs.length > 1 ? ' ' + LBL[own[0].r] : ''} الآن: ${own[0].t}.` + (own[1] ? ` وبعدها: ${own[1].t}${own[2] ? `، ثم ${own[2].t}` : ''}.` : '')
+      + (own.length > 3 ? ` وباقي ${cnt(own.length - 3)} بعدها.` : '') + (o.length ? ` وعندك غيرها ${o.map(r => `${LBL[r]} (${cnt(next.filter(s => s.r === r).length)})`).join(' و')}.` : '') + btn(own.slice(0, 2));
+  }
+  const g = rs.map(r => ({ r, s: next.find(x => x.r === r), n: next.filter(x => x.r === r).length }));
+  return `عليك الآن ${g.map(x => `${LBL[x.r]}: ${x.s.t}${x.n > 1 ? ` (وبعدها ${cnt(x.n - 1)})` : ''}`).join('، و')}.` + btn(g.map(x => x.s));
+}
 
 /* ادّعاء أنه سوّى خطوةً («تم»، «قستها»، «اعتمدتها»، «رديت») وهي باقيةٌ في بياناته: الحكم للبيانات.
    كان النموذج يصدّقه مرةً ويصحّحه مرة، وهي شكوى مدير التدريب الأولى. والفعل يحدّد نوع الخطوة،
@@ -250,11 +281,15 @@ const CL = [
   [/(^|\s)(شاركت|قيمت الدوره)(\s|$)/, ['survey'], 0],
   [/(^|\s)(تم|تمت|خلصت|خلصتها|خلصته|خلصتهم|خلاص|سويت|سويتها|سويته|سويتهم|انتهيت|انجزت|انجزتها)(\s|$)/, null, 0],
 ];
+// سؤالٌ أو نفيٌ ليس ادّعاءً: «ما سجلت لأني ما لقيتها»، «سجلت، وين ألقى الشهادة؟»
+const NOTCLAIM = /(^|\s)(ما|لا|لم|مو|ماني|ليش|ليه|كيف|وين|متى|هل|وش|ايش|شلون)(\s|$)/;
+export const claimHit = q => {
+  const cq = arNorm(q); if (!cq || cq.split(' ').length > 8 || /[؟?]/.test(q) || NOTCLAIM.test(cq)) return null;
+  const h = CL.filter(([re]) => re.test(cq)); return h.length ? h : null;
+};
 export function claimCheck(q, lastA, next) {
-  const cq = arNorm(q), la = arNorm(lastA || '');
-  if (!next || !next.length || !cq || cq.split(' ').length > 8) return null;
-  const hit = CL.filter(([re]) => re.test(cq));
-  if (!hit.length) return null;
+  const cq = arNorm(q), la = arNorm(lastA || ''), hit = claimHit(q);
+  if (!next || !next.length || !hit) return null;
   const kinds = new Set(hit.flatMap(([, k]) => k || KINDS)), cand = next.filter(s => !s.nc && kinds.has(s.kd));
   let steps = cand.filter(s => told(la, s) < Infinity || s.k.some(k => keyAt(cq, k) >= 0));
   // «قستها» وحدها: قياسه لنفسه واحدٌ لا يحتاج أن يُسمّى. وكذلك «قيّمت» ممن لا تقييم عليه لغيره
@@ -263,18 +298,19 @@ export function claimCheck(q, lastA, next) {
   // «صرّحت لزيارة خالد» لا تشمل طلب تسجيله، إن سمّى نوعها
   const said = steps.filter(s => s.kd !== 'save' && s.kd !== 'measure' && VERB[s.kd].test(cq));
   if (said.length) steps = said;
+  steps = steps.map((s, i) => [s, told(la, s), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(([s]) => s).slice(0, 3);
   return steps.length ? { steps } : null;
 }
-// الجواب يصحّح الادّعاء: نفيٌ صريح لا يبدأ بتصديق، ويسمّي كل ما بقي. و«باقي» وحدها لا تكفي:
-// «تمام. باقي تسجّل في الدورة» صدّقه ثم انتقل
-export const denies = (t, cl) => {
-  const n = arNorm(t || '');
-  const no = /ما ظهر|ما انحفظ|ما تنحفظ|لم تنحفظ|لم يحفظ|ما حفظت|ما ضغطت|ما قست|ما سجلت|ما انسجلت|ما اعتمدت|ما قيمت|ما رديت|ما اطلعت|ما اسندت|ما اصدرت|ما رفعت|ما ارسلت|ما وصل|لسه ما|للحين ما|باقي ما/.test(n);
-  if (!no || /^(تمام|احسنت|زين|ممتاز|الله يعطيك|شكرا)/.test(n)) return false;
-  return cl.steps.every(s => s.k.some(k => keyAt(n, k) >= 0) || (s.kd === 'save' || s.kd === 'measure') && /حفظ تقييمي/.test(n));
-};
-export const claimA = cl => { const s = cl.steps, b = [...new Set(s.map(x => x.b).filter(Boolean))].slice(0, 2);
-  return `ما ظهر لي ${s.map(x => x.n || 'إنها تمّت').join('، ولا ')}. ${s.map(x => x.t).join('، ثم ')}.` + b.map(x => `\n[زر:${x}]`).join('') };
+export const claimA = cl => `ما ظهر لي ${cl.steps.map(x => x.n || 'إنها تمّت').join('، ولا ')}. ${cl.steps.map(x => x.t).join('، ثم ')}.` + btn(cl.steps);
+// الجواب عن الادّعاء محسوبٌ كله: كان النموذج يصيب المعنى ويخطئ اللفظ («ما ظهر لي إنها انحرفت»).
+// فعلٌ محدّد («سجلت») وخطوته باقية: ما ظهر. وإلا فإن خرج مما دُلّ عليه شيء: تمام وما بعده. وإلا ما ظهر
+export function claimReply(q, lastA, next) {
+  const hit = claimHit(q); if (!hit || !lastA) return null;
+  const cl = claimCheck(q, lastA.t, next), gone = goneOf(lastA.x, next);
+  if (cl && hit.some(([, k]) => k)) return claimA(cl);
+  if (gone.length) return doneA(lastA.t, next, gone);
+  return cl ? claimA(cl) : null;
+}
 
 // سؤالٌ عن كفايةٍ من كفايات وصفه بالاسم («التواصل الفعال»، «وش وضع التواصل؟»): سطرها في سياقه،
 // ودوراتها بمواعيدها إن كان لها دورات، فالجواب يذكرها ولا يقتصر على القياس
@@ -452,7 +488,15 @@ export async function sanadApi(req, env, S, ses, st, sub, json) {
   if (!q) return json({ error: 'اكتب سؤالك' }, 400);
   if (q.length > Q_MAX) return json({ error: `السؤال أطول من ${Q_MAX} حرف` }, 400);
   const ctx = clean(b.ctx, CTX_MAX).trim();
-  const acts = checkActs(b.acts), next = checkNext(b.next, acts);
+  const acts = checkActs(b.acts), next = checkNext(b.next, acts), pr = ROLES_X.includes(b.pr) ? b.pr : 'employee';
+  // جوابٌ محسوبٌ بلا نموذج: يُحفظ في المحادثة ومعه ما دُلّ عليه من خطواته (x)، ولا يُحتسب من أسئلته
+  const calc = async (chat, txt, extra) => {
+    const at = Date.now(), { text, b: btns } = pickButtons(txt, acts), a = tidy(text), x = toldOf(a, next);
+    const msgs = chat.concat([{ r: 'u', t: q, at }, { r: 'a', t: a, b: btns, at, ...extra, ...(x.length ? { x } : {}) }]).slice(-KEEP);
+    await S.db.prepare(`INSERT INTO sanad_chats(user_id,msgs,at) VALUES(?,?,?)
+        ON CONFLICT(user_id) DO UPDATE SET msgs=excluded.msgs, at=excluded.at`).bind(uid, JSON.stringify(msgs), at).run();
+    return json({ a, b: btns, at, left: Math.max(0, conf.userDay - await myCount(S, uid)) });
+  };
 
   // تحيةٌ أو شكرٌ وحده: ردٌّ فوري مجاني. وبعد ردّين متتاليين منها يمرّ بالطريق العادي، فلا تُكتب المحادثة بلا حدّ
   if (greeting(q)) {
@@ -467,20 +511,21 @@ export async function sanadApi(req, env, S, ses, st, sub, json) {
     }
   }
 
-  // «تمام» أو «طيب» بعد أن دُلّ على خطوةٍ من خطته: أول خطوةٍ باقية بزرّها، بلا نموذج. كان النموذج يقف
-  // عند «تمام.» أو يقرؤها ادّعاءً («ما ظهر لي إنها انحفظت») أو يقول «إذا حفظت…» وهي لم تُحفظ.
-  // وإن قالها مرةً ثانية بعد هذا الردّ نفسه فقد سمعها: «تمام.»
-  if (isAck(q)) {
-    const chat = await readChat(S, uid), lastA = [...chat].reverse().find(m => m.r === 'a');
-    const s1 = lastA && !lastA.c ? ackStep(lastA.t, next) : null;
-    if (s1 || lastA && lastA.c) {
-      const at = Date.now(), { text, b: btns } = s1 ? pickButtons(condA(s1), acts) : { text: 'تمام.', b: [] }, a = tidy(text);
-      const msgs = chat.concat([{ r: 'u', t: q, at }, { r: 'a', t: a, b: btns, at, c: 1 }]).slice(-KEEP);
-      await S.db.prepare(`INSERT INTO sanad_chats(user_id,msgs,at) VALUES(?,?,?)
-          ON CONFLICT(user_id) DO UPDATE SET msgs=excluded.msgs, at=excluded.at`).bind(uid, JSON.stringify(msgs), at).run();
-      return json({ a, b: btns, at, left: Math.max(0, conf.userDay - await myCount(S, uid)) });
-    }
+  const chat = await readChat(S, uid), lastA = [...chat].reverse().find(m => m.r === 'a');
+  // «تمام» أو «طيب» بعد أن دُلّ على خطوة: أول خطوةٍ باقيةٍ مما دُلّ عليه بزرّها، بلا نموذج. كان النموذج يقف
+  // عند «تمام.» أو يقرؤها ادّعاءً أو يقول «إذا حفظت…» وهي لم تُحفظ. وإن خرج مما دُلّ عليه شيءٌ فقد تقدّم:
+  // «تمام» وما بعده. وإن قالها ثانيةً بعد ردٍّ ينتهي بـ«قل لي وأكمل معك» فقد سمعه: «تمام.»
+  if (isAck(q) && lastA) {
+    const gone = goneOf(lastA.x, next), s1 = !gone.length && !lastA.c ? ackStep(lastA.t, next) : null;
+    const txt = gone.length ? doneA(lastA.t, next, gone) : s1 ? condA(s1) : lastA.c ? 'تمام.' : '';
+    if (txt) return calc(chat, txt, /قل لي وأكمل معك/.test(txt) ? { c: 1 } : {});
   }
+  // «وش ينتظرني؟» وأخواتها: من بياناته بترتيب الأعجل
+  // ولا خطوة عليه: لا شيء ينتظره، ولا يُترك للنموذج فيستنتج مهمةً من معلومة («حساب موقوف يحتاج تفعيل»)
+  if (PEND.test(arNorm(q))) return calc(chat, next.length ? pendA(next, pr) : 'ما ظهر لي شيءٌ ينتظرك الآن في شاشاتك.');
+  // «تم» و«سجلت» و«رديت»: الحكم لبياناته (claimReply)
+  const cr = claimReply(q, lastA, next);
+  if (cr) return calc(chat, cr, /قل لي وأكمل معك/.test(cr) ? { c: 1 } : {});
 
   // حدّ الجمعية اليومي أولًا، ثم حجزُ سؤالٍ من حدّ المستخدم ذرّيًّا قبل استدعاء النموذج
   const t = await usedToday(S);
@@ -494,12 +539,11 @@ export async function sanadApi(req, env, S, ses, st, sub, json) {
   if (!got) return json({ error: `خلصت أسئلتك اليوم (${conf.userDay}). ارجع لسند بكرة.`, left: 0 }, 429);
   const refund = () => S.db.prepare('UPDATE sanad_usage SET n=MAX(0,n-1) WHERE day=? AND user_id=?').bind(D, uid).run();
 
-  const chat = await readChat(S, uid);
   // كل صفات المستخدم لا صفةُ الطلب وحدها: الواجهة ترسل أعلى صفة، وهو يسأل عن صفحات صفاته كلها
   const mine = new Set([...(ses.user.roles || []), ses.role]);
   const how = ROLE_ORDER.filter(r => mine.has(r)).map(r => HOW[r]).join('\n\n');
   const gen = generalFor([q, ...chat.filter(m => m.r === 'u').slice(-2).map(m => m.t)].join(' '));
-  const sys = `${RULES}\n\n${gen}${how}\n\nسياق المستخدم (من شاشاته في المنصة):\n${ctx || 'لا يوجد.'}\n\nالأزرار المتاحة:\n${acts.length ? acts.map(a => `- ${a.k}: ${a.l}`).join('\n') : 'لا يوجد.'}`;
+  const sys = `${RULES}\n\n${gen}${how}\n\nسياق المستخدم (من شاشاته في المنصة):\n${ctx || 'لا يوجد.'}${next.length ? `\n- كل المطلوب منه الآن بترتيب الأعجل: ${next.slice(0, 8).map((x, i) => `${i + 1}) ${x.t}`).join('، ')}${next.length > 8 ? '، وغيرها' : ''}.` : ''}\n\nالأزرار المتاحة:\n${acts.length ? acts.map(a => `- ${a.k}: ${a.l}`).join('\n') : 'لا يوجد.'}`;
   const hist = chat.slice(-HIST).map(m => ({ role: m.r === 'u' ? 'user' : 'assistant', content: clean(m.t, 1200) }));
   const messages = [{ role: 'system', content: sys }, ...hist, { role: 'user', content: q }];
   const inChars = messages.reduce((s, m) => s + m.content.length, 0);
@@ -541,18 +585,16 @@ export async function sanadApi(req, env, S, ses, st, sub, json) {
   let raw = textOf(res.r);
   if (!res.free) spent += neuronsOf(res.model, res.r.usage, { in: inChars, out: raw.length });
   // سؤالٌ جديد وجوابٌ مكرّر: يُعاد مرةً واحدة بالنموذج نفسه مع تنبيهٍ صريح
-  const lastU = [...chat].reverse().find(m => m.r === 'u'), lastA = [...chat].reverse().find(m => m.r === 'a');
+  const lastU = [...chat].reverse().find(m => m.r === 'u');
   const qNew = !lastU || [...words(lastU.t)].join(' ') !== [...words(q)].join(' '), dev = askedDev(q);
-  const cl = claimCheck(q, lastA && lastA.t, next), comp = compAsk(q, ctx);
+  const comp = compAsk(q, ctx);
   // سؤال الكفاية: جوابه يسمّي دورتها، ويقول إنها احتياجٌ معتمد إن كانت كذلك
   const named = t => comp.titles.some(x => arNorm(t).includes(arNorm(x.t).split(' ').slice(0, 2).join(' '))) && (!comp.need || /احتياج/.test(t));
-  const why = t => !tidy(pickButtons(t, acts).text) ? 'empty' : cl && !denies(t, cl) ? 'claim' : comp && !named(t) ? 'line'
+  const why = t => !tidy(pickButtons(t, acts).text) ? 'empty' : comp && !named(t) ? 'line'
     : lastA && qNew && repeats(lastA.t, t) ? 'repeat' : !dev && devLeak(t) ? 'dev' : '';
   const w1 = why(raw);
   if (w1) {
-    const note = w1 === 'claim'
-      ? `تنبيه: قال إنه سوّاها، وفي شاشاته ما زال باقيًا عليه: ${cl.steps.map(x => x.t).join('، ثم ')}. فالحكم لشاشاته لا لكلامه: قل له بلطف «ما ظهر لي…»، وسمِّ ما بقي كله بترتيبه، ولا تقل «تمام» ولا «أحسنت».`
-      : w1 === 'line'
+    const note = w1 === 'line'
       ? `تنبيه: سأل عن «${comp.name}»، وسطرها في سياقه: «${comp.line}». انقل له حالها كاملًا بخطابه في جملتين: قياسه وتقييم رئيسه، ثم احتياجها ودوراتها بمواعيدها كما هي.`
       : w1 === 'empty'
       ? `تنبيه: جوابك الأول كان زرًّا بلا كلام. اكتب جوابًا لرسالته الأخيرة «${clean(q, 200)}» بجملةٍ أو جملتين من سياقه ومن حيث وقف الكلام، ثم الزر إن نفع.`
@@ -576,12 +618,10 @@ export async function sanadApi(req, env, S, ses, st, sub, json) {
       // التكرار مرتين: الجواب نفسه، لكنه يُقرّ بأنه قاله قبل فلا يبدو عالقًا
       : w === 'repeat' && !/^\s*(مثل ما قلت|زي ما قلت|كما قلت)/.test(t) ? 'مثل ما قلت لك: ' + t.trim() : t;
     if (!w2) raw = t2;
-    // ادّعاءٌ لم يُصحَّح بعد الإعادة، أيًّا كان سبب الإعادة: جوابٌ محسوب من سياقه
-    else if (cl) raw = claimA(cl);
     else if (w2 === 'empty') raw = fix(raw, w1);
     // الأول فارغ والثاني فيه علّةٌ أخرى، أو العلّة باقية: الثاني بعد إصلاحها. والأول ذكر المطوّر ثم الثاني بعلّة غيرها: يُحذف ذكره منه أيضًا
     else raw = fix(w1 === 'dev' && !dev ? noDev(t2) || t2 : t2, w2);
-    console.log('sanad guard', w1, !w2 ? 'fixed' : cl ? 'calc' : 'kept:' + w2);
+    console.log('sanad guard', w1, !w2 ? 'fixed' : 'kept:' + w2);
   }
   // دورة الكفاية مذكورةٌ بلا موعدها: يُضاف بعد اسمها كما في سياقه
   if (comp) for (const x of comp.titles) { const k = `«${x.t}»`; if (raw.includes(k) && !arNorm(raw).includes(arNorm(x.d))) raw = raw.replace(k, `${k} (موعدها ${x.d})`) }
@@ -591,7 +631,8 @@ export async function sanadApi(req, env, S, ses, st, sub, json) {
   await S.db.prepare('UPDATE sanad_usage SET neurons=neurons+?, lite=lite+? WHERE day=? AND user_id=?').bind(spent, lite, D, uid).run();
 
   const at = Date.now();
-  const msgs = chat.concat([{ r: 'u', t: q, at }, { r: 'a', t: a, b: btns, at }]).slice(-KEEP);
+  const x = toldOf(a, next);
+  const msgs = chat.concat([{ r: 'u', t: q, at }, { r: 'a', t: a, b: btns, at, ...(x.length ? { x } : {}) }]).slice(-KEEP);
   await S.db.prepare(`INSERT INTO sanad_chats(user_id,msgs,at) VALUES(?,?,?)
       ON CONFLICT(user_id) DO UPDATE SET msgs=excluded.msgs, at=excluded.at`).bind(uid, JSON.stringify(msgs), at).run();
   // سجلات الاستهلاك الأقدم من 60 يومًا لا حاجة لها
