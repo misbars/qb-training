@@ -252,16 +252,22 @@ export function doneA(lastA, next, gone) {
 
 // «وش ينتظرني؟» وأخواتها: جوابها محسوبٌ من بياناته لا من النموذج، وكان يختار خطته وحدها ويُغفل غيرها.
 // صفة الصفحة المفتوحة أولًا (القاعدة 4)، ويُذكر أن له غيرها في صفته الأخرى
-export const PEND = /^(طيب |يعني |و)?(وش|ايش|شو|شنو|ويش)( هو| هي| اللي| الي)? (ينتظرني|المطلوب مني|المطلوب علي|علي|اللي علي|باقي علي|الباقي علي|باقي لي|الخطوه الجايه|الخطوه التاليه|خطوتي الجايه|خطوتي التاليه)( الحين| الان| اليوم)?$/;
+// ومنها اقتراحات اللوحة نفسها: «وش ينتظرني من فريقي؟» (فريقي تحدّد الصفة أينما كان)، «وش ينتظر قراري اليوم؟»
+export const PEND = /^(طيب |يعني |و)?(وش|ايش|شو|شنو|ويش)( هو| هي| اللي| الي)? (ينتظرني|ينتظر قراري|المطلوب مني|المطلوب علي|علي|اللي علي|باقي علي|الباقي علي|باقي لي|الخطوه الجايه|الخطوه التاليه|خطوتي الجايه|خطوتي التاليه)( (من |في |مع )?ل?فريقي)?( الحين| الان| اليوم)?$/;
+// «وش التعليقات اللي تنتظر ردّي؟» (اقتراح المدرب): خطوات الردّ وحدها
+export const PEND_REPLY = /^(وش|ايش|شو) (هي )?التعليقات (اللي|الي) (تنتظر|ينتظر|تحتاج|تبي) ردي( الحين| الان| اليوم)?$/;
 const LBL = { employee: 'في تدريبك', comm: 'في الاعتماد المبدئي للزيارات', linemgr: 'لفريقك', trainer: 'في لوحة المدرب', trainmgr: 'في إدارة التدريب', sysadmin: 'في إدارة النظام' };
 const cnt = n => n === 1 ? 'خطوة' : n === 2 ? 'خطوتان' : n <= 10 ? `${n} خطوات` : `${n} خطوة`;
-export function pendA(next, pr) {
-  const rs = [...new Set(next.map(s => s.r))], own = rs.length === 1 ? next : next.filter(s => s.r === pr);
+export function pendA(next, pr, strict) {
+  const rs = [...new Set(next.map(s => s.r))], own = rs.length === 1 && !strict ? next : next.filter(s => s.r === pr);
+  const per = o => o.map(r => `${LBL[r]} (${cnt(next.filter(s => s.r === r).length)})`).join(' و');
   if (own.length) {
     const o = rs.filter(r => r !== own[0].r);
-    return `أعجل ما عليك${rs.length > 1 ? ' ' + LBL[own[0].r] : ''} الآن: ${own[0].t}.` + (own[1] ? ` وبعدها: ${own[1].t}${own[2] ? `، ثم ${own[2].t}` : ''}.` : '')
-      + (own.length > 3 ? ` وباقي ${cnt(own.length - 3)} بعدها.` : '') + (o.length ? ` وعندك غيرها ${o.map(r => `${LBL[r]} (${cnt(next.filter(s => s.r === r).length)})`).join(' و')}.` : '') + btn(own.slice(0, 2));
+    return `أعجل ما عليك${rs.length > 1 || strict ? ' ' + LBL[own[0].r] : ''} الآن: ${own[0].t}.` + (own[1] ? ` وبعدها: ${own[1].t}${own[2] ? `، ثم ${own[2].t}` : ''}.` : '')
+      + (own.length > 3 ? ` وباقي ${cnt(own.length - 3)} بعدها.` : '') + (o.length ? ` وعندك غيرها ${per(o)}.` : '') + btn(own.slice(0, 2));
   }
+  // سأل عن صفةٍ بعينها («من فريقي») ولا شيء له فيها
+  if (strict) return `ما ظهر لي شيءٌ ينتظرك ${LBL[pr] || ''} الآن.` + (rs.length ? ` وعندك ${rs.map(r => `${cnt(next.filter(s => s.r === r).length)} ${LBL[r]}`).join(' و')}.` : '');
   const g = rs.map(r => ({ r, s: next.find(x => x.r === r), n: next.filter(x => x.r === r).length }));
   return `عليك الآن ${g.map(x => `${LBL[x.r]}: ${x.s.t}${x.n > 1 ? ` (وبعدها ${cnt(x.n - 1)})` : ''}`).join('، و')}.` + btn(g.map(x => x.s));
 }
@@ -530,7 +536,9 @@ export async function sanadApi(req, env, S, ses, st, sub, json) {
   }
   // «وش ينتظرني؟» وأخواتها: من بياناته بترتيب الأعجل
   // ولا خطوة عليه: لا شيء ينتظره، ولا يُترك للنموذج فيستنتج مهمةً من معلومة («حساب موقوف يحتاج تفعيل»)
-  if (known && PEND.test(arNorm(q))) return calc(chat, next.length ? pendA(next, pr) : 'ما ظهر لي شيءٌ ينتظرك الآن في شاشاتك.');
+  const nq = arNorm(q), team = /فريقي/.test(nq);
+  if (known && PEND.test(nq)) return calc(chat, next.length || team ? pendA(next, team ? 'linemgr' : pr, team) : 'ما ظهر لي شيءٌ ينتظرك الآن في شاشاتك.');
+  if (known && PEND_REPLY.test(nq)) { const rp = next.filter(s => s.kd === 'reply'); return calc(chat, rp.length ? rp.map(s => s.t).join('، ثم ') + '.' + btn(rp) : 'ما ظهر لي تعليقٌ ينتظر ردّك الآن.') }
   // «تم» و«سجلت» و«رديت»: الحكم لبياناته (claimReply)
   const cr = known ? claimReply(q, refA, next) : null;
   if (cr) return calc(chat, cr, /قل لي وأكمل معك/.test(cr) ? { c: 1 } : {});
