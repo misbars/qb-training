@@ -280,6 +280,7 @@ const CL = [
   [/(^|\s)(اصدرت|اصدرتها|اصدرته)(\s|$)/, ['pw'], 0],
   [/(^|\s)(رفعت|رفعته|رفعتها|ارسلت|ارسلتها|ارسلته|عدلت|عدلتها|عدلته)(\s|$)/, ['vreport', 'fix'], 0],
   [/(^|\s)(شاركت|قيمت الدوره)(\s|$)/, ['survey'], 0],
+  [/(^|\s)(كملت|كملتها|كملته|اختبرت|اختبرتها|طلبت|طلبتها|طلبته)(\s|$)/, ['learn'], 0],
   [/(^|\s)(تم|تمت|خلصت|خلصتها|خلصته|خلصتهم|خلاص|سويت|سويتها|سويته|سويتهم|انتهيت|انجزت|انجزتها)(\s|$)/, null, 0],
 ];
 // سؤالٌ أو نفيٌ ليس ادّعاءً: «ما سجلت لأني ما لقيتها»، «سجلت، وين ألقى الشهادة؟»
@@ -291,7 +292,7 @@ export const claimHit = q => {
 export function claimCheck(q, lastA, next) {
   const cq = arNorm(q), la = arNorm(lastA || ''), hit = claimHit(q);
   if (!next || !next.length || !hit) return null;
-  const kinds = new Set(hit.flatMap(([, k]) => k || KINDS)), cand = next.filter(s => !s.nc && kinds.has(s.kd));
+  const kinds = new Set(hit.flatMap(([, k]) => k || KINDS)), cand = next.filter(s => kinds.has(s.kd));
   let steps = cand.filter(s => told(la, s) < Infinity || s.k.some(k => keyAt(cq, k) >= 0));
   // «قستها» وحدها: قياسه لنفسه واحدٌ لا يحتاج أن يُسمّى. وكذلك «قيّمت» ممن لا تقييم عليه لغيره
   if (!steps.length && (hit.some(([, , u]) => u) || hit.some(([, k]) => k && k.includes('assess')) && !next.some(s => s.kd === 'assess' || s.kd === 'impact')))

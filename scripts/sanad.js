@@ -106,7 +106,7 @@ function sanCtx() {
   const safe = (label, f) => { try { f() } catch (e) { console.warn('sanad ctx', label, e) } };
   /* الخطوات المطلوبة منه الآن، لكل صفة: نصّها بخطابه، وما ينقصه إن ادّعى أنه سوّاها، وأسماؤها
      التي تُعرف بها في الكلام، وزرّها. يحكم بها الخادم في «تم» و«تمام» بدل أن يخمّن النموذج.
-     nc: خطوة تقدّم (كمّل دورة، اختبار) لا يُحكم فيها بـ«تم»: قد يكون سوّاها ولم يكملها */
+     nc: خطوة تقدّم (كمّل دورة، اختبار): تبقى عليه حتى تكتمل، فـ«تم» قبلها يُجاب بأنها ما ظهرت مكتملة */
   const NX = [], qq = a => a.map(x => '«' + x + '»').join('، '), fn = x => String((U(x) || x || {}).name || '').split(' ')[0];
   const names = a => a.length > 1 ? a.slice(0, -1).join('، ') + ' و' + a[a.length - 1] : a.join('');
   const step = (r, kd, t, n, k, b, d, nc) => NX.push({ r, kd, t, n, k: k.filter(Boolean).map(x => clip(x, 60)).slice(0, 12), b, d, nc: nc ? 1 : 0 });
@@ -155,7 +155,7 @@ function sanCtx() {
       else if (t.act === 'visit-report' && v) step('employee', 'vreport', `ارفع تقرير زيارتك لـ«${clip(v.org, 50)}» وشاهدها`, `تقرير زيارتك لـ«${clip(v.org, 50)}»`, [v.org], k, 'رفعته');
       else if (t.kind === 'returned' && v) step('employee', 'fix', `عدّل زيارتك لـ«${clip(v.org, 50)}» وأرسلها من جديد`, `تعديل زيارتك لـ«${clip(v.org, 50)}»`, [v.org], k, 'أرسلتها');
       else if (xr) step('employee', 'fix', `عدّل دورتك الخارجية «${xr}» وأرسلها من جديد`, `تعديل دورتك الخارجية «${xr}»`, [xr], k, 'أرسلتها');
-      else if (x && ['continue', 'exam', 'retake'].includes(t.kind)) step('employee', 'learn', { continue: `كمّل «${x}»`, exam: `اختبر في «${x}»`, retake: `اطلب إعادة «${x}»` }[t.kind], '', [x], k, { continue: 'خلصتها', exam: 'اختبرت', retake: 'طلبتها' }[t.kind], 1);
+      else if (x && ['continue', 'exam', 'retake'].includes(t.kind)) step('employee', 'learn', { continue: `كمّل «${x}»`, exam: `اختبر في «${x}»`, retake: `اطلب إعادة «${x}»` }[t.kind], { continue: `إنك خلصت «${x}»`, exam: `اختبارك في «${x}»`, retake: `طلبك إعادة «${x}»` }[t.kind], [x], k, { continue: 'خلصتها', exam: 'اختبرت', retake: 'طلبتها' }[t.kind], 1);
     });
     const RQ = sanReqLines(u, clip);
     L.push(RQ.length ? '- حالات طلباته وتسجيلاته الآن:' : '- حالات طلباته وتسجيلاته: لا طلب ولا تسجيل قائم عنده الآن.');
