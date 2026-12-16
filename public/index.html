@@ -9500,7 +9500,7 @@ function sanCtx() {
   const txt = s => String(s == null ? '' : s).replace(/<[^>]*>/g, ' ').replace(/&[a-z]+;/g, ' ').replace(/\s+/g, ' ').trim();
   const clip = (s, n) => { s = txt(s); return s.length > n ? s.slice(0, n - 1) + '…' : s };
   const act = (k, l, a, o) => {
-    if (A.length >= 16 || A.some(x => x.k === k) || !SAN_ACTS.includes(a)) return;
+    if (A.length >= 20 || A.some(x => x.k === k) || !SAN_ACTS.includes(a)) return;
     const x = { k, l: clip(l, 58), a };
     for (const f of ['v', 'id', 'kind', 't']) if (o && o[f] != null && o[f] !== '') x[f] = String(o[f]);
     A.push(x);
@@ -9510,6 +9510,12 @@ function sanCtx() {
   const emps = n => cnt(n, 'موظف واحد', 'موظفان', 'موظفين', 'موظفًا');
   const ago = d => d <= 0 ? ' من اليوم' : ' منذ ' + (d === 1 ? 'يوم' : d === 2 ? 'يومين' : d <= 10 ? d + ' أيام' : d + ' يومًا');
   const safe = (label, f) => { try { f() } catch (e) { console.warn('sanad ctx', label, e) } };
+  /* الخطوات المطلوبة منه الآن، لكل صفة: نصّها بخطابه، وما ينقصه إن ادّعى أنه سوّاها، وأسماؤها
+     التي تُعرف بها في الكلام، وزرّها. يحكم بها الخادم في «تم» و«تمام» بدل أن يخمّن النموذج.
+     nc: خطوة تقدّم (كمّل دورة، اختبار) لا يُحكم فيها بـ«تم»: قد يكون سوّاها ولم يكملها */
+  const NX = [], qq = a => a.map(x => '«' + x + '»').join('، '), fn = x => String((U(x) || x || {}).name || '').split(' ')[0];
+  const names = a => a.length > 1 ? a.slice(0, -1).join('، ') + ' و' + a[a.length - 1] : a.join('');
+  const step = (r, kd, t, n, k, b, d, nc) => NX.push({ r, kd, t, n, k: k.filter(Boolean).map(x => clip(x, 60)).slice(0, 12), b, d, nc: nc ? 1 : 0 });
   safe('head', () => {
     const here = (navOf(S.role).find(x => x[0] === S.view) || [])[1] || NAV_LABEL(S.view);
     L.push(`- اليوم ${fmt(TODAY())}. الاسم: ${u.name.split(' ')[0]}. الصفات: ${R.map(r => ROLES[r]).join('، ')}. الإدارة: ${deptName(u.deptId)}. الصفحة المفتوحة: ${here}.`);
@@ -9544,9 +9550,18 @@ function sanCtx() {
     });
     const T = empTasks(u).filter(t => t.kind !== 'wait').slice(0, 8);
     if (T.length) L.push('- المطلوب منه في الرئيسية:');
+    const inQ = x => [...String(x || '').matchAll(/«([^»]+)»/g)].map(m => m[1].trim());
     T.forEach((t, i) => {
       L.push(`  • ${clip(t.title, 90)}${t.sub ? ' — ' + clip(t.sub, 90) : ''}`);
-      if (t.btn && t.act) act('task' + (i + 1), `${t.btn}: ${clip(t.title, 34)}`, t.act, { v: t.v, id: t.id, kind: t.dkind });
+      if (!(t.btn && t.act)) return;
+      const k = 'task' + (i + 1), x = inQ(t.title)[0] || '';
+      act(k, `${t.btn}: ${clip(t.title, 34)}`, t.act, { v: t.v, id: t.id, kind: t.dkind });
+      const v = t.id && DB.visits.find(y => y.id === t.id), xr = t.kind === 'returned' && !v && t.sub ? clip(t.sub, 50) : '';
+      if (t.kind === 'survey' && x) step('employee', 'survey', `شارك رأيك في «${x}»`, `رأيك في «${x}»`, [x], k, 'شاركت رأيك');
+      else if (t.act === 'visit-report' && v) step('employee', 'vreport', `ارفع تقرير زيارتك لـ«${clip(v.org, 50)}» وشاهدها`, `تقرير زيارتك لـ«${clip(v.org, 50)}»`, [v.org], k, 'رفعته');
+      else if (t.kind === 'returned' && v) step('employee', 'fix', `عدّل زيارتك لـ«${clip(v.org, 50)}» وأرسلها من جديد`, `تعديل زيارتك لـ«${clip(v.org, 50)}»`, [v.org], k, 'أرسلتها');
+      else if (xr) step('employee', 'fix', `عدّل دورتك الخارجية «${xr}» وأرسلها من جديد`, `تعديل دورتك الخارجية «${xr}»`, [xr], k, 'أرسلتها');
+      else if (x && ['continue', 'exam', 'retake'].includes(t.kind)) step('employee', 'learn', { continue: `كمّل «${x}»`, exam: `اختبر في «${x}»`, retake: `اطلب إعادة «${x}»` }[t.kind], '', [x], k, { continue: 'خلصتها', exam: 'اختبرت', retake: 'طلبتها' }[t.kind], 1);
     });
     const RQ = sanReqLines(u, clip);
     L.push(RQ.length ? '- حالات طلباته وتسجيلاته الآن:' : '- حالات طلباته وتسجيلاته: لا طلب ولا تسجيل قائم عنده الآن.');
@@ -9597,11 +9612,12 @@ function sanCtx() {
       const aud = rec.filter(x => x.why === 'aud').map(x => x.c);
       if (aud.length) L.push(`  • دورات مفتوحة لإدارته (لم يسجّل فيها): ${ls(aud.slice(0, 3).map(crs))}.`);
       // الخطوة التالية محسوبة هنا لا يستنتجها النموذج: الأقرب تنفيذًا أولًا
-      const next = [];
-      if (draft.length) next.push('اضغط «حفظ تقييمي» في «مهاراتي»');
-      if (open.length) next.push(`سجّل في ${ls(open.slice(0, 3).map(c => '«' + clip(c.title, 50) + '»'))} من «الفرص التدريبية»`);
+      const next = [], ps = (t, kd, ...x) => { next.push(t); step('employee', kd, t, ...x) };
+      if (draft.length) ps('اضغط «حفظ تقييمي» في «مهاراتي»', 'save', `إن تقييمك لـ${qq(draft)} انحفظ، عبّأته بس ما ضغطت «حفظ تقييمي»`, draft, 'skills', 'ضغطته');
+      const o3 = open.slice(0, 3).map(c => clip(c.title, 50));
+      if (open.length) ps(`سجّل في ${qq(o3)} من «الفرص التدريبية»`, 'reg', `تسجيلك في ${qq(o3)}`, o3, 'opps', 'سجّلت');
       const left = unSelf.filter(n => !draft.includes(n));
-      if (left.length) next.push(`قس ${ls(left.map(n => '«' + n + '»'))} في «مهاراتي» واضغط «حفظ تقييمي»`);
+      if (left.length) ps(`قس ${qq(left)} في «مهاراتي» واضغط «حفظ تقييمي»`, 'measure', `إن قياسك لـ${qq(left)} انحفظ`, left, 'skills', 'حفظت تقييمك');
       if (!next.length && self.length) next.push('ما عليك شيء في القياس: باقي تقييم رئيسك لكفاياتك، وبعده تُقترح لك دورات نقصك');
       else if (!next.length && unMgr.length) next.push('ما عليك شيء في القياس: باقي تقييم رئيسك');
       const also = !open.length && aud.length ? ` وتقدر تسجّل الآن في «${clip(aud[0].title, 50)}» المفتوحة لإدارتك.` : '';
@@ -9619,6 +9635,7 @@ function sanCtx() {
     L.push(`- أنت معتمد الاتصال المؤسسي: موافقتك المبدئية على طلبات الزيارات الميدانية تسبق اعتماد الرئيس المباشر، من «الاعتماد المبدئي للزيارات» (توافق أو تعيد الطلب أو ترفضه). بانتظار موافقتك المبدئية: ${pend.length ? cnt(pend.length, 'زيارة واحدة', 'زيارتان', 'زيارات', 'زيارة') : 'لا شيء'}.`);
     pend.slice(0, 8).forEach(v => L.push(`  • «${clip(v.org, 40)}» من ${(U(v.userId) || {}).name || ''}${v.date ? '، التاريخ المقترح ' + fmt(v.date) : ''}.`));
     act('commvisits', 'الاعتماد المبدئي للزيارات', 'go', { v: 'commvisits' });
+    pend.slice(0, 4).forEach(v => step('comm', 'visit', `وافق مبدئيًا على زيارة ${(U(v.userId) || {}).name || ''} لـ«${clip(v.org, 40)}» أو أعدها له، من «الاعتماد المبدئي للزيارات»`, `موافقتك المبدئية على زيارة ${fn(v.userId)} لـ«${clip(v.org, 40)}»`, [v.org, fn(v.userId)], 'commvisits', 'قرّرت فيها'));
   });
 
   if (R.includes('linemgr')) safe('linemgr', () => {
@@ -9660,6 +9677,16 @@ function sanCtx() {
     if (noms.length) L.push(`- ترشيحاتك: ${noms.slice(0, 6).map(e => `${nm(e.userId)} لـ«${clip((courseById(e.courseId) || {}).title, 34)}»: ${NS[e.status] || 'أُلغي'}`).join('، ')}.`);
     act('team', 'فريقي', 'navgo', { v: 'linemgr:team' }); act('lmvisits', 'اعتماد الزيارات', 'navgo', { v: 'linemgr:lmvisits' });
     act('team_cards', 'بطاقات فريقي', 'navgo', { v: 'linemgr:track' });
+    // المطلوب منه رئيسًا، الأعجل أولًا: ما يوقف الموظف (التصريح، المقعد) ثم ما يبني خطته ثم المتابعة
+    const n0 = NX.length, cr = e => clip((courseById(e.courseId) || {}).title, 40);
+    DB.visits.filter(v => inc(v) && ids.has(v.userId) && ['submitted', 'pending_lm'].includes(v.status)).slice(0, 4).forEach(v => step('linemgr', 'visit', `صرّح لـ${nm(v.userId)} بزيارة «${clip(v.org, 40)}» أو أعدها له بملاحظة، من «اعتماد الزيارات»`, `قرارك في زيارة ${fn(v.userId)} لـ«${clip(v.org, 40)}»`, [v.org, fn(v.userId)], 'lmvisits', 'قرّرت فيها'));
+    DB.enrolls.filter(e => inc(e) && ids.has(e.userId) && e.status === 'pending_lm').slice(0, 4).forEach(e => step('linemgr', 'enroll', `اعتمد طلب ${nm(e.userId)} للتسجيل في «${cr(e)}» أو ارفضه، من «فريقي» ← «الطلبات»`, `قرارك في طلب ${fn(e.userId)} للتسجيل في «${cr(e)}»`, [cr(e), fn(e.userId)], 'team_req', 'قرّرت فيه'));
+    DB.visits.filter(v => inc(v) && ids.has(v.userId) && v.status === 'reported').slice(0, 4).forEach(v => step('linemgr', 'report', `اعتمد تقرير زيارة ${nm(v.userId)} لـ«${clip(v.org, 40)}» من «اعتماد الزيارات»`, `اعتمادك لتقرير زيارة ${fn(v.userId)} لـ«${clip(v.org, 40)}»`, [v.org, fn(v.userId)], 'lmvisits', 'اعتمدته'));
+    if (wait.length) step('linemgr', 'assess', `قيّم كفايات ${names(wait.slice(0, 6).map(m => m.name))} من «تقييم كفايات الفريق»`, `تقييمك لكفايات ${names(wait.slice(0, 6).map(m => m.name))}`, wait.slice(0, 6).map(m => fn(m)), 'team_assess', wait.length > 1 ? 'قيّمتهم' : 'قيّمته');
+    ev.slice(0, 3).forEach(x => { const c = clip(titleOf(x.cp.kind, x.cp.refId), 40); step('linemgr', 'impact', `قيّم أثر «${c}» على ${x.u.name} من «فريقي» ← «تقييم الأثر»`, `تقييمك لأثر «${c}» على ${fn(x.u)}`, [c, fn(x.u)], 'team_eval', 'قيّمته') });
+    if (typeof trTeamCards === 'function') { const cd = trTeamCards().filter(x => !x.ack).slice(0, 6); if (cd.length) step('linemgr', 'ack', `اطّلع على ${cd.length > 1 ? 'بطاقات' : 'بطاقة'} ${names([...new Set(cd.map(x => x.u.name))])} من «بطاقات فريقي»`, `اطّلاعك على بطاقة ${names([...new Set(cd.map(x => fn(x.u)))])}`, cd.map(x => fn(x.u)), 'team_cards', 'اطّلعت عليها') }
+    L.push(NX.length > n0 ? `- المطلوب منك رئيسًا الآن، بخطابه كما هي: ${NX.slice(n0).map(x => x.t).join('، ثم ')}.` : '- لا شيء مطلوب منك رئيسًا الآن.');
+    act('team_req', 'طلبات الفريق', 'navteam', { v: 'req' }); act('team_eval', 'تقييم الأثر', 'navteam', { v: 'eval' });
     act('team_assess', 'تقييم كفايات الفريق', 'navteam', { v: 'assess' }); act('team_nom', 'ترشيح موظف لدورة', 'navteam', { v: 'nom' });
   });
 
@@ -9688,6 +9715,9 @@ function sanCtx() {
         .forEach(x => L.push(`    – ${x.u.name}: تقدّم ${x.pct}%، محاولات ${x.attempts}${x.best != null ? '، أفضل نتيجة ' + x.best + '%' : ''}.`));
     });
     act('tdash', 'لوحة المدرب', 'navgo', { v: 'trainer:tdash' });
+    const byT = {}; open.forEach(c => { const t = clip((cmTarget(c) || {}).title, 40); if (t) byT[t] = (byT[t] || 0) + 1 });
+    Object.entries(byT).slice(0, 4).forEach(([t, n]) => step('trainer', 'reply', `ردّ على ${cnt(n, 'التعليق', 'التعليقين', 'تعليقات', 'تعليقًا')} على «${t}» من «لوحة المدرب»`, `ردّك على ${n > 1 ? 'التعليقات' : 'التعليق'} على «${t}»`, [t], 'tdash', 'رديت'));
+    L.push(Object.keys(byT).length ? `- المطلوب منك مدربًا الآن، بخطابه كما هي: ${NX.filter(x => x.r === 'trainer').map(x => x.t).join('، ثم ')}.` : '- لا شيء مطلوب منك مدربًا الآن: لا تعليق ينتظر ردّك.');
   });
 
   if (R.includes('trainmgr')) safe('trainmgr', () => {
@@ -9706,6 +9736,13 @@ function sanCtx() {
       L.push(`  • «${r.comp.name}»: ${emps(r.train)} بحاجة تدريبية، ${rec.length ? 'تقابلها دورة مفتوحة: «' + clip(rec[0], 40) + '»' : 'لا تقابلها دورة مفتوحة في الكتالوج'}.`);
     });
     if (typeof trNoTrack === 'function') { const nt = trNoTrack(); L.push(`- موظفون بلا مسار تدريبي: ${nt.length}${nt.length ? ' (' + nt.slice(0, 10).map(x => x.name).join('، ') + (nt.length > 10 ? '…' : '') + ')' : ''}.`) }
+    const nm2 = x => (U(x) || {}).name || '', n1 = NX.length;
+    pcp.slice(0, 3).forEach(c => { const t = clip(titleOf(c.kind, c.refId) || 'دورة', 40); step('trainmgr', 'decide', `اعتمد إتمام ${nm2(c.userId)} في «${t}» من «الطلبات والمتابعة»`, `اعتمادك لإتمام ${fn(c.userId)} في «${t}»`, [t, fn(c.userId)], 'tm_requests', 'اعتمدته') });
+    pe.slice(0, 3).forEach(x => step('trainmgr', 'decide', `قرّر في دورة ${nm2(x.userId)} الخارجية «${clip(x.title, 40)}» (اعتماد أو إعادة أو رفض) من «الطلبات والمتابعة»`, `قرارك في دورة ${fn(x.userId)} الخارجية «${clip(x.title, 40)}»`, [x.title, fn(x.userId)], 'tm_requests', 'قرّرت فيها'));
+    pr.slice(0, 3).forEach(x => { const t = clip(titleOf('l', x.libId) || 'دورة', 40); step('trainmgr', 'decide', `قرّر في طلب ${nm2(x.userId)} إعادة «${t}» من «الطلبات والمتابعة»`, `قرارك في طلب ${fn(x.userId)} إعادة «${t}»`, [t, fn(x.userId)], 'tm_requests', 'قرّرت فيه') });
+    if (pc.length) step('trainmgr', 'reply', `ردّ على ${cnt(pc.length, 'التعليق غير المجاب', 'التعليقين غير المجابين', 'تعليقات غير مجابة', 'تعليقًا غير مجاب')} من «الطلبات والمتابعة»`, `ردّك على التعليقات غير المجابة`, ['التعليقات', 'تعليق'], 'tm_requests', 'رديت');
+    if (typeof trNoTrack === 'function') { const nt = trNoTrack().slice(0, 5); if (nt.length) step('trainmgr', 'track', `أسند ${names(nt.map(x => x.name))} لمسار تدريبي من «المسارات التدريبية»`, `إسنادك ${names(nt.map(x => x.name))} لمسار`, nt.map(x => fn(x)), 'tm_tracks', nt.length > 1 ? 'أسندتهم' : 'أسندته') }
+    L.push(NX.length > n1 ? `- المطلوب منك في إدارة التدريب الآن، بخطابه كما هي: ${NX.slice(n1).map(x => x.t).join('، ثم ')}.` : '- لا شيء ينتظر قرارك في إدارة التدريب الآن.');
     act('tm_tracks', 'المسارات التدريبية', 'navgo', { v: 'trainmgr:trackadm' });
     act('tm_requests', 'الطلبات والمتابعة', 'navgo', { v: 'trainmgr:requests' }); act('tm_needs', 'تحليل الاحتياج', 'navgo', { v: 'trainmgr:needs' });
     act('tm_reports', 'التقارير والمؤشرات', 'navgo', { v: 'trainmgr:reports' }); act('tm_plans', 'الخطط والبرامج', 'navgo', { v: 'trainmgr:plans' });
@@ -9733,11 +9770,13 @@ function sanCtx() {
     L.push(den.length ? '- آخر عمليات الحفظ المرفوضة في سجل التدقيق:' : '- لا عمليات حفظ مرفوضة في سجل التدقيق.');
     den.forEach(a => L.push(`  • ${tLocal(a.at)} ${a.byName || ''} (${ROLES[a.role] || ''}): ${clip(a.type, 30)} — ${clip(a.detail, 120)}`));
     act('adm_users', 'المستخدمون والصلاحيات', 'navgo', { v: 'sysadmin:adm-users' }); act('adm_audit', 'سجل التدقيق', 'navgo', { v: 'sysadmin:adm-audit' });
+    const np5 = np.slice(0, 5);
+    if (np5.length) { step('sysadmin', 'pw', `أصدر كلمة مرور مؤقتة لـ${names(np5.map(x => x.name))} من «المستخدمون والصلاحيات» ← «⋯»`, `كلمة مرور مؤقتة لـ${names(np5.map(x => x.name))}`, np5.map(x => fn(x)), 'adm_users', np5.length > 1 ? 'أصدرتها لهم' : 'أصدرتها له'); L.push(`- المطلوب منك مسؤولًا للنظام الآن، بخطابه كما هي: ${NX[NX.length - 1].t}.`) }
   });
 
   let ctx = L.join('\n');
   if (ctx.length > 6800) ctx = ctx.slice(0, 6799) + '…';
-  return { ctx, acts: A };
+  return { ctx, acts: A, next: NX.map(x => A.some(a => a.k === x.b) ? x : { ...x, b: '' }) };
 }
 
 /* ---------- الرسم ----------
@@ -9858,13 +9897,13 @@ async function sanLoad() {
 async function sanSend(q) {
   q = String(q || '').trim(); if (!q || SAN.busy) return;
   if (q.length > 600) return toast('السؤال طويل', 'اختصره في 600 حرف');
-  const { ctx, acts } = sanCtx();
+  const { ctx, acts, next } = sanCtx();
   SAN.busy = true; SAN.draft = '';
   SAN.msgs.push({ r: 'u', t: q, at: Date.now(), tmp: 1 });
   const t = document.getElementById('ai_q'); if (t) t.value = '';
   sanRender();
   try {
-    const r = await api('/api/sanad', { method: 'POST', body: JSON.stringify({ q, ctx, acts }) });
+    const r = await api('/api/sanad', { method: 'POST', body: JSON.stringify({ q, ctx, acts, next }) });
     SAN.msgs = SAN.msgs.filter(m => !m.tmp).concat([{ r: 'u', t: q, at: r.at }, { r: 'a', t: r.a, b: r.b || [], at: r.at }]).slice(-40);
     SAN.left = r.left; SAN.out = 0;
   } catch (e) {
