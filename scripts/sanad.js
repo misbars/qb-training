@@ -148,19 +148,52 @@ function sanCtx() {
     // قياس مهاراته وفجواته والمقترح له، من بياناته: كان إذا قال «قستها وخلصت» صدّقه
     // والتقييم لم يُحفظ، ثم بنى له «خطة» بأسئلةٍ وأقسامٍ من عنده
     safe('skills', () => {
-      const G = gapsOfEmp(u); if (!G.length) return;
-      const cn = g => (compById(g.jc.compId) || {}).name || '';
-      const un = G.filter(g => !g.a || g.a.self == null).map(cn);
-      L.push(`- قياس مهاراته («حسابي» ← «مهاراتي»): في وصفه الوظيفي ${cnt(G.length, 'كفاية واحدة', 'كفايتان', 'كفايات', 'كفاية')}، ${un.length ? `لم يقس منها ${un.length}: ${un.slice(0, 6).join('، ')}.` : 'قاسها كلها وحُفظ تقييمه.'}`);
-      const dr = Object.entries(S.selfDraft || {}).filter(([cid, v]) => { const x = assessOf(u.id, cid); return !x || x.self !== v }).length;
-      if (dr) L.push(`- عبّأ تقييم ${cnt(dr, 'كفاية واحدة', 'كفايتين', 'كفايات', 'كفاية')} في «مهاراتي» ولم يضغط «حفظ تقييمي»، فلم يُحفظ بعد ولا يُحتسب.`);
-      const sg = G.filter(g => g.state === 'rated' && g.gap > 0 && g.src === 'self').map(cn);
-      if (sg.length) L.push(`- فجوات من تقييمه الذاتي تنتظر تقييم رئيسه: ${sg.join('، ')}.`);
-      const tn = G.filter(isTrainNeed).map(cn);
-      L.push(tn.length ? `- احتياجه التدريبي المعتمد بعد تقييم رئيسه: ${tn.join('، ')}.` : '- لا احتياج تدريبي معتمد له بعد.');
-      const rec = recommendedFor(u).slice(0, 4);
-      L.push(rec.length ? `- الدورات المقترحة له («مقترح لك» في الرئيسية و«الفرص التدريبية»): ${rec.map(x => `«${clip(x.c.title, 50)}» ${fmt(x.c.date)}${x.why === 'gap' ? ' لاحتياجه' : ' لإدارته'}`).join('، ')}.` : '- لا دورات مقترحة له الآن.');
+      const G = gapsOfEmp(u), cn = g => (compById(g.jc.compId) || {}).name || '', ls = a => a.join('، ');
+      const rec = recommendedFor(u);
+      const crs = c => `«${clip(c.title, 50)}» ${fmt(c.date)}`;
       act('skills', 'مهاراتي', 'go', { v: 'selfassess' });
+      if (!G.length) {
+        L.push('- خطته التدريبية: لا وصف وظيفي بكفاياتٍ مربوطٌ بحسابه، فلا يقدر يقيس مهاراته ولا تُبنى له خطة على نقصه. ربط الوصف الوظيفي عند مسؤول النظام.');
+        L.push(rec.length ? `- دورات مفتوحة لإدارته (لم يسجّل فيها): ${ls(rec.slice(0, 4).map(x => crs(x.c)))}.` : '- لا دورات مفتوحة لإدارته الآن.');
+        return;
+      }
+      // كل كفاية: قاسها هو؟ قيّمها رئيسه؟ وما نوع فجوتها؟ ومسودةٌ معبّأة لم تُحفظ
+      const draft = Object.entries(S.selfDraft || {}).filter(([cid, v]) => { const x = assessOf(u.id, cid); return G.some(g => g.jc.compId === cid) && (!x || x.self !== v) }).map(([cid]) => (compById(cid) || {}).name || '');
+      const unSelf = G.filter(g => !g.a || g.a.self == null).map(cn), unMgr = G.filter(g => !g.a || g.a.mgr == null).map(cn);
+      L.push('- خطته التدريبية الآن (من «مهاراتي» وتقييم رئيسه):');
+      const kN = n => cnt(n, 'كفاية واحدة', 'كفايتين', 'كفايات', 'كفاية');
+      L.push(`  • قياسه لنفسه: ${!unSelf.length ? `قاس كفاياته كلها (${kN(G.length)}) وحفظ تقييمه.` : unSelf.length === G.length ? `لم يقس ولم يحفظ أي كفاية بعد من ${kN(G.length)}: ${ls(unSelf)}.` : `قاس ${G.length - unSelf.length} من ${kN(G.length)} وحفظها، وبقي لم يقسها ولم يحفظها: ${ls(unSelf)}.`}`);
+      if (draft.length) L.push(`  • عبّأ تقييم ${ls(draft)} في «مهاراتي» ولم يضغط «حفظ تقييمي»، فهو غير محفوظ ولا يُحتسب.`);
+      L.push(`  • تقييم رئيسه: ${unMgr.length === G.length ? 'لم يقيّمه رئيسه بعد في أي كفاية.' : unMgr.length ? `قيّمه في ${G.length - unMgr.length} من ${kN(G.length)}، وبقي: ${ls(unMgr)}.` : 'قيّمه في كفاياته كلها.'}`);
+      // الاحتياج التدريبي المعتمد، ولكلٍّ ما يقابله: دورة مفتوحة، أو تسجيله فيها، أو لا شيء
+      const mine = DB.enrolls.filter(e => e.userId === u.id && ['registered', 'waitlist', 'pending_lm', 'pending_tm'].includes(e.status)).map(e => courseById(e.courseId)).filter(c => c && c.date >= TODAY());
+      const open = [], more = [];
+      G.filter(isTrainNeed).forEach(g => {
+        const cat = mapCompToCat(g.jc.compId), o = rec.filter(x => x.why === 'gap' && x.c.cat === cat).map(x => x.c), r = mine.filter(c => c.cat === cat);
+        o.forEach((c, k) => { if (!open.includes(c) && !more.includes(c)) (k ? more : open).push(c) });
+        L.push(`  • احتياج تدريبي معتمد «${cn(g)}»: ${r.length ? `مسجّل له في ${ls(r.map(crs))}` : ''}${r.length && o.length ? '، و' : ''}${o.length ? `دورات مفتوحة يسجّل فيها (لم يسجّل بعد): ${ls(o.slice(0, 3).map(crs))}` : ''}${!r.length && !o.length ? 'لا دورة مفتوحة له الآن، والاحتياج يظهر لإدارة التدريب في «تحليل الاحتياج»، وله أن يسجّل دورة خارجية' : ''}.`);
+      });
+      open.sort((a, b) => a.date.localeCompare(b.date)); open.push(...more);
+      const self = G.filter(g => g.state === 'rated' && g.gap > 0 && g.src === 'self').map(cn);
+      if (self.length) L.push(`  • نقصٌ من تقييمه لنفسه ينتظر تقييم رئيسه، ولا تُقترح له دورات قبله: ${ls(self)}.`);
+      const nonT = G.filter(g => g.type === 'non-training').map(cn);
+      if (nonT.length) L.push(`  • نقصٌ سببه غير تدريبي بحسب رئيسه، فعلاجه معه لا بدورة: ${ls(nonT)}.`);
+      const uncl = G.filter(g => g.type === 'unclassified' && g.src === 'mgr').map(cn);
+      if (uncl.length) L.push(`  • نقصٌ قيّمه رئيسه ولم يحدّد سببه بعد، فلا يُقترح له شيء حتى يحدّده: ${ls(uncl)}.`);
+      if (G.every(g => g.state === 'rated' && g.gap === 0)) L.push('  • لا نقص في كفاياته بعد تقييمه، فلا احتياج تدريبي عليه.');
+      const aud = rec.filter(x => x.why === 'aud').map(x => x.c);
+      if (aud.length) L.push(`  • دورات مفتوحة لإدارته (لم يسجّل فيها): ${ls(aud.slice(0, 3).map(crs))}.`);
+      // الخطوة التالية محسوبة هنا لا يستنتجها النموذج: الأقرب تنفيذًا أولًا
+      const next = [];
+      if (draft.length) next.push('يضغط «حفظ تقييمي» في «مهاراتي»');
+      if (open.length) next.push(`يسجّل في ${ls(open.slice(0, 3).map(c => '«' + clip(c.title, 50) + '»'))} من «الفرص التدريبية»`);
+      const left = unSelf.filter(n => !draft.includes(n));
+      if (left.length) next.push(`يقيس ${ls(left)} في «مهاراتي» ويضغط «حفظ تقييمي»`);
+      if (!next.length && self.length) next.push('لا شيء عليه في قياسه: ينتظر تقييم رئيسه لكفاياته، وبعده تُقترح له دورات نقصه');
+      else if (!next.length && unMgr.length) next.push('لا شيء عليه في قياسه: ينتظر تقييم رئيسه');
+      const also = !open.length && aud.length ? ` وله أن يسجّل الآن في «${clip(aud[0].title, 50)}» المفتوحة لإدارته.` : '';
+      L.push(`  • الخطوة التالية: ${next.length ? next.join('، ثم ') : 'لا خطوة عليه في خطته الآن'}.${also}`);
+      if (open.length || aud.length) act('opps', 'الفرص التدريبية', 'go', { v: 'opportunities' });
     });
     act('ext_new', 'سجّل دورة خارجية', 'ext-new'); act('visit_new', 'اطلب زيارة ميدانية', 'visit-new');
     act('opps', 'الفرص التدريبية', 'go', { v: 'opportunities' }); act('library', 'المكتبة الإلكترونية', 'go', { v: 'library' });
