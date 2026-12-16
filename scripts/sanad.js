@@ -150,7 +150,7 @@ function sanCtx() {
     safe('skills', () => {
       const G = gapsOfEmp(u), cn = g => (compById(g.jc.compId) || {}).name || '', ls = a => a.join('، ');
       const rec = recommendedFor(u);
-      const crs = c => `«${clip(c.title, 50)}» ${fmt(c.date)}`;
+      const crs = c => `«${clip(c.title, 50)}» (موعدها ${fmt(c.date)})`;
       act('skills', 'مهاراتي', 'go', { v: 'selfassess' });
       if (!G.length) {
         L.push('- خطته التدريبية: لا وصف وظيفي بكفاياتٍ مربوطٌ بحسابه، فلا يقدر يقيس مهاراته ولا تُبنى له خطة على نقصه. ربط الوصف الوظيفي عند مسؤول النظام.');
@@ -161,17 +161,20 @@ function sanCtx() {
       const draft = Object.entries(S.selfDraft || {}).filter(([cid, v]) => { const x = assessOf(u.id, cid); return G.some(g => g.jc.compId === cid) && (!x || x.self !== v) }).map(([cid]) => (compById(cid) || {}).name || '');
       const unSelf = G.filter(g => !g.a || g.a.self == null).map(cn), unMgr = G.filter(g => !g.a || g.a.mgr == null).map(cn);
       L.push('- خطته التدريبية الآن (من «مهاراتي» وتقييم رئيسه):');
+      L.push(`  • كفايات وصفه الوظيفي: ${ls(G.map(cn))}.`);
       const kN = n => cnt(n, 'كفاية واحدة', 'كفايتين', 'كفايات', 'كفاية');
       L.push(`  • قياسه لنفسه: ${!unSelf.length ? `قاس كفاياته كلها (${kN(G.length)}) وحفظ تقييمه.` : unSelf.length === G.length ? `لم يقس ولم يحفظ أي كفاية بعد من ${kN(G.length)}: ${ls(unSelf)}.` : `قاس ${G.length - unSelf.length} من ${kN(G.length)} وحفظها، وبقي لم يقسها ولم يحفظها: ${ls(unSelf)}.`}`);
       if (draft.length) L.push(`  • عبّأ تقييم ${ls(draft)} في «مهاراتي» ولم يضغط «حفظ تقييمي»، فهو غير محفوظ ولا يُحتسب.`);
       L.push(`  • تقييم رئيسه: ${unMgr.length === G.length ? 'لم يقيّمه رئيسه بعد في أي كفاية.' : unMgr.length ? `قيّمه في ${G.length - unMgr.length} من ${kN(G.length)}، وبقي: ${ls(unMgr)}.` : 'قيّمه في كفاياته كلها.'}`);
       // الاحتياج التدريبي المعتمد، ولكلٍّ ما يقابله: دورة مفتوحة، أو تسجيله فيها، أو لا شيء
-      const mine = DB.enrolls.filter(e => e.userId === u.id && ['registered', 'waitlist', 'pending_lm', 'pending_tm'].includes(e.status)).map(e => courseById(e.courseId)).filter(c => c && c.date >= TODAY());
+      // تسجيله في دورات احتياجه بحالته كما هي: المؤكّد غير قائمة الانتظار وغير الطلب المعلّق
+      const ST = { registered: 'مسجّل ومقعده مؤكّد في', waitlist: 'في قائمة الانتظار لـ', pending_lm: 'طلب تسجيله عند رئيسه في', pending_tm: 'طلب تسجيله عند إدارة التدريب في' };
+      const mine = DB.enrolls.filter(e => e.userId === u.id && ST[e.status]).map(e => ({ e, c: courseById(e.courseId) })).filter(x => x.c && x.c.date >= TODAY());
       const open = [], more = [];
       G.filter(isTrainNeed).forEach(g => {
-        const cat = mapCompToCat(g.jc.compId), o = rec.filter(x => x.why === 'gap' && x.c.cat === cat).map(x => x.c), r = mine.filter(c => c.cat === cat);
+        const cat = mapCompToCat(g.jc.compId), o = rec.filter(x => x.why === 'gap' && x.c.cat === cat).map(x => x.c), r = mine.filter(x => x.c.cat === cat);
         o.forEach((c, k) => { if (!open.includes(c) && !more.includes(c)) (k ? more : open).push(c) });
-        L.push(`  • احتياج تدريبي معتمد «${cn(g)}»: ${r.length ? `مسجّل له في ${ls(r.map(crs))}` : ''}${r.length && o.length ? '، و' : ''}${o.length ? `دورات مفتوحة يسجّل فيها (لم يسجّل بعد): ${ls(o.slice(0, 3).map(crs))}` : ''}${!r.length && !o.length ? 'لا دورة مفتوحة له الآن، والاحتياج يظهر لإدارة التدريب في «تحليل الاحتياج»، وله أن يسجّل دورة خارجية' : ''}.`);
+        L.push(`  • احتياج تدريبي معتمد «${cn(g)}»: ${r.length ? ls(r.map(x => `${ST[x.e.status]}${x.e.status === 'waitlist' ? '' : ' '}${crs(x.c)}`)) : ''}${r.length && o.length ? '، و' : ''}${o.length ? `دورات مفتوحة يسجّل فيها (لم يسجّل بعد): ${ls(o.slice(0, 3).map(crs))}` : ''}${!r.length && !o.length ? 'لا دورة مفتوحة له الآن، والاحتياج يظهر لإدارة التدريب في «تحليل الاحتياج»، وله أن يسجّل دورة خارجية' : ''}.`);
       });
       open.sort((a, b) => a.date.localeCompare(b.date)); open.push(...more);
       const self = G.filter(g => g.state === 'rated' && g.gap > 0 && g.src === 'self').map(cn);
@@ -220,6 +223,8 @@ function sanCtx() {
     const selfDone = m => DB.assess.some(a => a.empId === m.id && a.self != null);
     const sd = team.slice(0, 25).filter(selfDone), sn = team.slice(0, 25).filter(m => !selfDone(m));
     L.push(`- التقييم الذاتي للكفايات: ${sd.length ? 'قيّم نفسه ' + sd.map(m => m.name).join('، ') : 'لم يقيّم أحدٌ نفسه بعد'}.${sd.length && sn.length ? ` ولم يقيّم نفسه بعد: ${sn.map(m => m.name).join('، ')}.` : sd.length ? ' وكلهم قيّموا أنفسهم.' : ''}`);
+    const wait = team.slice(0, 25).filter(m => gapsOfEmp(m).some(g => g.a && g.a.self != null && g.a.mgr == null));
+    L.push(wait.length ? `- ينتظرون تقييمك لكفاياتهم، وعليه تُبنى خططهم: ${wait.map(m => m.name).join('، ')}.` : '- لا أحد من فريقك ينتظر تقييمك لكفاياته الآن.');
     team.slice(0, 25).forEach(m => {
       const gs = gapsOfEmp(m), tn = gs.filter(isTrainNeed).map(g => (compById(g.jc.compId) || {}).name).filter(Boolean);
       const un = gs.filter(g => g.state === 'unrated').length, w = gs.some(g => g.a && g.a.self != null && g.a.mgr == null);
