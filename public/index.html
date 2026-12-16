@@ -9432,6 +9432,67 @@ const SAN_SUG = {
   sysadmin: ['ليش فلان ما يقدر يدخل؟', 'ليش انرفض الحفظ؟'],
 };
 
+/* حالات طلبات الموظف وتسجيلاته، جملةً جاهزة لكل حالة من بياناته نفسها: سند
+   ينقلها ولا يستنتجها. كان لا يرى قائمة الانتظار ولا التسجيل بعد أسبوع ولا
+   أسماء الشهادات، فإذا سُئل «ضمنت المقعد؟» أو «وين شهادتي؟» خمّن. */
+function sanReqLines(u, clip) {
+  const L = [], T = TODAY(), first = x => String((x && x.name) || '').split(' ')[0];
+  const mg = U(u.managerId), mgN = mg ? 'رئيسه ' + first(mg) : 'رئيسه المباشر';
+  const recent = d => !!d && String(d).slice(0, 10) >= addDays(T, -45);
+  const noteOf = x => { const d = (x.decisions || []).slice(-1)[0]; return d && d.note ? `، والملاحظة: «${clip(d.note, 110)}»` : '' };
+  const when = c => c.fmt === 'ذاتي' ? 'متاحة حتى ' + fmt(c.date) : `${dow(c.date)} ${fmt(c.date)}${c.time ? ' الساعة ' + c.time : ''}`;
+  DB.enrolls.filter(e => e.userId === u.id && inc(e)).forEach(e => {
+    const c = courseById(e.courseId); if (!c) return;
+    const n = `«${clip(c.title, 60)}»`, past = String(c.date || '').slice(0, 10) < T;
+    const s = {
+      registered: past ? `مسجّل في ${n} وموعدها مضى (${fmt(c.date)})، ولم يُعتمد إتمامها بعد: الحضور والإتمام تسجّلهما إدارة التدريب.` : `مسجّل في ${n} ومقعده مؤكّد، موعدها ${when(c)}.`,
+      attended: `حضوره مسجّل في ${n}، والإتمام والشهادة عند إدارة التدريب.`,
+      waitlist: past ? `في قائمة الانتظار لـ${n} وموعدها مضى (${fmt(c.date)})، فلن ينتقل منها إلى مقعد.` : `في قائمة الانتظار لـ${n}، ومقعده غير مؤكّد. موعدها ${when(c)}، وإن فرغ مقعد قبله انتقل إليه تلقائيًا بالأسبق ووصله إشعار.`,
+      pending_lm: `طلب تسجيله في ${n} عند ${mgN} لاعتماده، ومقعده غير مؤكّد بعد.`,
+      pending_tm: e.by && e.by !== u.id ? `رشّحه ${first(U(e.by)) || 'رئيسه'} لـ${n}، والترشيح عند إدارة التدريب لاعتماده، ومقعده غير مؤكّد بعد.` : `طلب تسجيله في ${n} عند إدارة التدريب لاعتماده.`,
+      rejected: recent(e.at) ? `رُفض طلب تسجيله في ${n}، وسبب الرفض وصله في إشعاراته. ولا يظهر في شاشاته من رفضه: رئيسه أو إدارة التدريب.` : null,
+    }[e.status];
+    if (s) L.push(s);
+  });
+  DB.visits.filter(v => v.userId === u.id && inc(v)).forEach(v => {
+    const n = `زيارة «${clip(v.org || 'جهة', 50)}»`, D = v.decisions || [], last = D[D.length - 1] || {};
+    const comm = D.some(d => d.stage === 'comm' && d.action === 'approve');
+    const lm = `${comm ? 'وافق الاتصال المؤسسي عليها موافقةً مبدئية، و' : ''}بقي تصريح ${mgN}، فلا يذهب قبل أن يصرّح له.`;
+    const s = {
+      draft: `${n}: مسودة لم تُرسل.`,
+      pending_comm: `${n}: عند معتمد الاتصال المؤسسي للموافقة المبدئية، ثم تنتقل إلى ${mgN} للتصريح.`,
+      pending_lm: `${n}: ${lm}`, submitted: `${n}: ${lm}`,
+      approved: `${n}: صرّح بها ${mgN}، موعدها ${fmt(v.date)}. ${String(v.date) <= T ? 'بقي أن يرفع التقرير والشاهد.' : 'بعد تنفيذها يرفع التقرير والشاهد.'}`,
+      reported: `${n}: تقريرها وشاهدها عند ${mgN} لاعتمادهما، وباعتمادهما تُغلق.`,
+      returned: `${n}: أعادها ${last.stage === 'comm' ? 'الاتصال المؤسسي' : mgN} إليه للتعديل، وهذا ليس رفضًا${noteOf(v)}.`,
+      rejected: recent(v.decidedAt || v.at) ? `${n}: رُفضت${noteOf(v)}.` : null,
+      closed: recent(v.closedAt) ? `${n}: مغلقة، اعتمد رئيسه تقريرها.` : null,
+    }[v.status];
+    if (s) L.push(s);
+  });
+  DB.extreq.filter(x => x.userId === u.id && inc(x)).forEach(x => {
+    const n = `الدورة الخارجية «${clip(x.title, 50)}»`;
+    const s = {
+      pending: `${n}: عند إدارة التدريب لاعتمادها.`, submitted: `${n}: عند إدارة التدريب لاعتمادها.`,
+      returned: `${n}: أعادتها إدارة التدريب للتعديل${noteOf(x)}.`,
+      approved: recent(x.decidedAt || x.at) ? `${n}: اعتُمدت وأُضيفت ساعاتها إلى سجله.` : null,
+      rejected: recent(x.decidedAt || x.at) ? `${n}: رُفضت${noteOf(x)}.` : null,
+    }[x.status];
+    if (s) L.push(s);
+  });
+  DB.retakes.filter(r => r.userId === u.id && inc(r)).forEach(r => {
+    const n = `طلب إعادة «${clip(titleOf('l', r.libId) || 'دورة', 50)}»`;
+    const s = {
+      pending: `${n}: عند إدارة التدريب لقرارها، ومحاولاته السابقة محفوظة.`, pending_tm: `${n}: عند إدارة التدريب لقرارها، ومحاولاته السابقة محفوظة.`,
+      approved: recent(r.decidedAt || r.at) ? `${n}: وافقت عليه إدارة التدريب، فانفتحت له الدورة والاختبار من جديد.` : null,
+      rejected: recent(r.decidedAt || r.at) ? `${n}: لم توافق عليه إدارة التدريب.` : null,
+    }[r.status];
+    if (s) L.push(s);
+  });
+  DB.completions.filter(c => c.userId === u.id && inc(c) && c.pending).forEach(c => L.push(`إتمام «${clip(titleOf(c.kind, c.refId) || 'دورة', 50)}»: مسجّل وبانتظار اعتماد إدارة التدريب، وبعده تصدر الشهادة وتُحتسب الساعات.`));
+  return L;
+}
+
 /* ---------- السياق: ما تعرضه شاشات المستخدم ---------- */
 function sanCtx() {
   const u = ME(); if (!u) return { ctx: '', acts: [] };
@@ -9447,6 +9508,7 @@ function sanCtx() {
   // العدد مع معدوده بالعربية الصحيحة، فينقله النموذج كما هو: «موظفان»، «4 موظفين»، «12 موظفًا»
   const cnt = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? `${n} ${few}` : `${n} ${many}`;
   const emps = n => cnt(n, 'موظف واحد', 'موظفان', 'موظفين', 'موظفًا');
+  const ago = d => d <= 0 ? ' من اليوم' : ' منذ ' + (d === 1 ? 'يوم' : d === 2 ? 'يومين' : d <= 10 ? d + ' أيام' : d + ' يومًا');
   const safe = (label, f) => { try { f() } catch (e) { console.warn('sanad ctx', label, e) } };
   safe('head', () => {
     const here = (navOf(S.role).find(x => x[0] === S.view) || [])[1] || NAV_LABEL(S.view);
@@ -9460,7 +9522,8 @@ function sanCtx() {
     L.push(h >= TARGET_H
       ? `- ساعاته هذه السنة: أنجز ${num(h)} ساعة، فحقّق مستهدفه السنوي (${TARGET_H} ساعة)${over > 0 ? ' وتجاوزه بـ' + overT : ''}. لا متبقّي عليه.`
       : `- مستهدف السنة: ${TARGET_H} ساعة. المنجز: ${num(h)} ساعة. المتبقي: ${num(TARGET_H - h)} ساعة.`);
-    L.push(`- الشهادات والإنجازات المسجّلة: ${DB.completions.filter(c => c.userId === u.id && inc(c)).length}.`);
+    const cs = DB.completions.filter(c => c.userId === u.id && inc(c) && !c.pending).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    L.push(cs.length ? `- شهاداته ${cnt(cs.length, 'شهادة واحدة', 'شهادتان', 'شهادات', 'شهادة')}${cs.length > 6 ? '، أحدثها' : ''}: ${cs.slice(0, 6).map(c => `«${clip(titleOf(c.kind, c.refId) || 'دورة', 48)}» (${fmt(c.date)})`).join('، ')}. تُفتح وتُطبع من «سجلي» ← «ساعاتي وشهاداتي».` : '- شهاداته: لا شهادة مسجّلة له بعد.');
     const mt = myTracks(u.id);
     if (!mt.length) {
       L.push('- المسار التدريبي: لا يوجد مسار مسند له بعد، وإسناده عند إدارة التدريب.');
@@ -9470,7 +9533,8 @@ function sanCtx() {
       const s = trOf(u.id, t);
       L.push(`- المسار «${t.title}»: أكمل ${s.done} من ${s.total} محاور.${s.next ? ` المحور التالي: ${s.next.n} «${s.next.t}».` : ' أتمّ المسار.'}`);
       act(i ? 'track2' : 'track', 'افتح «' + clip(t.title, 30) + '»', 'tr-open', { t: t.id });
-      if (i === 0) {
+      // في «بطاقات فريقي» لا يُرسل محتوى بطاقته هو: كان يجرّ النموذج إلى شرح بطاقته بدل بطاقات فريقه
+      if (i === 0 && !(S.role === 'linemgr' && S.view === 'track')) {
         const ax = (S.view === 'track' && S.trackAxis && (t.axes || []).find(a => a.n === +S.trackAxis)) || s.next;
         if (ax) {
           const c = ax.c, k = ax.k;
@@ -9478,12 +9542,15 @@ function sanCtx() {
         }
       }
     });
-    const T = empTasks(u).slice(0, 9);
-    if (T.length) L.push('- مهامه في الرئيسية:');
+    const T = empTasks(u).filter(t => t.kind !== 'wait').slice(0, 8);
+    if (T.length) L.push('- المطلوب منه في الرئيسية:');
     T.forEach((t, i) => {
       L.push(`  • ${clip(t.title, 90)}${t.sub ? ' — ' + clip(t.sub, 90) : ''}`);
       if (t.btn && t.act) act('task' + (i + 1), `${t.btn}: ${clip(t.title, 34)}`, t.act, { v: t.v, id: t.id, kind: t.dkind });
     });
+    const RQ = sanReqLines(u, clip);
+    L.push(RQ.length ? '- حالات طلباته وتسجيلاته الآن:' : '- حالات طلباته وتسجيلاته: لا طلب ولا تسجيل قائم عنده الآن.');
+    RQ.slice(0, 12).forEach(x => L.push('  • ' + x));
     act('ext_new', 'سجّل دورة خارجية', 'ext-new'); act('visit_new', 'اطلب زيارة ميدانية', 'visit-new');
     act('opps', 'الفرص التدريبية', 'go', { v: 'opportunities' }); act('library', 'المكتبة الإلكترونية', 'go', { v: 'library' });
     act('record', 'سجلي التدريبي', 'go', { v: 'record' });
@@ -9499,6 +9566,7 @@ function sanCtx() {
 
   if (R.includes('linemgr')) safe('linemgr', () => {
     const team = directs(u.id).filter(inc);
+    if (S.role === 'linemgr' && S.view === 'track') L.splice(1, 0, '- هو الآن في «بطاقات فريقي» رئيسًا: يقرأ فيها بطاقات التطبيق التي أرسلها فريقه، ويكتب للموظف ملاحظة إن شاء، ثم يضغط «اطّلعت» فيصله إشعار. وبطاقته هو في مساره، لا في هذه الصفحة.');
     L.push(`- فريقك المباشر: ${emps(team.length)}.`);
     // ملخّصٌ صريح بالفريقين أولًا: النموذج الصغير يخلط إن استنتجهما من السطور وحده
     const needs = team.slice(0, 25).filter(m => gapsOfEmp(m).some(isTrainNeed)), rest = team.slice(0, 25).filter(m => !needs.includes(m));
@@ -9516,9 +9584,23 @@ function sanCtx() {
     const ids = new Set(team.map(m => m.id));
     DB.visits.filter(v => inc(v) && ids.has(v.userId) && ['submitted', 'reported', 'pending_lm'].includes(v.status)).slice(0, 8).forEach(v => {
       const since = v.status === 'reported' ? v.repAt : v.lmAt || v.at;
-      L.push(`  • ${v.status === 'reported' ? 'تقرير زيارة' : 'زيارة'} «${clip(v.org, 40)}» من ${(U(v.userId) || {}).name || ''} تنتظر اعتمادك${since ? ' منذ ' + Math.max(0, dBetween(String(since).slice(0, 10), TODAY())) + ' يوم' : ''}.`);
+      const w = since ? ago(dBetween(String(since).slice(0, 10), TODAY())) : '', who = (U(v.userId) || {}).name || '';
+      L.push(v.status === 'reported' ? `  • تقرير زيارة «${clip(v.org, 40)}» من ${who} ينتظر اعتمادك${w}، وباعتماده تُغلق الزيارة.` : `  • زيارة «${clip(v.org, 40)}» من ${who} تنتظر تصريحك${w}، ولا يذهب قبله.`);
     });
+    const nm = x => (U(x) || {}).name || '';
+    DB.enrolls.filter(e => inc(e) && ids.has(e.userId) && e.status === 'pending_lm').slice(0, 6).forEach(e =>
+      L.push(`  • طلب تسجيل ${nm(e.userId)} في «${clip((courseById(e.courseId) || {}).title, 40)}» ينتظر اعتمادك (من «فريقي» ← «الطلبات»).`));
+    if (typeof trTeamCards === 'function') {
+      const cards = trTeamCards().filter(x => !x.ack);
+      L.push(cards.length ? `- بطاقات تطبيق من فريقك تنتظر اطّلاعك (من «بطاقات فريقي»): ${cards.slice(0, 6).map(x => `${x.u.name} في المحور ${x.n}`).join('، ')}.` : '- لا بطاقات تطبيق تنتظر اطّلاعك.');
+    }
+    const ev = evalsDue().filter(x => x.state === 'due' && ids.has(x.u.id));
+    L.push(ev.length ? `- تقييمات أثر مستحقة عليك (من «فريقي» ← «تقييم الأثر»): ${ev.slice(0, 6).map(x => `${x.u.name} في «${clip(titleOf(x.cp.kind, x.cp.refId), 34)}» بعد ${x.days} يومًا`).join('، ')}.` : '- لا تقييمات أثر مستحقة عليك الآن.');
+    const noms = DB.enrolls.filter(e => inc(e) && e.by === u.id && e.userId !== u.id);
+    const NS = { pending_tm: 'عند إدارة التدريب', registered: 'اعتُمد ومقعده مؤكّد', waitlist: 'اعتُمد وهو في قائمة الانتظار', rejected: 'رُفض', completed: 'أتمّ الدورة', attended: 'حضر' };
+    if (noms.length) L.push(`- ترشيحاتك: ${noms.slice(0, 6).map(e => `${nm(e.userId)} لـ«${clip((courseById(e.courseId) || {}).title, 34)}»: ${NS[e.status] || 'أُلغي'}`).join('، ')}.`);
     act('team', 'فريقي', 'navgo', { v: 'linemgr:team' }); act('lmvisits', 'اعتماد الزيارات', 'navgo', { v: 'linemgr:lmvisits' });
+    act('team_cards', 'بطاقات فريقي', 'navgo', { v: 'linemgr:track' });
     act('team_assess', 'تقييم كفايات الفريق', 'navteam', { v: 'assess' }); act('team_nom', 'ترشيح موظف لدورة', 'navteam', { v: 'nom' });
   });
 
