@@ -212,7 +212,15 @@ export function claimCheck(q, lastA, ctx) {
   if (!dr && !un && !none) return null;
   return { draft: dr ? dr[1] : '', left: un ? un[1] : none ? 'كفاياتك' : '' };
 }
-const denies = t => /ما ظهر|ما انحفظ|ما تنحفظ|لم تُ?نحفظ|لم يُ?حفظ|ما حفظت|ما ضغطت|باقي|بقي|لسه|للحين/.test(String(t || ''));
+// الجواب يصحّح الادّعاء: يقول صريحًا إنها لم تُحفظ، أو يسمّي الكفاية الناقصة ويطلب قياسها أو حفظها.
+// و«باقي» وحدها لا تكفي: «تمام. باقي تسجّل في الدورة» صدّقه ثم انتقل
+export const denies = (t, cl) => {
+  t = String(t || '');
+  if (/ما ظهر|ما انحفظ|ما تنحفظ|لم تُ?نحفظ|لم يُ?حفظ|ما حفظت|ما ضغطت|ما قست|لسه ما|للحين ما/.test(t)) return true;
+  if (/^\s*(تمام|أحسنت|احسنت|زين|ممتاز|الله يعطيك)/.test(t)) return false;
+  const n = arNorm(t), names = String(cl.draft || cl.left).split('، ').filter(Boolean);
+  return names.some(x => n.includes(arNorm(x))) && /(^|\s)قس|حفظ تقييمي|احفظ/.test(t);
+};
 
 export function repeats(prev, next) {
   const A = words(prev), B = words(next), n = Math.min(A.size, B.size);
@@ -444,7 +452,7 @@ export async function sanadApi(req, env, S, ses, st, sub, json) {
   const lastU = [...chat].reverse().find(m => m.r === 'u'), lastA = [...chat].reverse().find(m => m.r === 'a');
   const qNew = !lastU || [...words(lastU.t)].join(' ') !== [...words(q)].join(' '), dev = askedDev(q);
   const cl = claimCheck(q, lastA && lastA.t, ctx);
-  const why = t => !tidy(pickButtons(t, acts).text) ? 'empty' : cl && !denies(t) ? 'claim' : lastA && qNew && repeats(lastA.t, t) ? 'repeat' : !dev && devLeak(t) ? 'dev' : '';
+  const why = t => !tidy(pickButtons(t, acts).text) ? 'empty' : cl && !denies(t, cl) ? 'claim' : lastA && qNew && repeats(lastA.t, t) ? 'repeat' : !dev && devLeak(t) ? 'dev' : '';
   const w1 = why(raw);
   if (w1) {
     const note = w1 === 'claim'
@@ -452,7 +460,7 @@ export async function sanadApi(req, env, S, ses, st, sub, json) {
       : w1 === 'empty'
       ? `تنبيه: جوابك الأول كان زرًّا بلا كلام. اكتب جوابًا لرسالته الأخيرة «${clean(q, 200)}» بجملةٍ أو جملتين من سياقه ومن حيث وقف الكلام، ثم الزر إن نفع.`
       : w1 === 'repeat'
-      ? `تنبيه: جوابك الأول كرّر جوابك السابق تقريبًا. لا تكرّره ولا تعِد قائمته، وأجب عن رسالته الأخيرة «${clean(q, 200)}» مباشرةً بما في سياقه، وإن لم يكن فيه جوابها فقل ذلك في جملة.`
+      ? `تنبيه: جوابك الأول كرّر جوابك السابق تقريبًا. لا تكرّره ولا تعِد قائمته، وأجب عن رسالته الأخيرة «${clean(q, 200)}» مباشرةً بما في سياقه، وإن لم يكن فيه جوابها فقل ذلك في جملة، وإن كان سؤاله هو نفسه بلفظٍ آخر فابدأ بـ«مثل ما قلت لك» ثم الجواب باختصار.`
       : `تنبيه: جوابك الأول ذكر مطوّر المنصة وهو لم يُسأل عنه. لا تذكره، وأجب عن رسالته الأخيرة «${clean(q, 200)}» بما في سياقه ومن حيث وقف الكلام.`;
     const again = [{ role: 'system', content: `${sys}\n\n${note}` }, ...messages.slice(1)];
     let t2 = '';
@@ -472,6 +480,8 @@ export async function sanadApi(req, env, S, ses, st, sub, json) {
     else if (w1 === 'empty' && w2 !== 'empty') raw = dev ? t2 : noDev(t2) || t2;
     // ذكر المطوّر بلا سؤال: تُحذف جمله. والتكرار مرتين يبقى (قد يكون الجواب نفسه صحيحًا لسؤالٍ أُعيد بلفظٍ آخر)
     else if (w1 === 'dev' || w2 === 'dev') raw = noDev(w2 === 'empty' ? raw : t2) || 'ما فهمت قصدك. وضّح لي وش تبي؟';
+    // التكرار مرتين: الجواب نفسه، لكنه يُقرّ بأنه قاله قبل فلا يبدو عالقًا
+    else if (w1 === 'repeat' && !/^\s*(مثل ما قلت|زي ما قلت|كما قلت)/.test(raw)) raw = 'مثل ما قلت لك: ' + raw.trim();
     console.log('sanad guard', w1, !w2 ? 'fixed' : cl ? 'calc' : 'kept:' + w2);
   }
   if (res.model === M_LITE || res.model === G_MODELS[1]) lite = 1;
