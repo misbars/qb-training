@@ -127,7 +127,8 @@ function sanCtx() {
       const s = trOf(u.id, t);
       L.push(`- المسار «${t.title}»: أكمل ${s.done} من ${s.total} محاور.${s.next ? ` المحور التالي: ${s.next.n} «${s.next.t}».` : ' أتمّ المسار.'}`);
       act(i ? 'track2' : 'track', 'افتح «' + clip(t.title, 30) + '»', 'tr-open', { t: t.id });
-      if (i === 0) {
+      // في «بطاقات فريقي» لا يُرسل محتوى بطاقته هو: كان يجرّ النموذج إلى شرح بطاقته بدل بطاقات فريقه
+      if (i === 0 && !(S.role === 'linemgr' && S.view === 'track')) {
         const ax = (S.view === 'track' && S.trackAxis && (t.axes || []).find(a => a.n === +S.trackAxis)) || s.next;
         if (ax) {
           const c = ax.c, k = ax.k;
