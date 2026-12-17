@@ -48,13 +48,16 @@ ok(anon && !anon.userId, 'التعليق المجهول بلا هوية');
 const raw = JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--local', '--json', '--command',
   "SELECT data FROM rows WHERE col='comments' AND id='cm_other_trainer'"], { stdio: ['ignore', 'pipe', 'ignore'] }).toString())[0].results[0].data;
 const other = { ...JSON.parse(raw), status: 'answered', replies: [{ by: 'u_trainer1', text: 'رد متطفّل', at: new Date().toISOString() }] };
-// الإصدار لا يصله، فالمحاولة الأولى تتعارض ويردّ الخادم بالإصدار الحالي — والصفُّ نفسه
-// يمرّ على readFilter فيعود null. ثم الثانية بالإصدار الصحيح: هنا يحكم authorize.
+/* الصفّ الذي لا يصله يُعامَل كأنه غير موجود: لا تعارض يحمل إصداره ولا
+   بياناته، فلا يُعرف وجوده بتجربة الإصدارات. ولا يُكتب فوقه بأي إصدار. */
 const send = base => tr('/api/sync', 'trainer', { ops: [{ col: 'comments', id: 'cm_other_trainer', data: other, base }] }).then(r => (r.results || [])[0] || {});
 const c0 = await send(0);
-ok(c0.conflict && c0.data === null, 'التعارض لا يكشف تعليق المدرب الآخر');
-const res1 = await send(c0.ver);
-ok(res1.ok === false && res1.reason === 'التعليق على برنامج مدرب آخر', 'الرد على تعليق دورة مدرب آخر يُرفض بالقاعدة: ' + (res1.reason || JSON.stringify(res1)).slice(0, 60));
+ok(c0.ok === false && c0.data == null && !c0.ver, 'الرفض لا يكشف تعليق المدرب الآخر ولا إصداره');
+const res1 = await send(1);
+ok(res1.ok === false && res1.data == null && !res1.ver, 'الرد على تعليق دورة مدرب آخر يُرفض بأي إصدار: ' + (res1.reason || JSON.stringify(res1)).slice(0, 60));
+const kept = JSON.parse(JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--local', '--json', '--command',
+  "SELECT data FROM rows WHERE col='comments' AND id='cm_other_trainer'"], { stdio: ['ignore', 'pipe', 'ignore'] }).toString())[0].results[0].data);
+ok(!(kept.replies || []).some(r => r.text === 'رد متطفّل'), 'تعليق المدرب الآخر لم يتغيّر');
 const mine = snap.comments.find(c => c.id === 'cm3');
 const r2 = await tr('/api/sync', 'trainer', { ops: [{ col: 'comments', id: 'cm3', data: { ...mine, status: mine.status === 'answered' ? 'in_progress' : 'answered' }, base: ver('comments', 'cm3') }] });
 ok(((r2.results || [])[0] || {}).ok === true, 'تغيير حالة تعليق على برنامجه يُقبل');

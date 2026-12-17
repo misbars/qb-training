@@ -1421,6 +1421,7 @@ const TODAY=()=>isoOf(new Date());
 const D=s=>new Date(s+'T12:00:00');
 const addDays=(iso,n)=>{const d=D(iso);d.setDate(d.getDate()+n);return isoOf(d)};
 const fmt=s=>s?`${D(s).getDate()} ${MON[D(s).getMonth()]} ${D(s).getFullYear()}`:'—';
+const fmtMonth=s=>{const m=/^(\d{4})-(\d{2})/.exec(String(s||''));return m?`${MON[+m[2]-1]} ${m[1]}`:'—'};
 const fmtS=s=>s?`${D(s).getDate()} ${MON[D(s).getMonth()]}`:'—';
 const dow=s=>DAY[D(s).getDay()];
 const dBetween=(a,b)=>Math.round((D(b)-D(a))/864e5);
@@ -1505,7 +1506,7 @@ const stars=(v)=>`<span class="stars" role="img" aria-label="${v} من 5">${[1,2
 /* ================= الحالة العامة ================= */
 const SETTINGS_DEFAULT={requiredPct:100,passScore:70,maxAttempts:3,allowRetake:true,seekForward:false,maxRate:1,lmApproval:false,showDemo:true,schemaV:3,minDwell:6,planYear:null,emailDomain:'qb.org.sa',demoLoaded:false};
 const COLS=['users','depts','jobs','comps','assess','courses','libs','enrolls','completions','surveys','attempts','progress','tests','mgrEvals','kpis','kpiMeas','kpiLinks','programs','plans','trainers','mails','audit','nominations','libenr','readings','readprog','comments','extreq','visits','retakes','files','tracks','trackprog'];
-const DB={settings:clone(SETTINGS_DEFAULT)};COLS.forEach(c=>DB[c]=[]);
+const DB={settings:clone(SETTINGS_DEFAULT),watch:[]};COLS.forEach(c=>DB[c]=[]);
 const S={me:null,role:null,view:'home',nav:false,dd:false,um:false,afOpen:false,showDemo:true,f:{q:'',cat:'all',fmt:'all',sort:'date',rec:false},tab:{},sel:{},mailSel:null,cache:{}};
 
 /* ================= الاستمرارية: الخادم (حفظ على مستوى السجل + كشف التعارض + مزامنة حية) ================= */
@@ -1534,6 +1535,10 @@ async function loadAll(){
   const d=await api('/api/data');
   P.base={};P.vers=d.vers||{};
   for(const c of COLS){DB[c]=d[c]||[];P.base[c]={};for(const r of DB[c])P.base[c][r.id]=JSON.stringify(r)}
+  // ترشيحات المواد من الاستبانات: قائمةٌ للقراءة بلا أصحابها، لا تُكتب
+  DB.suggests=d.suggests||[];P.base.suggests={};for(const r of DB.suggests)P.base.suggests[r.id]=JSON.stringify(r);
+  // المشاهدة كما احتسبها الخادم: للقراءة وحدها، لا تُكتب (خارج COLS)
+  DB.watch=d.watch||[];P.base.watch={};for(const r of DB.watch)P.base.watch[r.id]=JSON.stringify(r);
   const st=d.settings||{};delete st.id;
   for(const k of Object.keys(DB.settings))delete DB.settings[k];
   Object.assign(DB.settings,clone(SETTINGS_DEFAULT),st);
@@ -1699,7 +1704,9 @@ const CATS={quran:'علوم القرآن والتعليم',lead:'القيادة 
 // تصنيفٌ لا اسم له كان يُطبع «undefined» على بطاقة الدورة، أو يُطبع
 // مفتاحه الإنجليزي خامًا على بطاقة المدرب. ولا يُخفى الخلل: يظهر
 // المفتاح بين قوسين ليراه من يصلحه، ولا يرى المستخدم «undefined».
-const catName=c=>CATS[c]||(c?`غير مصنّف (${c})`:'غير مصنّف');
+// والمفتاح المجهول يُهرَّب: مجالات المدرب يكتبها المدرب نفسه، وكانت تُطبع
+// في دليل المدربين كما هي، فيُنفَّذ ما فيها عند كل من يفتحه.
+const catName=c=>Object.hasOwn(CATS,c)?CATS[c]:(c?`غير مصنّف (${esc(c)})`:'غير مصنّف');
 const inScope=(u,sc)=>!sc||sc.type==='org'||(sc.type==='emp'&&u.id===sc.id)||(sc.type==='sec'&&u.deptId===sc.id)||(sc.type==='dir'&&dirOfDept(u.deptId)===sc.id);
 const titleOf=(kind,id)=>kind==='l'?(libById(id)||{}).title||'—':(courseById(id)||{}).title||'—';
 const CAT_COLOR={quran:'cat-quran',lead:'cat-lead',digital:'cat-digital',gov:'cat-gov',comm:'cat-comm',service:'cat-service'};
@@ -1718,19 +1725,25 @@ const seatsLeft=c=>c.seats==null?null:Math.max(0,c.seats-seatsUsed(c.id));
 const myEnroll=(uid_,cid)=>DB.enrolls.find(e=>e.userId===uid_&&e.courseId===cid&&!['cancelled','rejected'].includes(e.status));
 const STATUS_AR={registered:'مسجّل',waitlist:'قائمة الانتظار',pending_lm:'بانتظار اعتماد الرئيس المباشر',pending_tm:'بانتظار اعتماد إدارة التدريب',rejected:'مرفوض',cancelled:'ملغى',attended:'حضر',completed:'مكتمل'};
 
+/* الدورة المتاحة للتسجيل: مفتوحة ولم يمضِ موعدها. كانت «مفتوحة» وحدها تكفي،
+   فتُقترح دورةٌ مضى موعدها بشهر ويُسجَّل فيها ويصل تأكيدها */
+const courseOpen=c=>!!c&&c.status==='open'&&String(c.date||'').slice(0,10)>=TODAY();
 function requestEnroll(userId,courseId,opts={}){
   const c=courseById(courseId),u=U(userId);
   if(!c||!u)return {ok:false,msg:'بيانات غير صحيحة'};
   if(c.status!=='open')return {ok:false,msg:'الدورة غير متاحة للتسجيل'};
+  // إدارة التدريب وحدها تضيف بعد الموعد، لتسجيل حضور من حضر
+  if(!opts.admin&&!courseOpen(c))return {ok:false,msg:'مضى موعد هذه الدورة'};
   if(myEnroll(userId,courseId))return {ok:false,msg:'يوجد تسجيل أو طلب قائم لهذه الدورة (تكرار مرفوض)'};
   if(DB.completions.some(x=>x.userId===userId&&x.kind==='c'&&x.refId===courseId))return {ok:false,msg:'أكملت هذه الدورة سابقًا'};
   let status;
   if(opts.nominatedBy)status='pending_tm';
   else if(DB.settings.lmApproval&&u.managerId)status='pending_lm';
-  else status=(c.seats!=null&&seatsLeft(c)===0)?'waitlist':'registered';
+  // لا يسبق المسجّلُ الجديد من ينتظر، ولو فرغ مقعدٌ لم يترقَّ إليه أحد بعد
+  else status=(c.seats!=null&&(seatsLeft(c)===0||enrollsOf(courseId).some(e=>e.status==='waitlist')))?'waitlist':'registered';
   const e={id:uid('en'),userId,courseId,status,at:TODAY(),by:opts.nominatedBy||userId,att:false,pre:null,post:null,demo:false};
   DB.enrolls.push(e);commit('enrolls');
-  audit('enroll.request','enroll',e.id,`${u.name} → ${c.title} (${STATUS_AR[status]})`);
+  audit('enroll.request','enroll',e.id,`${u.name} ← ${c.title} (${STATUS_AR[status]})`);
   if(status==='registered'){
     notify(userId,`تأكيد التسجيل: ${c.title}`,'تم تسجيلك بنجاح',`<p>تم تأكيد تسجيلك في دورة <b>${esc(c.title)}</b> مع ${esc((trainerById(c.trainerId)||{}).name||'')}.</p><p>📅 ${c.fmt==='ذاتي'?'مسار ذاتي حتى '+fmt(c.date):dow(c.date)+' '+fmt(c.date)} · ${esc(c.time||'')}<br>📍 ${esc(c.loc||'')}<br>⏱ ${hrsTxt(c.hours)} معتمدة</p>`,'عرض تدريبي','my-learning');
   }else if(status==='pending_lm'&&u.managerId){
@@ -1739,20 +1752,14 @@ function requestEnroll(userId,courseId,opts={}){
   }
   return {ok:true,status,enroll:e};
 }
-function promoteWaitlist(courseId){
-  const c=courseById(courseId);if(!c)return;
-  while(seatsLeft(c)>0){
-    const w=enrollsOf(courseId).filter(e=>e.status==='waitlist').sort((a,b)=>a.at.localeCompare(b.at))[0];
-    if(!w)break;w.status='registered';
-    notify(w.userId,`توفر مقعد: ${c.title}`,'تم نقلك من قائمة الانتظار',`<p>توفر مقعد في دورة <b>${esc(c.title)}</b> وتم تسجيلك فيها.</p>`,'عرض تدريبي','my-learning');
-    audit('enroll.promote','enroll',w.id,c.title);
-  }
-  commit('enrolls');
-}
+/* الترقية من قائمة الانتظار يجريها الخادم بعد الإلغاء (src/worker.js،
+   promoteWait): من يلغي من الموظفين لا يرى صفوف زملائه كاملة ولا يكتبها،
+   فكانت تتعطّل عنده بخطأ ويبقى المقعد فارغًا. وتصل الترقية هنا بالمزامنة. */
+function promoteWaitlist(){}
 function setEnrollStatus(id,status,note){
   const e=DB.enrolls.find(x=>x.id===id);if(!e)return;
   const old=e.status;e.status=status;commit('enrolls');
-  audit('enroll.status','enroll',id,`${old} → ${status}${note?' — '+note:''}`);
+  audit('enroll.status','enroll',id,`${STATUS_AR[old]||old} ← ${STATUS_AR[status]||status}${note?' — '+note:''}`);
   const c=courseById(e.courseId);
   if(status==='registered'&&c){
     if(c.seats!=null&&seatsUsed(c.id)>c.seats){e.status='waitlist';status='waitlist'}
@@ -1780,7 +1787,17 @@ function completeEnroll(enrollId){
 
 /* ================= الساعات والسجل ================= */
 const compsOf=uid_=>DB.completions.filter(c=>c.userId===uid_);
-const hoursOf=(uid_,from,to)=>sum(compsOf(uid_).filter(c=>inc(c)&&(!from||c.date>=from)&&(!to||c.date<=to)).map(c=>c.hours))+sum(DB.extreq.filter(x=>x.userId===uid_&&x.status==='approved'&&inc(x)&&(!from||x.date>=from)&&(!to||x.date<=to)).map(x=>x.hours));
+// الإتمام المعلّق (بانتظار اعتماد إدارة التدريب) لا يُحتسب ساعاتٍ قبل اعتماده
+/* كل ساعةٍ معتمدة بمصدرها: الإنجاز غير المعلّق والدورة الخارجية المعتمدة. منها يُحسب الرصيد
+   والتقرير ولوحة التحكم ومؤشر الساعات وتوزيع المجالات، فلا يختلف رقمان على الساعات.
+   كانت اللوحة والمؤشر والمجالات تعدّ الإنجازات وحدها فتُسقط الدورات الخارجية. */
+function hourRows(who,from,to){
+  const ok=id=>!who||(typeof who==='string'?id===who:who.has(id)),inP=d=>(!from||d>=from)&&(!to||d<=to);
+  const catOf=c=>c.kind==='l'?(libById(c.refId)||{}).cat:c.kind==='c'?(courseById(c.refId)||DB.programs.find(p=>p.id===c.refId)||{}).cat:null;
+  return DB.completions.filter(c=>inc(c)&&!c.pending&&ok(c.userId)&&inP(c.date)).map(c=>({userId:c.userId,date:c.date,hours:+c.hours||0,cat:catOf(c)}))
+    .concat(DB.extreq.filter(x=>x.status==='approved'&&inc(x)&&ok(x.userId)&&inP(x.date)).map(x=>({userId:x.userId,date:x.date,hours:+x.hours||0,cat:x.field})));
+}
+const hoursOf=(uid_,from,to)=>uid_?sum(hourRows(uid_,from,to).map(r=>r.hours)):0;
 const TARGET_H=40;
 
 /* ================= الاستبيانات (المستوى الأول) ================= */
@@ -1842,11 +1859,38 @@ function addSecond(p,s){
   if(i<w.length&&w[i][0]===s+1){w[i][0]=s;return true}
   w.splice(i,0,[s,s+1]);return true;
 }
-const coveredSec=p=>p?sum(p.watched.map(([a,b])=>b-a)):0;
+/* «watched» يكتبه مشغّل المتعلّم في صفّه، فلا يُفترض شكله: قيمةٌ غير قائمةٍ
+   كانت تُسقط لوحة المدرب كلها في كل تبويبٍ يحسب المشاهدة. */
+const coveredSec=p=>p&&Array.isArray(p.watched)?sum(p.watched.map(w=>Array.isArray(w)?Math.max(0,(+w[1]||0)-(+w[0]||0)):0)):0;
 const lessonPct=(p,dur)=>p&&dur?Math.min(100,coveredSec(p)/Math.ceil(dur)*100):0;
 const reqPct=lib=>(lib.settings&&lib.settings.requiredPct)||DB.settings.requiredPct||100;
+/* المشاهدة كما احتسبها الخادم (DB.watch): يكتبها من نبضات المشغّل بقدر
+   الزمن الحقيقي، ولا يكتبها المتصفح. كانت تقارير الإشراف تقرأ الثواني
+   والنسبة والإقرار من صفوف progress التي يكتبها الموظف، فيكتب فيها ما
+   يشاء. وصفوف progress باقيةٌ لما يخصّ المتعلّم وحده: موضع الاستئناف،
+   والأجزاء المغطّاة في شريط المشغّل. */
+const WX={a:null,n:-1,m:null};
+function wRow(u,l){
+  const A=DB.watch||[],id=u+'|'+l;
+  if(WX.a!==A||WX.n!==A.length){WX.m=new Map();A.forEach((r,i)=>{if(r&&r.id)WX.m.set(r.id,i)});WX.a=A;WX.n=A.length}
+  const i=WX.m.get(id),r=i==null?null:A[i];
+  if(r&&r.id===id)return r;
+  if(i!=null){WX.n=-1;const j=(DB.watch||[]).findIndex(x=>x&&x.id===id);return j<0?null:DB.watch[j]}
+  return null;
+}
+// ثواني الدرس المحتسبة، بحدّ مدته؛ والإقرار الذاتي المسموح به يُكمل الدرس
+const wSecs=(u,les)=>{const w=wRow(u,les.id),d=Math.ceil(+les.dur||0);return !w||!d?0:w.attest===true?d:Math.max(0,Math.min(d,+w.sec||0))};
+const wPct=(u,les)=>{const d=Math.ceil(+les.dur||0);return d?Math.min(100,wSecs(u,les)/d*100):0};
+const wAttested=(u,lib)=>allLessons(lib).some(l=>{const w=wRow(u,l.id);return !!(w&&w.attest===true)});
+// يحدّث صفّ المشاهدة من ردّ الخادم على النبضة، بلا كتابةٍ إليه
+function wSet(u,l,sec,attest){
+  if(!DB.watch)DB.watch=[];const id=u+'|'+l,cur=wRow(u,l);
+  const row={...(cur||{id,userId:u,lessonId:l}),sec:Math.max(+(cur&&cur.sec)||0,+sec||0),attest:!!(attest||(cur&&cur.attest)),tick:nowISO()};
+  const i=DB.watch.findIndex(x=>x&&x.id===id);if(i>=0)DB.watch[i]=row;else DB.watch.push(row);
+  if(P&&P.base){(P.base.watch||(P.base.watch={}))[id]=JSON.stringify(row)}
+}
 function lessonDone(userId,lib,les){
-  const p=getProg(userId,les.id);return lessonPct(p,les.dur)>=reqPct(lib)-1e-9;
+  return !!les.dur&&wPct(userId,les)>=reqPct(lib)-1e-9;
 }
 const allLessons=lib=>lib.modules.flatMap(m=>m.lessons);
 const reqLessons=lib=>allLessons(lib).filter(l=>l.required!==false);
@@ -1854,7 +1898,7 @@ const libDuration=lib=>sum(allLessons(lib).map(l=>l.dur));
 function libWatchDone(userId,lib){const rl=reqLessons(lib);return rl.length>0&&rl.every(l=>lessonDone(userId,lib,l))}
 function libPct(userId,lib){
   const rl=reqLessons(lib);if(!rl.length)return 0;
-  const tot=sum(rl.map(l=>Math.ceil(l.dur)));const got=sum(rl.map(l=>Math.min(Math.ceil(l.dur),coveredSec(getProg(userId,l.id)))));
+  const tot=sum(rl.map(l=>Math.ceil(l.dur)));const got=sum(rl.map(l=>wSecs(userId,l)));
   return tot?Math.round(got/tot*100):0;
 }
 const attemptsOf=(userId,libId,kind)=>DB.attempts.filter(a=>a.userId===userId&&a.libId===libId&&(!kind||a.kind===kind));
@@ -2149,7 +2193,9 @@ function purgeDemo(){
 /* ================= الدخول والإطار وتجربة الموظف ================= */
 const fmtIcon=f=>f==='حضوري'?'pin':f==='عن بُعد'?'laptop':'video';
 const daysTo=d=>dBetween(TODAY(),d);
-const mailsOf=id=>DB.mails.filter(m=>m.to===id).sort((a,b)=>(b.at||'').localeCompare(a.at||''));
+// «at» يُقارَن نصًّا دائمًا: قيمةٌ رقمية أو كائن في إشعارٍ واحد كانت ترمي خطأً
+// هنا قبل رسم الواجهة كلها، فلا تفتح المنصة لصاحب الإشعار أصلًا.
+const mailsOf=id=>DB.mails.filter(m=>m.to===id).sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')));
 const unreadN=()=>mailsOf(S.me).filter(m=>m.unread).length;
 function trainerRating(tid){
   const vals=DB.surveys.filter(s=>inc(s)&&s.trainer>0&&((s.ref==='c'&&(courseById(s.refId)||{}).trainerId===tid)||(s.ref==='l'&&(libById(s.refId)||{}).trainerId===tid))).map(s=>s.trainer);
@@ -2423,7 +2469,7 @@ function hmPath(){
 }
 function loginView(){
   const demoUsers=['u_fahad','u_abdulaziz','u_noura','u_admin'].map(U).filter(Boolean);
-  const nEmp=DB.users.filter(isEmployee).length,nC=DB.courses.filter(c=>c.status==='open').length,nL=DB.libs.filter(l=>l.status==='published').length;
+  const nEmp=DB.users.filter(isEmployee).length,nC=DB.courses.filter(courseOpen).length,nL=DB.libs.filter(l=>l.status==='published').length;
   return `<div class="login">
  <section class="login-art"><div class="pattern"></div>
   <div class="brand-l" style="display:flex;flex-direction:column;align-items:center;gap:12px"><img class="logo-w" src="${LOGO}" alt="شعار تحفيظ بريدة" style="height:84px"><div><b style="font-size:30px;font-weight:600;display:block;line-height:1.4">منصة التطوير والتدريب</b><span style="color:#9FB8CA;font-size:14px">الجمعية الخيرية لتحفيظ القرآن الكريم ببريدة</span></div></div>
@@ -2443,7 +2489,7 @@ function doLogin(id){
   const u=U(id);if(!u||u.active===false){toast('الحساب غير متاح');return}
   if(S.portal==='trainer'&&!u.roles.includes('trainer')){toast('هذه البوابة للمدربين فقط','استخدم بوابة الموظفين والإدارة');return}
   S.me=u.id;S.role=ROLE_PRI.find(r=>u.roles.includes(r))||'employee';S.view=HOME_OF[S.role];S.showDemo=DB.settings.showDemo!==false;markIn(1);
-  audit('login','session',u.id,ROLES[S.role]);draw();window.scrollTo({top:0});
+  audit('login','session',u.id,ROLES[S.role]);visitReroute();draw();window.scrollTo({top:0});
 }
 
 const NAV={
@@ -2494,7 +2540,7 @@ function umenuHtml(u){
 /* ================= الرئيسية ================= */
 function recommendedFor(u){
   const gapCats=new Set(gapsOfEmp(u).filter(isTrainNeed).map(g=>mapCompToCat(g.jc.compId)));
-  return DB.courses.filter(c=>inc(c)&&c.status==='open'&&!myEnroll(u.id,c.id)&&!DB.completions.some(x=>x.userId===u.id&&x.refId===c.id))
+  return DB.courses.filter(c=>inc(c)&&courseOpen(c)&&!myEnroll(u.id,c.id)&&!DB.completions.some(x=>x.userId===u.id&&x.refId===c.id))
     .map(c=>({c,why:gapCats.has(c.cat)?'gap':(c.aud||[]).includes(u.deptId)?'aud':''})).filter(x=>x.why).sort((a,b)=>(a.why==='gap'?0:1)-(b.why==='gap'?0:1)||a.c.date.localeCompare(b.c.date));
 }
 function oppCard(c,u){
@@ -2538,7 +2584,7 @@ function vHome(){
 /* ================= الفرص ================= */
 function filteredCourses(){
   const f=S.f,q=f.q.trim();
-  let L=DB.courses.filter(c=>c.status==='open'&&inc(c));
+  let L=DB.courses.filter(c=>courseOpen(c)&&inc(c));
   if(q)L=L.filter(c=>(c.title+((trainerById(c.trainerId)||{}).name||'')+catName(c.cat)).includes(q));
   if(f.cat!=='all')L=L.filter(c=>c.cat===f.cat);
   if(f.fmt!=='all')L=L.filter(c=>c.fmt===f.fmt);
@@ -2570,7 +2616,7 @@ function detailModal(id){
     <div class="card pad" style="padding:14px;box-shadow:none"><div class="small muted">المقاعد</div><b>${c.seats?(full?'مكتملة':N(left)+' متبقية من '+N(c.seats)):'غير محدودة'}</b></div></div>
    ${(c.out||[]).length?`<h3 style="margin-bottom:8px">مخرجات التعلم</h3><ul style="padding-inline-start:20px;margin-bottom:18px;line-height:2">${c.out.map(o=>`<li>${esc(o)}</li>`).join('')}</ul>`:''}
    <h3 style="margin-bottom:10px">المدرب</h3><div class="row center" style="gap:14px"><div class="av" style="width:54px;height:54px;background:${palette[DB.trainers.indexOf(t)%8]||palette[0]}">${esc(initials(t.name))}</div><div><b style="color:var(--navy)">${esc(t.name)}</b><div class="small muted">${esc(t.title||'')}</div>${t.id?ratingHtml(t):''}</div></div></div>
-  <div class="m-f"><span class="small muted" style="margin-inline-end:auto;align-self:center">التأكيد والتذكير إلى ${esc(ME().email)}</span><button class="btn sec" data-act="close">إغلاق</button>${done?'<span class="tag ok" style="padding:8px 16px">أكملتها سابقًا</span>':en?`<span class="tag ok" style="padding:8px 16px">${STATUS_AR[en.status]}</span>`:`<button class="btn" data-act="enroll" data-id="${c.id}" data-from="modal">${full?'انضم لقائمة الانتظار':'سجّل في الدورة'}</button>`}</div>`,'wide');
+  <div class="m-f">${done||en||courseOpen(c)?`<span class="small muted" style="margin-inline-end:auto;align-self:center">التأكيد والتذكير إلى ${esc(ME().email)}</span>`:''}<button class="btn sec" data-act="close"${done||en||courseOpen(c)?'':' style="margin-inline-start:auto"'}>إغلاق</button>${done?'<span class="tag ok" style="padding:8px 16px">أكملتها سابقًا</span>':en?`<span class="tag ok" style="padding:8px 16px">${STATUS_AR[en.status]}</span>`:!courseOpen(c)?`<span class="tag warn" style="padding:8px 16px">${c.status!=='open'?'التسجيل مغلق':'مضى موعد الدورة'}</span>`:`<button class="btn" data-act="enroll" data-id="${c.id}" data-from="modal">${full?'انضم لقائمة الانتظار':'سجّل في الدورة'}</button>`}</div>`,'wide');
 }
 function doEnroll(id){
   const r=requestEnroll(S.me,id);
@@ -2594,10 +2640,10 @@ function vMine(){
 }
 
 /* ================= سجل الإنجاز والشهادات والاستبيان ================= */
-function catBars(uid_){
-  const m={};DB.completions.filter(c=>c.userId===uid_&&inc(c)).forEach(x=>{const k=x.kind==='l'?(libById(x.refId)||{}).cat:(courseById(x.refId)||{}).cat;if(k)m[k]=(m[k]||0)+x.hours});
+function catBars(uid_,from){
+  const m={};hourRows(uid_,from).forEach(x=>{const k=CATS[x.cat]?x.cat:'other';m[k]=(m[k]||0)+x.hours});
   const mx=Math.max(1,...Object.values(m));
-  return Object.keys(CATS).filter(k=>m[k]).map(k=>`<div class="hb" style="grid-template-columns:130px 1fr 40px"><span class="t">${catName(k)}</span><div class="bar"><i style="width:${m[k]/mx*100}%"></i></div><b class="num">${num(m[k])}</b></div>`).join('')||'<div class="muted">يتكوّن هذا التوزيع بعد أول دورة تُعتمد لك.</div>';
+  return Object.keys(CATS).concat('other').filter(k=>m[k]).map(k=>`<div class="hb" style="grid-template-columns:130px 1fr 40px"><span class="t">${k==='other'?'أخرى':catName(k)}</span><div class="bar"><i style="width:${m[k]/mx*100}%"></i></div><b class="num">${num(m[k])}</b></div>`).join('')||'<div class="muted">يتكوّن هذا التوزيع بعد أول دورة تُعتمد لك.</div>';
 }
 function vRecord(){
   const u=ME(),year=TODAY().slice(0,4),h=hoursOf(u.id,year+'-01-01'),p=Math.min(100,Math.round(h/TARGET_H*100));
@@ -2609,7 +2655,7 @@ function vRecord(){
     <div class="bar" style="height:12px"><i style="width:${p}%"></i></div>
     <div class="small muted" style="margin-top:10px">${p>=100?'أحسنت! حققت المستهدف السنوي.':h?`متبقي ${N(Math.max(0,TARGET_H-h))} ساعة لتحقيق المستهدف.`:'ما بدأت بعد — أول ساعة تُعتمد لك تحرّك هذا الشريط.'}</div>
     <div class="grid g3" style="margin-top:18px;gap:10px">${[['الدورات',L.filter(x=>x.kind==='c').length],['المكتبة',L.filter(x=>x.kind==='l').length],['الشهادات',L.length]].map(([a,b])=>`<div style="background:var(--sky-3);border-radius:12px;padding:12px;text-align:center"><b class="num" style="font-size:22px;color:var(--navy)">${b}</b><div class="small muted">${a}</div></div>`).join('')}</div></div>
-   <div class="card pad"><h3>الساعات حسب المجال</h3><div class="h-sub">توزيع إنجازك التدريبي</div><div style="margin-top:12px">${catBars(u.id)}</div></div></div>
+   <div class="card pad"><h3>الساعات حسب المجال</h3><div class="h-sub">توزيع ساعاتك لعام ${year}</div><div style="margin-top:12px">${catBars(u.id,year+'-01-01')}</div></div></div>
   ${recordExtra(u.id)}
   <div class="card pad"><h3 style="margin-bottom:16px">الإنجازات والشهادات</h3>${L.length?`<div class="tl">${L.map(x=>{const sv=surveyOf(u.id,x.kind,x.refId);const t=x.kind==='l'?trainerById((libById(x.refId)||{}).trainerId):trainerById((courseById(x.refId)||{}).trainerId);
    return `<div class="tl-i"><div class="row between wrap" style="gap:10px"><div><b style="color:var(--navy);font-weight:600;font-size:16px">${esc(titleOf(x.kind,x.refId))}</b> ${demoTag(x)}<div class="small muted">${esc((t||{}).name||'')} · ${fmt(x.date)} · <span class="num">${num(x.hours)}</span> ساعات · ${x.kind==='l'?'مكتبة إلكترونية':'دورة'}</div></div>
@@ -2669,21 +2715,25 @@ function submitRate(){
   if(Object.values(r.v).some(v=>!v)){toast('أكمل التقييم','قيّم المحاور الخمسة قبل الإرسال');return}
   if(surveyOf(S.me,r.kind,r.id)){toast('قيّمت هذه الدورة سابقًا');return}
   if(!DB.completions.some(c=>c.userId===S.me&&c.kind===r.kind&&c.refId===r.id)){toast('التقييم متاح بعد إتمام الدورة');return}
-  DB.surveys.push(Object.assign({id:uid('sv'),userId:S.me,ref:r.kind,refId:r.id,at:TODAY(),note:fieldVal('rnote'),demo:false},(fieldVal('rsug')||'').trim()?{suggest:fieldVal('rsug').trim().slice(0,800)}:{},r.v));commit('surveys');
+  // معرّف الاستبانة من صاحبها ومادتها: استبانةٌ واحدة لكل متدربٍ في كل برنامج يفرضها الخادم
+  DB.surveys.push(Object.assign({id:'sv_'+S.me+'_'+r.kind+'_'+r.id,userId:S.me,ref:r.kind,refId:r.id,at:TODAY(),note:fieldVal('rnote'),demo:false},(fieldVal('rsug')||'').trim()?{suggest:fieldVal('rsug').trim().slice(0,800)}:{},r.v));commit('surveys');
   audit('survey.submit','survey',r.id,titleOf(r.kind,r.id));
   toast('شكرًا لمشاركتك رأيك','سُجّل تقييمك في المستوى الأول من قياس الأثر');S._rate=null;closeLayer();draw();
 }
 
 /* ================= الإشعارات (صندوق المنصة) ================= */
+/* الخادم يختم مرسل كل إشعارٍ يصل من حساب غيرك، فيظهر اسمه هنا بدل «منصة
+   التطوير والتدريب» التي كان أيُّ أحدٍ يكتبها فيبدو إشعاره رسالةً آلية. */
+const mailFrom=m=>{if(m.sender){const s=U(m.sender);return s?s.name:'مستخدم في المنصة'}if(m.anon)return 'مستخدم في المنصة (دون ذكر الاسم)';return m.from||'منصة التطوير والتدريب'};
 function vInbox(){
   const L=mailsOf(S.me),m=L.find(x=>x.id===S.mailSel)||L[0];
   if(m&&m.unread&&S.mailSel){m.unread=false;commit('mails')}
   const u=ME();
   return `${pg('الإشعارات',`رسائل المنصة الموجّهة إلى <span class="num">${esc(u.email)}</span>`,`<span class="outlook-tag">${ico('mail')}صندوق داخلي</span>`)}
   <div class="note warn" style="margin-bottom:14px">هذا صندوق داخل المنصة. الإرسال الفعلي إلى Outlook يتطلب ربط Microsoft Graph من خادم، وهو غير مُفعَّل في هذا النموذج.</div>
-  <div class="card mail"><div class="mail-l">${L.length?L.map(x=>`<div class="mi ${x.unread?'unread':''} ${m&&m.id===x.id?'on':''}" data-act="openmail" data-id="${x.id}" tabindex="0"><b><span>${esc(x.from)}</span><small>${fmtS(x.date)}</small></b><span style="color:var(--ink)">${esc(x.subj)}</span></div>`).join(''):'<div class="empty">لا توجد رسائل</div>'}</div>
-  <div class="mail-r">${m?`<div class="eml-meta"><div><b>${esc(m.subj)}</b></div><div>من: ${esc(m.from)}</div><div>إلى: <span class="num">${esc(u.email)}</span> · ${fmt(m.date)}</div></div>
-   <div class="eml"><div class="hd"><div class="pattern"></div><img class="logo-w dal" src="/dal-dark.svg?v=2" alt="" style="height:50px"><span style="color:var(--sky);font-size:13px">منصة التطوير والتدريب</span></div><div class="bd"><h4>${esc(m.title)}</h4>${safeHtml(m.body)}${m.cta?`<p style="margin-top:18px"><button class="btn" data-act="mailgo" data-id="${m.id}">${esc(m.cta)}</button></p>`:''}</div><div class="ft">رسالة آلية من منصة التطوير والتدريب — الجمعية الخيرية لتحفيظ القرآن الكريم ببريدة.</div></div>`:'<div class="empty">اختر رسالة</div>'}</div></div>`;
+  <div class="card mail"><div class="mail-l">${L.length?L.map(x=>`<div class="mi ${x.unread?'unread':''} ${m&&m.id===x.id?'on':''}" data-act="openmail" data-id="${x.id}" tabindex="0"><b><span>${esc(mailFrom(x))}</span><small>${fmtS(x.date)}</small></b><span style="color:var(--ink)">${esc(x.subj)}</span></div>`).join(''):'<div class="empty">لا توجد رسائل</div>'}</div>
+  <div class="mail-r">${m?`<div class="eml-meta"><div><b>${esc(m.subj)}</b></div><div>من: ${esc(mailFrom(m))}</div><div>إلى: <span class="num">${esc(u.email)}</span> · ${fmt(m.date)}</div></div>
+   <div class="eml"><div class="hd"><div class="pattern"></div><img class="logo-w dal" src="/dal-dark.svg?v=2" alt="" style="height:50px"><span style="color:var(--sky);font-size:13px">منصة التطوير والتدريب</span></div><div class="bd"><h4>${esc(m.title)}</h4>${safeHtml(m.body)}${m.cta?`<p style="margin-top:18px"><button class="btn" data-act="mailgo" data-id="${m.id}">${esc(m.cta)}</button></p>`:''}</div><div class="ft">${m.sender||m.anon?'أُرسلت عبر منصة التطوير والتدريب':'رسالة آلية من منصة التطوير والتدريب'} — الجمعية الخيرية لتحفيظ القرآن الكريم ببريدة.</div></div>`:'<div class="empty">اختر رسالة</div>'}</div></div>`;
 }
 
 /* ================= الملف الشخصي ================= */
@@ -2721,7 +2771,7 @@ function vLibrary(){
    <div class="meta"><span>${ico('user')}${esc(t?t.name:'—')}</span><span>${ico('layers')}<b class="num" style="font-weight:500">${allLessons(l).length}</b> دروس</span><span>${ico('clock')}${mmss(libDuration(l))} د</span><span>${ico('award')}<b class="num" style="font-weight:500">${num(l.creditHours)}</b> س معتمدة</span></div>
    <div class="small muted" style="line-height:1.8">${esc(l.desc)}</div>
    <div><div class="pbar ${done?'ok':''}"><i style="width:${done?100:pc}%"></i></div><div class="small muted" style="margin-top:4px">${done?'أنجزتها واجتزت الاختبار':started?`<span class="num">${pc}%</span> من الدروس الإلزامية`:'لم تبدأ بعد'}</div></div>
-   <div class="foot"><span class="tag ${done?'ok':''}">${SRC_AR[l.source]}</span>${libEnrOf(u.id,l.id)||done||started?`<button class="btn sm" data-act="openlib" data-id="${l.id}">${done?'مراجعة':started?'متابعة':'ابدأ'}</button>`:`<button class="btn sm gold" data-act="libreg" data-id="${l.id}">سجّل في الدورة</button>`}</div></div></article>`}).join('')}</div>`:`<div class="card empty">${ico('video')}<div>لا توجد دورات منشورة بعد.</div></div>`}`;
+   <div class="foot"><span class="tag ${done?'ok':''}">${SRC_AR[l.source]}</span>${libEnrOf(u.id,l.id)||done||started?`<button class="btn sm" data-act="openlib" data-id="${l.id}">${done?'مراجعة':started?'متابعة':'ابدأ'}</button>`:`<button class="btn sm gold" data-act="libreg" data-id="${l.id}">سجّل في الدورة</button>`}<button class="btn ghost sm dl-sh" data-act="dl-share-lib" data-id="${l.id}" aria-label="شارك رابط الدورة" title="شارك رابط الدورة">${ico('share')}</button></div></div></article>`}).join('')}</div>`:`<div class="card empty">${ico('video')}<div>لا توجد دورات منشورة بعد.</div></div>`}`;
 }
 function openLib(id){
   const lib=libById(id);if(!lib||!libVisible(lib)){toast('الدورة غير متاحة');return}
@@ -2775,7 +2825,7 @@ function sidePanel(lib,les){
   const pre=lib.preQuiz&&lib.preQuiz.length&&!DB.tests.some(t=>t.userId===u&&t.ref==='l'&&t.refId===lib.id&&t.kind==='pre')&&!allLessons(lib).some(x=>{const q=getProg(u,x.id);return q&&coveredSec(q)>0});
   return `<h3>محتوى الدورة</h3><div class="pbar ${passed?'ok':''}" style="margin:10px 0 4px"><i style="width:${passed?100:pc}%"></i></div><div class="small muted" style="margin-bottom:6px"><span class="num">${passed?100:pc}%</span> من الدروس الإلزامية${passed?' — اجتزت الاختبار':''}</div>
   ${pre?`<div class="note" style="margin:10px 0">اختبار قبلي اختياري قبل البدء لقياس مدى تقدّمك بعد الدورة. <button class="btn sm gold" style="margin-top:8px" data-act="pretest" data-id="${lib.id}">ابدأ الاختبار القبلي</button></div>`:''}
-  ${lib.modules.map(m=>`<div class="mod-h">${esc(m.title)}</div>${m.lessons.map(l=>{const s=lessonStatus(lib,l),pp=getProg(u,l.id);const lk=lesLocked(lib,l);return `<button class="les ${l.id===les.id?'on':''}${lk?' les-lock':''}" data-act="setles" data-id="${l.id}"${lk?` title="أكمل «${esc(lk.title)}» أولًا"`:''}><span class="st ${s}">${s==='done'?ico('check'):s==='part'?'…':lk?ico('shield'):ico('play')}</span><span style="flex:1;min-width:0"><span style="display:block;color:var(--navy);font-weight:500;font-size:14px">${esc(l.title)}</span><span class="small muted">${mmss(l.dur)} د${l.required===false?' · اختياري':''}${pp&&s!=='done'&&coveredSec(pp)?` · ${Math.round(lessonPct(pp,l.dur))}%`:''}</span></span></button>`}).join('')}`).join('')}
+  ${lib.modules.map(m=>`<div class="mod-h">${esc(m.title)}</div>${m.lessons.map(l=>{const s=lessonStatus(lib,l);const lk=lesLocked(lib,l);return `<button class="les ${l.id===les.id?'on':''}${lk?' les-lock':''}" data-act="setles" data-id="${l.id}"${lk?` title="أكمل «${esc(lk.title)}» أولًا"`:''}><span class="st ${s}">${s==='done'?ico('check'):s==='part'?'…':lk?ico('shield'):ico('play')}</span><span style="flex:1;min-width:0"><span style="display:block;color:var(--navy);font-weight:500;font-size:14px">${esc(l.title)}</span><span class="small muted">${mmss(l.dur)} د${l.required===false?' · اختياري':''}${s!=='done'&&wSecs(u,l)>0?` · ${Math.floor(wPct(u,l))}%`:''}</span></span></button>`}).join('')}`).join('')}
   <div style="border-top:1px solid var(--line);margin-top:14px;padding-top:14px"><h3 style="margin-bottom:6px">الاختبار النهائي</h3>
   ${(lib.quiz||[]).length?(passed?`<div class="tag ok" style="margin-bottom:8px">اجتزت الاختبار</div><button class="btn ghost sm" data-act="certlib" data-id="${lib.id}">عرض الشهادة</button>`:st.open?`<div class="small muted" style="margin-bottom:8px">اكتملت دروسك الإلزامية. الدرجة المطلوبة <b class="num">${st.passScore}%</b> · المحاولة <b class="num">${st.attempts+1}</b> من <b class="num">${st.maxA}</b></div><button class="btn" data-act="startexam" data-id="${lib.id}">ابدأ الاختبار</button>`:`<div class="lock-row" style="display:flex;gap:10px;align-items:flex-start;color:var(--ink-2)"><span style="color:var(--clay)">${ico('lock')}</span><span class="small" style="line-height:1.8">الاختبار مقفل: ${esc(st.reason)}</span></div><button class="btn sec sm" style="margin-top:10px" data-act="startexam" data-id="${lib.id}" aria-disabled="true">ابدأ الاختبار</button>${st.exhausted?retakeBlock(lib):''}`):'<div class="small muted">لا يوجد اختبار؛ تُمنح الشهادة عند إكمال الدروس الإلزامية.</div>'}
   ${attemptsOf(u,lib.id,'post').length?`<div class="small muted" style="margin-top:10px">محاولاتك (كل الجولات): ${attemptsOf(u,lib.id,'post').map(a=>`<b class="num">${a.score}%</b>`).join(' · ')}</div>`:''}${retakesOf(u,lib.id).length&&!st.exhausted?retakeHistory(lib):''}</div>`;
@@ -2790,14 +2840,18 @@ function refreshSide(){const sp=$('#sidepanel');if(sp&&PL.lib)sp.innerHTML=sideP
 function attachPlayer(){
   const lib=libById(S.libId);if(!lib)return;const les=allLessons(lib).find(l=>l.id===S.lesId);if(!les)return;
   const v=document.getElementById('vid');
-  PL.lib=lib;PL.les=les;PL.v=v;PL.p=ensureProg(S.me,les.id,les.dur);PL.lastCt=null;PL.segStart=0;PL.lastSave=Date.now();PL.prog=false;PL.played=false;PL.doneBefore=lessonDone(S.me,lib,les);
+  PL.lib=lib;PL.les=les;PL.v=v;PL.p=ensureProg(S.me,les.id,les.dur);PL.lastCt=null;PL.segStart=0;PL.lastSave=Date.now();PL.prog=false;PL.played=false;PL.doneBefore=lessonDone(S.me,lib,les);PL.sentDone=false;PL.retries=0;clearTimeout(PL.retryT);
   PL.maxRate=(lib.settings&&lib.settings.maxRate)||DB.settings.maxRate||1;
   PL.fwd=!!((lib.settings&&lib.settings.seekForward)??DB.settings.seekForward);
-  updatePlayerUI();if(les.src==='youtube'){ytAttach();return}if(!v)return;
+  updatePlayerUI();
+  // غطّى المتعلّم الدرس ولم يحتسبه الخادم بعد (أغلق المشغّل قبل آخر نبضة): نبضةٌ تلحقه
+  if(!PL.doneBefore&&lessonPct(PL.p,les.dur)>=reqPct(lib)-1e-9){PL.sentDone=true;watchTick()}
+  if(les.src==='youtube'){ytAttach();return}if(!v)return;
   v.defaultPlaybackRate=1;
   v.addEventListener('loadedmetadata',()=>{if(!PL.p||PL.v!==v)return;let pos=PL.p.pos||0;if(pos>=les.dur-1.5)pos=0;if(pos>0.5){PL.prog=true;try{v.currentTime=pos}catch(e){PL.prog=false}}updatePlayerUI()});
   v.addEventListener('play',()=>{if(!PL.played){PL.played=true;PL.p.plays=(PL.p.plays||0)+1;commit('progress')}PL.lastCt=null});
-  v.addEventListener('pause',()=>{savePlayer()});
+  // نهاية الفيديو تطلق «pause» قبل «ended»: تُترك النبضة لـ«ended» بعد إضافة الثانية الأخيرة
+  v.addEventListener('pause',()=>{if(!v.ended)savePlayer()});
   v.addEventListener('ratechange',()=>{if(v.playbackRate>PL.maxRate+1e-9){v.playbackRate=PL.maxRate;toast('السرعة محدودة','لا يُسمح بتسريع التشغيل في هذه الدورة')}});
   v.addEventListener('seeking',()=>{
     if(PL.prog){PL.prog=false;PL.lastCt=null;return}
@@ -2821,17 +2875,49 @@ function tickTo(ct){
   p.pos=ct;
   if(ch){
     p.updated=nowISO();PL.dirtyAt=Date.now();updatePlayerUI();
-    const nowDone=lessonDone(S.me,lib,les);
-    if(nowDone&&!PL.doneBefore){PL.doneBefore=true;savePlayer();toast('اكتمل الدرس',les.title);refreshSide();checkAutoComplete(S.me,lib)}
+    /* غطّى المشغّل الدرس: تُرسل نبضةٌ فورًا، ويُعلن الاكتمال حين يحتسبه
+       الخادم (wAfter)، فلا يُفتح الدرس التالي والخادم لم يحتسب ما قبله. */
+    if(!PL.doneBefore&&!PL.sentDone&&lessonPct(p,les.dur)>=reqPct(lib)-1e-9){PL.sentDone=true;savePlayer()}
   }
   if(Date.now()-PL.lastSave>5000)savePlayer();
 }
 function savePlayer(){if(PL.p){PL.p.updated=nowISO();commit('progress');PL.lastSave=Date.now();PL.dirtyAt=0;const e=$('#v_sv');if(e)e.textContent='محفوظ';watchTick()}}
-/* الخادم يحتسب المشاهدة بنفسه؛ هذه نبضة تُبلغه بما غُطّي، وهو يمنح بقدر الزمن المنقضي */
-function watchTick(attest){
-  if(!PL.lib||!PL.les)return Promise.resolve(null);
-  return api('/api/progress',{method:'POST',body:JSON.stringify({libId:PL.lib.id,lessonId:PL.les.id,sec:coveredSec(PL.p),attest:!!attest})}).catch(()=>null);
+/* الخادم يحتسب المشاهدة بنفسه؛ هذه نبضة تُبلغه بما غُطّي، وهو يمنح بقدر الزمن المنقضي.
+   والنبضات تُرسل واحدةً بعد أخرى: نهاية الدرس كانت ترسل اثنتين أو ثلاثًا
+   معًا، فتتسابق في الخادم. وما يُطلب والنبضة السابقة لم تعد يُضمّ إلى آخر
+   طلبٍ للدرس نفسه بأكبر ما غُطّي، فلا يضيع ما غُطّي عند إغلاق المشغّل. */
+const WQ={run:null,q:new Map()};
+function watchTick(attest,lib=PL.lib,les=PL.les){
+  if(!lib||!les)return Promise.resolve(null);
+  const k=les.id+(attest?'|a':''),sec=les===PL.les&&PL.p?coveredSec(PL.p):0,had=WQ.q.get(k);
+  if(had){had.sec=Math.max(had.sec,sec);return had.p}
+  const job={lib,les,sec,attest:!!attest};job.p=new Promise(r=>job.done=r);WQ.q.set(k,job);wPump();return job.p;
 }
+function wPump(){
+  if(WQ.run||!WQ.q.size)return;
+  const [k,job]=WQ.q.entries().next().value;WQ.q.delete(k);
+  WQ.run=api('/api/progress',{method:'POST',body:JSON.stringify({libId:job.lib.id,lessonId:job.les.id,sec:job.sec,attest:job.attest})})
+    .then(r=>{wAfter(job.lib,job.les,r,job.attest);return r})
+    .catch(e=>{
+      // الخادم يفرض ترتيب الدروس أيضًا: يُبلَّغ المتعلّم مرةً واحدة لكل درس
+      if(e&&/بالترتيب/.test(e.message||'')&&PL.lockMsg!==job.les.id){PL.lockMsg=job.les.id;toast('الدروس بالترتيب',e.message)}
+      return null})
+    .then(r=>{WQ.run=null;job.done(r);wPump()});
+}
+/* ردّ الخادم على النبضة: يحدّث المشاهدة المحتسبة، ويُعلن اكتمال الدرس حين
+   يحتسبه. وإن سبق المشغّلُ الخادمَ (اكتمل في المتصفح ولم يُحتسب بعد)
+   تُعاد النبضة بعد قليل، فالخادم يمنح بقدر ما مضى من الزمن. */
+function wAfter(lib,les,r,attest){
+  if(!r||!r.ok)return;
+  wSet(S.me,les.id,r.sec,r.attest);
+  if(attest||PL.les!==les)return;
+  if(!PL.doneBefore&&lessonDone(S.me,lib,les)){PL.doneBefore=true;clearTimeout(PL.retryT);toast('اكتمل الدرس',les.title);refreshSide();updatePlayerUI();nextUnlock(lib,les);checkAutoComplete(S.me,lib);return}
+  if(!PL.doneBefore&&PL.p&&lessonPct(PL.p,les.dur)>=reqPct(lib)-1e-9&&(PL.retries=(PL.retries||0)+1)<=30){
+    clearTimeout(PL.retryT);PL.retryT=setTimeout(()=>{if(PL.les===les&&!PL.doneBefore)watchTick()},3000);
+  }
+}
+// زرّ «التالي» يُرسم مقفلًا حتى يُعاد رسم الشاشة: يُفتح حين يحتسب الخادم الدرس
+function nextUnlock(lib,les){const b=document.querySelector('[data-act="nextles"]');if(!b)return;const a=allLessons(lib),nx=a[a.findIndex(x=>x.id===les.id)+1];if(nx&&!lesLocked(lib,nx)){b.disabled=false;b.removeAttribute('title')}}
 function detachPlayer(){ytDetach();if(PL.v){try{PL.v.pause()}catch(e){}}if(PL.p)savePlayer();PL.v=null;PL.p=null;PL.lib=null;PL.les=null}
 /* دورة بلا اختبار: تُمنح الشهادة عند إتمام الدروس الإلزامية */
 async function checkAutoComplete(userId,lib){
@@ -2849,9 +2935,7 @@ function attestLesson(lesId){
   if(!lib||!les||les.src!=='youtube'||!lib.settings.allowAttest){toast('غير مسموح');return}
   const pw=ytWaitLeft(getProg(S.me,les.id),les);if(pw===null){toast('افتح الفيديو على يوتيوب أولًا');return}if(pw>0){toast('لم يمضِ الوقت الكافي',`بقي نحو ${Math.ceil(pw/60)} دقيقة`);audit('lesson.attest.denied','lesson',les.id,'قبل انقضاء مدة الدرس');return}
   const p=ensureProg(S.me,les.id,les.dur);p.watched=[[0,Math.ceil(les.dur)]];p.attested=true;p.attestAt=nowISO();p.updated=nowISO();commit('progress');
-  const keep={lib:PL.lib,les:PL.les};PL.lib=lib;PL.les=les;
-  watchTick(true).then(r=>{
-    PL.lib=keep.lib;PL.les=keep.les;
+  watchTick(true,lib,les).then(r=>{
     if(!r){toast('تعذّر تسجيل الإقرار','حاول بعد قليل');return}
     audit('lesson.attest','lesson',les.id,'إقرار ذاتي — غير مُتحقَّق');toast('سُجّل الإقرار','يظهر في التقارير كإقرار غير مُتحقَّق');checkAutoComplete(S.me,lib);draw();
   });
@@ -2902,12 +2986,17 @@ function libRows(f){
   const out=[];const libs=DB.libs.filter(l=>inc(l)&&(!f.lib||l.id===f.lib));
   const emps=allEmployees().filter(u=>(!f.dept||u.deptId===f.dept||dirOfDept(u.deptId)===f.dept)&&(!f.emp||u.id===f.emp));
   libs.forEach(l=>emps.forEach(u=>{
-    const ps=allLessons(l).map(x=>getProg(u.id,x.id)).filter(p=>p&&inc(p));if(!ps.length&&!libEnrOf(u.id,l.id))return;
+    /* الثواني والنسبة والإقرار وتواريخ النشاط من صفوف المشاهدة التي يكتبها
+       الخادم (wRow)، لا من صفوف التقدّم التي يكتبها الموظف: كان يكتب فيها
+       ما شاء من ثوانٍ، ويمحو منها الإقرار فيبدو إتمامه مشاهدةً متحقَّقة.
+       وعدد مرات التشغيل وحده من صفّ التقدّم: عدّادٌ لا يُبنى عليه شيء. */
+    const wl=allLessons(l).map(x=>wRow(u.id,x.id)).filter(Boolean);if(!wl.length&&!libEnrOf(u.id,l.id))return;
+    const ps=allLessons(l).map(x=>getProg(u.id,x.id)).filter(p=>p&&inc(p));
     const cp=DB.completions.find(c=>c.userId===u.id&&c.kind==='l'&&c.refId===l.id);
-    const last=ps.map(p=>(p.updated||'').slice(0,10)).sort().slice(-1)[0];
-    if(f.from&&(last||'')<f.from&&!(cp&&cp.date>=f.from))return;if(f.to&&(ps.map(p=>(p.updated||'').slice(0,10)).sort()[0]||'')>f.to)return;
+    const days=wl.map(w=>String(w.tick||'').slice(0,10)).filter(Boolean).sort(),last=days.slice(-1)[0];
+    if(f.from&&(last||'')<f.from&&!(cp&&cp.date>=f.from))return;if(f.to&&(days[0]||'')>f.to)return;
     const at=attemptsOf(u.id,l.id,'post');
-    out.push({u,l,secs:sum(ps.map(coveredSec)),plays:sum(ps.map(p=>p.plays||0)),pct:libPct(u.id,l),passed:!!cp,best:at.length?Math.max(...at.map(a=>a.score)):null,att:at.length,attested:ps.some(p=>p.attested),last});
+    out.push({u,l,secs:sum(allLessons(l).map(x=>wSecs(u.id,x))),plays:sum(ps.map(p=>+p.plays||0)),pct:libPct(u.id,l),passed:!!cp,best:at.length?Math.max(...at.map(a=>a.score)):null,att:at.length,attested:!!(cp&&cp.attested)||wAttested(u.id,l),last});
   }));
   return out;
 }
@@ -2937,7 +3026,7 @@ function libDash(){
 }
 function libCourses(){
   const L=DB.libs.filter(inc);
-  return `<div class="card tbl-wrap"><table><thead><tr><th>الدورة</th><th>المصدر والحقوق</th><th>الدروس</th><th>الحالة</th><th></th></tr></thead><tbody>${L.map(l=>{const iss=libPublishIssues(l);const nb=new Set(DB.progress.filter(p=>allLessons(l).some(x=>x.id===p.lessonId)).map(p=>p.userId)).size;return `<tr><td><b style="color:var(--navy);font-weight:600">${esc(l.title)}</b> ${demoTag(l)}<div class="small muted">${esc((trainerById(l.trainerId)||{}).name||'')} · ${catName(l.cat)}</div></td><td>${SRC_AR[l.source]}<div class="small ${l.rights.status==='unverified'?'':'muted'}" style="${l.rights.status==='unverified'?'color:var(--bad)':''}">${RIGHTS_AR[l.rights.status]}${l.rights.ref?' · '+esc(l.rights.ref):''}</div>${l.source==='youtube'?`<div class="small" style="margin-top:4px;${l.embed&&!l.embed.ok?'color:var(--bad)':''}">${l.embed?(l.embed.ok?'✓ التضمين متاح (آخر فحص '+esc(fmt(l.embed.at.slice(0,10)))+')':'⚠ التضمين غير متاح: '+esc(l.embed.msg)):'التضمين لم يُفحص بعد'} <button class="btn ghost sm" data-act="yt-check" data-id="${l.id}">فحص التضمين</button></div>`:''}</td><td class="num">${allLessons(l).length}<div class="small muted">${nb} متعلّم</div></td><td><span class="tag ${l.status==='published'?'ok':l.status==='review'?'warn':''}">${LIB_ST[l.status]}</span>${l.status==='published'&&iss.length?'<div class="small" style="color:var(--bad)">مخفية: '+esc(iss[0])+'</div>':''}${l.status==='published'&&!(l.quiz||[]).length?'<div class="small" style="color:#8A5C12">بلا اختبار — شهادتها باعتمادك</div>':''}</td><td style="text-align:end;white-space:nowrap">${l.status==='published'&&!(l.quiz||[]).length?`<button class="btn sec sm" data-act="lib-quiz" data-id="${l.id}">أضف اختبارًا</button> `:''}${(l.modules||[]).length>1?`<button class="btn sec sm" data-act="lib-split" data-id="${l.id}">فصل المستويات</button> `:''}<button class="btn ghost sm" data-act="editlib" data-id="${l.id}">تحرير</button></td></tr>`}).join('')||'<tr><td colspan="5" class="muted" style="text-align:center;padding:24px">لا دورات</td></tr>'}</tbody></table></div>`;
+  return `<div class="card tbl-wrap"><table><thead><tr><th>الدورة</th><th>المصدر والحقوق</th><th>الدروس</th><th>الحالة</th><th></th></tr></thead><tbody>${L.map(l=>{const iss=libPublishIssues(l);const nb=new Set(DB.progress.filter(p=>allLessons(l).some(x=>x.id===p.lessonId)).map(p=>p.userId)).size;return `<tr><td><b style="color:var(--navy);font-weight:600">${esc(l.title)}</b> ${demoTag(l)}<div class="small muted">${esc((trainerById(l.trainerId)||{}).name||'')} · ${catName(l.cat)}</div></td><td>${SRC_AR[l.source]}<div class="small ${l.rights.status==='unverified'?'':'muted'}" style="${l.rights.status==='unverified'?'color:var(--bad)':''}">${RIGHTS_AR[l.rights.status]}${l.rights.ref?' · '+esc(l.rights.ref):''}</div>${l.source==='youtube'?`<div class="small" style="margin-top:4px;${l.embed&&!l.embed.ok?'color:var(--bad)':''}">${l.embed?(l.embed.ok?'✓ التضمين متاح (آخر فحص '+esc(fmt(String(l.embed.at||'').slice(0,10)))+')':'⚠ التضمين غير متاح: '+esc(l.embed.msg)):'التضمين لم يُفحص بعد'} <button class="btn ghost sm" data-act="yt-check" data-id="${l.id}">فحص التضمين</button></div>`:''}</td><td class="num">${allLessons(l).length}<div class="small muted">${nb} متعلّم</div></td><td><span class="tag ${l.status==='published'?'ok':l.status==='review'?'warn':''}">${LIB_ST[l.status]}</span>${l.status==='published'&&iss.length?'<div class="small" style="color:var(--bad)">مخفية: '+esc(iss[0])+'</div>':''}${l.status==='published'&&!(l.quiz||[]).length?'<div class="small" style="color:#8A5C12">بلا اختبار — شهادتها باعتمادك</div>':''}</td><td style="text-align:end;white-space:nowrap">${l.status==='published'&&!(l.quiz||[]).length?`<button class="btn sec sm" data-act="lib-quiz" data-id="${l.id}">أضف اختبارًا</button> `:''}${(l.modules||[]).length>1?`<button class="btn sec sm" data-act="lib-split" data-id="${l.id}">فصل المستويات</button> `:''}<button class="btn ghost sm" data-act="editlib" data-id="${l.id}">تحرير</button></td></tr>`}).join('')||'<tr><td colspan="5" class="muted" style="text-align:center;padding:24px">لا دورات</td></tr>'}</tbody></table></div>`;
 }
 /* دورةٌ بمستويات كانت شهادةً واحدة في آخرها. واقترحوا شهادةً لكل مستوى،
    وفصلُها يدويًّا إعادةُ إدخال كل درس برابطه ومدّته — فصار زرًّا.
@@ -2983,7 +3072,7 @@ function libSplitGo(id) {
   if (!made.length) { toast('فُصلت من قبل'); closeLayer(); return }
   const src = libById(l.id); src.status = 'archived'; src.active = false;
   commit('libs'); closeLayer();
-  audit('lib.split', 'lib', l.id, `${l.title} → ${made.length} دورات`);
+  audit('lib.split', 'lib', l.id, `${l.title} ← ${made.length} دورات`);
   toast(`فُصلت إلى ${num(made.length)} دورات`, 'راجع ساعات كل واحدة قبل نشرها');
   draw();
 }
@@ -3161,7 +3250,7 @@ function saveTA(){
 }
 function teamNom(){
   const mine=DB.enrolls.filter(e=>e.by===S.me&&e.userId!==S.me).sort((a,b)=>b.at.localeCompare(a.at));
-  const open=DB.courses.filter(c=>c.status==='open'&&inc(c));
+  const open=DB.courses.filter(c=>courseOpen(c)&&inc(c));
   return `<div class="card pad" style="margin-bottom:18px"><h3>ترشيح موظف لدورة</h3><div class="h-sub" style="margin-bottom:10px">يصل الترشيح إلى مدير التدريب للاعتماد</div><div class="fgrid">
    <div class="field"><label for="nm_e">الموظف</label><select class="inp" id="nm_e">${options(directs(S.me).filter(inc).map(u=>[u.id,u.name]),'','اختر…')}</select></div>
    <div class="field"><label for="nm_c">الدورة</label><select class="inp" id="nm_c">${options(open.map(c=>[c.id,c.title+' — '+fmtS(c.date)]),'','اختر…')}</select></div>
@@ -3544,11 +3633,13 @@ function impL1(){
   return `<div class="card tbl-wrap"><table class="sm-t"><thead><tr><th>البرنامج</th><th>عدد الاستبيانات</th>${SURVEY_ITEMS.map(([,l])=>`<th>${l}</th>`).join('')}<th>الرضا الكلي</th></tr></thead><tbody>${L.length?L.map(r=>`<tr><td><b>${esc(titleOf(r.ref,r.rid))}</b><div class="small muted">${r.ref==='l'?'مكتبة':'دورة'}</div></td><td class="num">${r.n}${r.n<MIN_N.l1?' <span class="tag warn mini">عينة صغيرة</span>':''}</td>${r.items.map(v=>`<td class="num">${v==null?'—':num(v,2)}</td>`).join('')}<td>${r.n>=MIN_N.l1?`<b class="num">${num(r.pct,0)}%</b>`:'<span class="small muted">غير كافٍ</span>'}</td></tr>`).join(''):'<tr><td colspan="8" class="muted" style="text-align:center;padding:24px">لا استبيانات</td></tr>'}</tbody></table></div><p class="ins" style="margin-top:8px">الرضا الكلي = متوسط البنود الخمسة ÷ 5. يُعرض فقط عند ${MIN_N.l1} استبيانات فأكثر.</p>${l1Suggests()}`;
 }
 /* سؤال الاستبيان المفتوح «هل فيه مادة ترشّحها…». يُعرض بلا اسم كاتبه:
-   هكذا وُعد المتدرب، ليكتب براحته. */
+   هكذا وُعد المتدرب، ليكتب براحته. ويصل من الخادم منفصلًا عن الاستبانة
+   (DB.suggests) بلا معرّف صاحبه وبالشهر لا اليوم. */
 function l1Suggests(){
-  const L=DB.surveys.filter(s=>inc(s)&&String(s.suggest||'').trim()).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+  const src=Array.isArray(DB.suggests)&&DB.suggests.length?DB.suggests:DB.surveys;
+  const L=src.filter(s=>inc(s)&&String(s.suggest||'').trim()).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
   return `<div class="card pad" style="margin-top:16px"><h3>مواد رشّحها المتدربون</h3><div class="h-sub">من سؤال الاستبيان المفتوح: مادةٌ تخدم هدف الدورة أو أحسن من المطروحة. تُعرض بلا أسماء.</div>
-   <div style="margin-top:10px">${L.length?L.map(s=>`<div class="list-i"><div style="flex:1"><b style="color:var(--navy);font-weight:600">${esc(titleOf(s.ref,s.refId))}</b><div style="line-height:1.9;margin-top:2px">${esc(s.suggest)}</div><div class="small muted">${fmt(String(s.at).slice(0,10))}</div></div></div>`).join(''):'<div class="small muted">لم يرشّح أحدٌ مادةً بعد.</div>'}</div></div>`;
+   <div style="margin-top:10px">${L.length?L.map(s=>`<div class="list-i"><div style="flex:1"><b style="color:var(--navy);font-weight:600">${esc(titleOf(s.ref,s.refId))}</b><div style="line-height:1.9;margin-top:2px">${esc(s.suggest)}</div><div class="small muted">${String(s.at).length<=7?fmtMonth(s.at):fmt(String(s.at).slice(0,10))}</div></div></div>`).join(''):'<div class="small muted">لم يرشّح أحدٌ مادةً بعد.</div>'}</div></div>`;
 }
 function impL2(){
   const L=l2Stats(),pairs=learningPairs();
@@ -3744,7 +3835,7 @@ function registerLib(userId,libId){
   if(libEnrOf(userId,libId))return {ok:false,msg:'أنت مسجّل في هذه الدورة بالفعل (تكرار مرفوض)'};
   if(libPassed(userId,libId))return {ok:false,msg:'أكملت هذه الدورة سابقًا'};
   const e={id:uid('le'),userId,libId,at:nowISO(),status:'registered',demo:false};
-  DB.libenr.push(e);commit('libenr');audit('lib.register','libenr',e.id,`${u.name} → ${lib.title}`);
+  DB.libenr.push(e);commit('libenr');audit('lib.register','libenr',e.id,`${u.name} ← ${lib.title}`);
   return {ok:true,enroll:e};
 }
 
@@ -3808,12 +3899,38 @@ function readStatus(userId,r){
   const allPages=viewed===tot&&tot>0,allQ=secs.every(x=>x.passed);
   return {tot,viewed,pct:tot?Math.round(viewed/tot*100):0,secs,done:!!(p&&p.done),ready:allPages&&allQ,allPages,allQ};
 }
-function readCheckDone(userId,r){
-  const p=getRP(userId,r.id,false);if(!p||p.done)return false;
-  const st=readStatus(userId,r);if(!st.ready)return false;
-  p.done=true;p.doneAt=nowISO();commit('readprog');
-  audit('reading.complete','readprog',p.id,`${(U(userId)||{}).name} — ${r.title}`);
+/* إتمام المادة ونتيجة أسئلتها من الخادم: كان العميل يكتب «اكتملت» والدرجة
+   بنفسه، فتُعلَّم المادة مقروءةً بنداءٍ مباشر دون أن تُفتح. الآن يصحّح
+   الخادم الأسئلة، ويتحقق من الصفحات المعروضة المخزّنة عنده قبل الإتمام.
+   تُرسَل نبضات القراءة المعلّقة أولًا، وتُمسك المزامنة حتى يعود الرد. */
+async function readApi(path,body){
+  clearTimeout(P.t);for(let i=0;i<50&&P.busy;i++)await new Promise(ok=>setTimeout(ok,100));
+  await flush();
+  const call=async()=>{P.busy=true;try{return await api(path,{method:'POST',body:JSON.stringify(body)})}finally{P.busy=false}};
+  try{return await call()}catch(e){if(e.status!==409)throw e;await flush();return await call()}
+}
+// صفّ التقدّم كما كتبه الخادم، مع ثوانٍ قُرئت أثناء الطلب ولم تُرسَل بعد
+function rpApply(res){
+  if(!res||!res.row)return;
+  const id=res.row.id,loc=DB.readprog.find(x=>x.id===id),pages={...(res.row.pages||{})};
+  if(loc)for(const k in (loc.pages||{}))pages[k]=Math.max(pages[k]||0,loc.pages[k]||0);
+  applyServerRow('readprog',id,res.row,res.ver,false);
+  const cur=DB.readprog.find(x=>x.id===id);
+  if(cur&&JSON.stringify(cur.pages)!==JSON.stringify(pages)){cur.pages=pages;commit('readprog')}
+}
+function readDoneNow(userId,r){
+  audit('reading.complete','readprog',userId+'|'+r.id,`${(U(userId)||{}).name} — ${r.title}`);
   notify(userId,`اكتملت المادة: ${r.title}`,'أُضيفت المادة إلى سجلك',`<p>أكملت استعراض جميع أجزاء المادة والإجابة عن أسئلة التحقق، وأُضيفت إلى سجل أنشطتك المعتمدة.</p>`,'سجلي','record');
+}
+async function readCheckDone(userId,r){
+  const p=getRP(userId,r.id,false);if(!p||p.done||S._rdDone)return false;
+  if(!readStatus(userId,r).ready)return false;
+  S._rdDone=true;let res;
+  try{res=await readApi('/api/read/done',{readingId:r.id})}catch(e){console.warn('[dal] read/done',e);return false}finally{S._rdDone=false}
+  rpApply(res);
+  if(!res.doneNow)return false;
+  readDoneNow(userId,r);toast('اكتملت المادة','أُضيفت إلى سجلك');
+  const sd=document.getElementById('rdside');if(sd&&RD.r&&RD.r.id===r.id)sd.innerHTML=readSide(r,readStatus(userId,r));
   return true;
 }
 /* يُستدعى كل ثانية عرض فعلي للصفحة: تُحتسب الثانية فقط إن كانت الصفحة ظاهرة وهناك تفاعل حديث */
@@ -3823,19 +3940,19 @@ function readTick(userId,r,n){
   if(p.pages[n]===rdMin(r,n))readCheckDone(userId,r);
   return p.pages[n];
 }
-function submitReadQuiz(userId,r,secId,answers){
+async function submitReadQuiz(userId,r,secId,answers){
   const s=(r.sections||[]).find(x=>x.id===secId);if(!s)return {ok:false,msg:'الجزء غير موجود'};
   const st=readStatus(userId,r),ss=st.secs.find(x=>x.s.id===secId);
   if(!ss.pagesOk)return {ok:false,msg:'استعرض جميع صفحات هذا الجزء أولًا'};
   if(!(s.quiz||[]).length)return {ok:false,msg:'لا أسئلة لهذا الجزء'};
   if(s.quiz.some((q,i)=>answers[i]==null))return {ok:false,msg:'أجب عن جميع الأسئلة'};
-  const score=gradeQuiz(s.quiz,answers),pass=r.passPct||70;
-  const p=getRP(userId,r.id,true);const q=p.quiz[secId]||{best:0,tries:0,passed:false};
-  q.tries++;q.best=Math.max(q.best,score);q.last=score;q.at=nowISO();if(score>=pass)q.passed=true;p.quiz[secId]=q;
-  p.tries.push({sec:secId,score,at:nowISO()});commit('readprog');
-  audit('reading.quiz','readprog',p.id,`${r.title} / ${s.title}: ${score}%`);
-  readCheckDone(userId,r);
-  return {ok:true,score,passed:score>=pass,pass,done:getRP(userId,r.id,false).done};
+  let res;
+  try{res=await readApi('/api/read/quiz',{readingId:r.id,secId,answers:s.quiz.map((q,i)=>answers[i])})}
+  catch(e){return {ok:false,msg:(e.body&&e.body.error)||'تعذّر الاتصال بالخادم'}}
+  rpApply(res);
+  audit('reading.quiz','readprog',userId+'|'+r.id,`${r.title} / ${s.title}: ${res.score}%`);
+  if(res.doneNow)readDoneNow(userId,r);
+  return {ok:true,score:res.score,passed:res.passed,pass:res.pass,done:!!res.done};
 }
 
 /* ---------- التعليقات والتغذية الراجعة ---------- */
@@ -3861,7 +3978,7 @@ function addComment(userId,type,targetId,text,anon,kind,extra){
   if(extra)Object.assign(c,extra);
   DB.comments.push(c);commit('comments');audit('comment.add','comment',c.id,`${t.title} (${anon?'دون اسم':'باسم ظاهر'})`);
   const who=anon?'موظف (دون إظهار الاسم)':u.name;
-  (t.trainerId?trainerUserOf(t.trainerId):[]).forEach(tu=>notify(tu.id,`${CM_KIND[kind]} جديد على: ${t.title}`,`${CM_KIND[kind]} جديد`,`<p>من: ${esc(who)}</p><p>${esc(text)}</p>`,'فتح التعليقات','tdash'));
+  (t.trainerId?trainerUserOf(t.trainerId):[]).forEach(tu=>notify(tu.id,`${CM_KIND[kind]} جديد على: ${t.title}`,`${CM_KIND[kind]} جديد`,`<p>من: ${esc(who)}</p><p>${esc(text)}</p>`,'فتح التعليقات','tdash',anon?{anon:true}:undefined));
   tmUsers().forEach(m=>notify(m.id,`${CM_KIND[kind]} جديد على: ${t.title}`,`${CM_KIND[kind]} جديد`,`<p>من: ${esc(u.name)}${anon?' (اختار إخفاء اسمه عن بقية المستخدمين)':''}</p><p>${esc(text)}</p>`,'متابعة','requests'));
   return {ok:true,comment:c};
 }
@@ -3952,9 +4069,23 @@ const commOn=()=>DB.settings.commApproval!==false&&commApprovers().length>0;
    يصل الطلبُ الشخصَ ذاته مرتين فيعتمده مرتين، والأولى لم تُراجِع شيئًا لم
    يُراجِعه في الثانية. تُطوى حينئذٍ ويذهب الطلب إلى رئيسه مباشرةً. ولو كان
    معه مفوَّضٌ أو معتمدٌ ثانٍ بقيت، لأن غيره قد يكون هو الذي ينظر فيها. */
+/* ولا يعتمد أحدٌ طلبه بنفسه: فإن لم يبقَ للمحطة معتمدٌ غير صاحب الطلب طُويت
+   كذلك، وإلا علق طلب معتمد الاتصال الوحيد عنده أبدًا. */
 const commOnFor=uid=>{if(!commOn())return false;
-  const u=U(uid),ap=commApprovers();
-  return !(u&&u.managerId&&ap.length===1&&ap[0].id===u.managerId)};
+  const u=U(uid),ap=commApprovers().filter(a=>a.id!==uid);
+  return !(!ap.length||(u&&u.managerId&&ap.length===1&&ap[0].id===u.managerId))};
+/* طلبٌ أُرسل قبل هذا الطيّ وبقي عند الاتصال ولا معتمد له غير صاحبه: يمضي
+   إلى رئيسه حين يدخل صاحبه، والخادم يقبل هذا النقل لصاحبه في هذه الحال وحدها */
+function visitReroute(){
+  const me=S.me,u=U(me);if(!u||!u.managerId||commOnFor(me))return;
+  DB.visits.filter(v=>v.userId===me&&v.status==='pending_comm').forEach(v=>{
+    v.status='pending_lm';v.lmAt=nowISO();
+    v.decisions=[...(v.decisions||[]),{at:nowISO(),by:me,action:'route',stage:'comm',note:'لا معتمد للاتصال المؤسسي غير صاحب الطلب'}];
+    notify(u.managerId,`طلب زيارة بانتظار اعتمادك: ${u.name}`,'طلب زيارة ميدانية',
+      `<p>يطلب <b>${esc(u.name)}</b> زيارة <b>${esc(v.org)}</b> بتاريخ ${fmt(v.date)}.</p>`,'مراجعة الطلب','lmvisits');
+    audit('visit.route','visit',v.id,`${u.name} — ${v.org}`);commit('visits');
+  });
+}
 /* الزيارة تُحتسب في سجل التطوير حين تُغلق باعتماد التقرير، لا حين يُؤذن بها.
    و'approved' القديمة تعني في الصفوف السابقة «اعتُمدت الزيارة» فتبقى محتسبة. */
 const visitCounts=v=>v.status==='closed'||(v.status==='approved'&&!v.reqAt);
@@ -4064,7 +4195,7 @@ function saveVisit(userId,f,submit){
     rec.decisions.push({at:nowISO(),by:userId,action:'submit',stage:'req',note:''});
     if(commOnFor(userId)){
       rec.status='pending_comm';
-      commApprovers().forEach(c=>notify(c.id,`طلب زيارة بانتظار موافقتكم: ${u.name}`,'طلب زيارة ميدانية',
+      commApprovers().filter(c=>c.id!==userId).forEach(c=>notify(c.id,`طلب زيارة بانتظار موافقتكم: ${u.name}`,'طلب زيارة ميدانية',
         `<p>يطلب <b>${esc(u.name)}</b> زيارة <b>${esc(rec.org)}</b> في ${esc(rec.place)} بتاريخ ${fmt(rec.date)}.</p><p>الهدف: ${esc(rec.goals)}</p>`,'مراجعة الطلب','commvisits'));
     }else{
       rec.status='pending_lm';rec.lmAt=nowISO();
@@ -4176,7 +4307,8 @@ function actKPIs(f){
 }
 
 /* ================= واجهات الموظف والمدرب والرئيس المباشر لأنشطة التطوير ================= */
-const stTag=s=>`<span class="tag ${s==='completed'||s==='approved'||s==='answered'?'ok':s==='rejected'?'bad':s==='pending'||s==='submitted'||s==='returned'||s==='new'?'warn':''} mini">${ST_AR[s]||s}</span>`;
+/* حالات الزيارة الجديدة (pending_lm وأخواتها) كانت بلا لون، فتظهر الحالة نفسها بلونين بجانب «submitted» القديمة */
+const stTag=s=>`<span class="tag ${s==='completed'||s==='approved'||s==='answered'||s==='closed'?'ok':s==='rejected'?'bad':['pending','submitted','returned','new','pending_lm','pending_comm','reported'].includes(s)?'warn':''} mini">${esc(ST_AR[s]||s)}</span>`;
 const dateOf=iso=>iso?fmt(iso.slice(0,10)):'—';
 const minTxt=m=>m>=60?`${num(m/60,1)} ساعة`:`${m} دقيقة`;
 const emptyBox=(ic,t)=>`<div class="card empty">${ico(ic)}<div>${t}</div></div>`;
@@ -4273,6 +4405,8 @@ async function showReadPage(){
 }
 function attachReader(){
   const r=readById(S.rid);if(!r)return;RD.r=r;RD.ready=0;showReadPage();
+  // مادةٌ استوفت شروطها ولم يُسجَّل إتمامها (انقطع الاتصال لحظتها): يُطلب الآن
+  readCheckDone(S.me,r);
   clearInterval(RD.timer);
   RD.timer=setInterval(()=>{
     if(S.view!=='reader'||!RD.r)return;
@@ -4286,7 +4420,7 @@ function attachReader(){
     if(nb){const done=left<=0||pageViewed(getRP(S.me,RD.r.id,false),S.rn+1,RD.r);
       nb.textContent=done?'التالي':`التالي بعد ${left} ث`;
       nb.disabled=!done&&S.rn<RD.r.pages.length;nb.setAttribute('aria-disabled',String(nb.disabled))}
-    if(!before&&pageViewed(getRP(S.me,RD.r.id,false),S.rn,RD.r)){const sd=document.getElementById('rdside');if(sd)sd.innerHTML=readSide(RD.r,readStatus(S.me,RD.r));if(getRP(S.me,RD.r.id,false).done)toast('اكتملت المادة','أُضيفت إلى سجلك')}
+    if(!before&&pageViewed(getRP(S.me,RD.r.id,false),S.rn,RD.r)){const sd=document.getElementById('rdside');if(sd)sd.innerHTML=readSide(RD.r,readStatus(S.me,RD.r))}
   },1000);
 }
 function detachReader(){clearInterval(RD.timer);RD.timer=null;RD.r=null}
@@ -4460,8 +4594,9 @@ function vLmVisits(){
 /* ---------- الاتصال المؤسسي: الموافقة المبدئية ونسخ التقارير ---------- */
 function vCommVisits(){
   const all=DB.visits.filter(v=>inc(v)&&v.status!=='draft');
-  const pend=all.filter(v=>v.status==='pending_comm');
-  const rest=all.filter(v=>v.status!=='pending_comm').sort((a,b)=>(b.at||'').localeCompare(a.at||''));
+  const mineP=v=>v.status==='pending_comm'&&v.userId!==S.me;
+  const pend=all.filter(mineP);
+  const rest=all.filter(v=>!mineP(v)).sort((a,b)=>(b.at||'').localeCompare(a.at||''));
   const row=(v,live)=>`<tr><td>${esc((U(v.userId)||{}).name||'')}</td><td><b style="color:var(--navy);font-weight:600">${esc(v.org)}</b>${demoTag(v)}<div class="small muted">${VS_KIND[v.kind]?VS_KIND[v.kind]+' · ':''}${esc(v.place||'')}</div></td><td>${fmt(v.date)}</td><td>${stTag(v.status)}</td><td><button class="btn ${live?'':'ghost'} sm" data-act="cmv-open" data-id="${v.id}">${live?'مراجعة':'عرض'}</button></td></tr>`;
   return `${pg('الزيارات الميدانية — الاتصال المؤسسي','موافقتكم المبدئية تسبق اعتماد الرئيس المباشر. وتصلكم نسخة من تقرير كل زيارة بعد إغلاقها.')}
   ${commDelegCard()}
@@ -4507,16 +4642,16 @@ function lmVisitModal(id){
   const isRep=v.status==='reported',can=isRep||['pending_lm','submitted'].includes(v.status);
   mask(`${mHead(isRep?'مراجعة تقرير الزيارة':can?'مراجعة طلب زيارة':'تفاصيل طلب الزيارة',esc(u.name))}<div class="m-b">${visitReadOnly(v)}
   ${can?`<div class="field" style="margin-top:12px"><label for="lmv_n">ملاحظات / سبب القرار (إلزامي عند الإعادة أو الرفض)</label><textarea class="inp" id="lmv_n" rows="2"></textarea></div>`
-      :`<div class="small muted">الحالة: ${ST_AR[v.status]||v.status}</div>`}</div>
+      :`<div class="small muted">الحالة: ${esc(ST_AR[v.status]||v.status)}</div>`}</div>
   <div class="m-f"><button class="btn sec" data-act="close">إغلاق</button>${can?`<button class="btn sec" data-act="lmv-do" data-a="reject">رفض</button><button class="btn sec" data-act="lmv-do" data-a="return">إعادة للتعديل</button><button class="btn" data-act="lmv-do" data-a="approve">${isRep?'اعتماد التقرير وإغلاقها':'اعتماد الطلب'}</button>`:''}</div>`,'wide');
 }
 function commVisitModal(id){
   const v=DB.visits.find(x=>x.id===id);const u=v&&U(v.userId);
   if(!isCommApprover(S.me)||!v||!u){audit('denied','permission','visit.view.comm',id);toast('غير مصرّح');return}
-  S._lmv=id;const can=v.status==='pending_comm';
+  S._lmv=id;const can=v.status==='pending_comm'&&v.userId!==S.me;
   mask(`${mHead('طلب زيارة ميدانية',esc(u.name))}<div class="m-b">${visitReadOnly(v)}
   ${can?`<div class="field" style="margin-top:12px"><label for="lmv_n">ملاحظات / سبب القرار (إلزامي عند الإعادة أو الرفض)</label><textarea class="inp" id="lmv_n" rows="2"></textarea></div>`
-      :`<div class="small muted">الحالة: ${ST_AR[v.status]||v.status}</div>`}</div>
+      :`<div class="small muted">الحالة: ${esc(ST_AR[v.status]||v.status)}</div>`}</div>
   <div class="m-f"><button class="btn sec" data-act="close">إغلاق</button>${can?`<button class="btn sec" data-act="lmv-do" data-a="reject">رفض</button><button class="btn sec" data-act="lmv-do" data-a="return">إعادة للتعديل</button><button class="btn" data-act="lmv-do" data-a="approve">موافقة مبدئية</button>`:''}</div>`,'wide');
 }
 
@@ -4560,7 +4695,7 @@ function vTrainerDash(){
     const sel=S.tdSel&&opts.some(o=>o[0]===S.tdSel)?S.tdSel:(opts[0]||[''])[0];let tbl='';
     if(sel.startsWith('l:')){const l=libById(sel.slice(2));const T=libTrainees(l);tbl=T.length?`<table><thead><tr><th>المتدرب</th><th>القسم</th><th>التقدم</th><th>المحاولات</th><th>أفضل نتيجة</th><th>الحالة</th></tr></thead><tbody>${T.map(x=>`<tr><td>${esc(x.u.name)}</td><td>${esc(deptName(x.u.deptId))}</td><td><div class="pbar ${x.done?'ok':''}" style="min-width:90px"><i style="width:${x.done?100:x.pct}%"></i></div><span class="small num">${x.done?100:x.pct}%</span></td><td class="num">${x.attempts}</td><td class="num">${x.best!=null?x.best+'%':'—'}</td><td>${x.done?'<span class="tag ok mini">أتمّ واجتاز</span>':'<span class="tag mini">قيد التعلّم</span>'}</td></tr>`).join('')}</tbody></table>`:''}
     else if(sel.startsWith('r:')){const r=readById(sel.slice(2));const ps=DB.readprog.filter(p=>p.readingId===r.id&&inc(p));tbl=ps.length?`<table><thead><tr><th>القارئ</th><th>الصفحات المستعرضة</th><th>الحالة</th></tr></thead><tbody>${ps.map(p=>{const st=readStatus(p.userId,r);return `<tr><td>${esc((U(p.userId)||{}).name||'')}</td><td class="num">${st.viewed}/${st.tot}</td><td>${p.done?'<span class="tag ok mini">مكتملة</span>':'<span class="tag mini">قيد القراءة</span>'}</td></tr>`}).join('')}</tbody></table>`:''}
-    else if(sel.startsWith('c:')){const c=courseById(sel.slice(2));const en=DB.enrolls.filter(e=>e.courseId===c.id&&inc(e));tbl=en.length?`<table><thead><tr><th>المتدرب</th><th>الحالة</th><th>الحضور</th><th>قبلي</th><th>بعدي</th></tr></thead><tbody>${en.map(e=>{const ts=k=>{const x=DB.tests.filter(t=>t.userId===e.userId&&t.refId===c.id&&t.kind===k).slice(-1)[0];return x?x.score+'%':'—'};return `<tr><td>${esc((U(e.userId)||{}).name||'')}</td><td>${STATUS_AR[e.status]||e.status}</td><td>${e.att?'حضر':'—'}</td><td class="num">${ts('pre')}</td><td class="num">${ts('post')}</td></tr>`}).join('')}</tbody></table>`:''}
+    else if(sel.startsWith('c:')){const c=courseById(sel.slice(2));const en=DB.enrolls.filter(e=>e.courseId===c.id&&inc(e));tbl=en.length?`<table><thead><tr><th>المتدرب</th><th>الحالة</th><th>الحضور</th><th>قبلي</th><th>بعدي</th></tr></thead><tbody>${en.map(e=>{const ts=k=>{const x=DB.tests.filter(t=>t.userId===e.userId&&t.refId===c.id&&t.kind===k).slice(-1)[0];return x?x.score+'%':'—'};return `<tr><td>${esc((U(e.userId)||{}).name||'')}</td><td>${esc(STATUS_AR[e.status]||e.status)}</td><td>${e.att?'حضر':'—'}</td><td class="num">${ts('pre')}</td><td class="num">${ts('post')}</td></tr>`}).join('')}</tbody></table>`:''}
     body=`<div class="card pad" style="margin-bottom:14px"><label class="small muted" for="td_sel">اختر البرنامج</label><select class="inp" id="td_sel" data-act="td-sel" style="max-width:520px">${options(opts,sel)}</select></div>${tbl?`<div class="card tbl-wrap">${tbl}</div>`:emptyBox('users','لا متدربين مسجّلين في هذا البرنامج.')}`;
   }else if(t==='cm'){
     body=cms.length?`<div class="card pad">${cms.map(c=>cmItem(c,{showTarget:true,handle:true})).join('')}</div>`:emptyBox('msg','لا تعليقات على برامجك حتى الآن.');
@@ -4782,7 +4917,7 @@ function vHelp(){
 S.portal='staff';
 function loginView(){
   const trainer=S.portal==='trainer';
-  const nEmp=DB.users.filter(isEmployee).length,nC=DB.courses.filter(c=>c.status==='open').length,nL=DB.libs.filter(l=>l.status==='published').length;
+  const nEmp=DB.users.filter(isEmployee).length,nC=DB.courses.filter(courseOpen).length,nL=DB.libs.filter(l=>l.status==='published').length;
   const acc=trainer?DEMO_ACCOUNTS.filter(a=>a[0]==='trainer'):DEMO_ACCOUNTS.filter(a=>a[0]!=='trainer');
   const accU=acc.map(a=>[a,DB.users.find(u=>u.email.toLowerCase()===a[2])]).filter(x=>x[1]);
   return `<div class="login">
@@ -4817,8 +4952,10 @@ const ACT2={
  'rd-prev'(){rdGo(S.rn-1)},'rd-next'(){rdGo(S.rn+1)},'rd-go'(t){rdGo(+t.dataset.n)},
  'rd-quiz'(t){if(!needRole('employee'))return;readQuizModal(t.dataset.s)},
  'rq-ans'(t){if(S._rq)S._rq.ans[+t.dataset.q]=+t.value},
- 'rq-submit'(){
-  if(!needRole('employee')||!S._rq)return;const r=readById(S.rid);const res=submitReadQuiz(S.me,r,S._rq.secId,S._rq.ans);
+ async 'rq-submit'(t){
+  if(!needRole('employee')||!S._rq||S._rqBusy)return;const r=readById(S.rid);
+  S._rqBusy=true;if(t)t.disabled=true;let res;
+  try{res=await submitReadQuiz(S.me,r,S._rq.secId,S._rq.ans)}finally{S._rqBusy=false;if(t)t.disabled=false}
   if(!res.ok){toast('تعذّر الإرسال',res.msg);return}
   closeLayer();S._rq=null;toast(res.passed?'اجتزت أسئلة التحقق':'لم تبلغ درجة الاجتياز',`${res.score}% (المطلوب ${res.pass}%)`+(res.done?' — اكتملت المادة':''));
   const sd=document.getElementById('rdside');if(sd)sd.innerHTML=readSide(r,readStatus(S.me,r));
@@ -5091,7 +5228,7 @@ async function ytAttach(){
   if(PL.les!==les||!document.getElementById('ytp'))return;
   PL.maxRate=(lib.settings&&lib.settings.maxRate)||DB.settings.maxRate||1;
   PL.fwd=!!((lib.settings&&lib.settings.seekForward)??DB.settings.seekForward);
-  PL.ytCt=PL.p.pos||0;PL.lastCt=null;PL.segStart=0;PL.doneBefore=lessonDone(S.me,lib,les);
+  PL.ytCt=PL.p.pos||0;PL.lastCt=null;PL.segStart=0;PL.doneBefore=lessonDone(S.me,lib,les);PL.sentDone=false;PL.retries=0;clearTimeout(PL.retryT);
   let failed=false;
   PL.yt=new YT.Player('ytp',{host:'https://www.youtube-nocookie.com',videoId:id,width:'100%',height:'100%',
    playerVars:{playsinline:1,rel:0,modestbranding:1,disablekb:1,iv_load_policy:3,enablejsapi:1,origin:location.origin},
@@ -5155,7 +5292,9 @@ function remainingRanges(p,dur){const out=[];let cur=0;const w=(p?p.watched:[]).
 function watchDetail(userId,libId){
   const u=U(userId),lib=libById(libId);if(!u||!lib)return;
   const at=attemptsOf(userId,libId,'post'),cp=DB.completions.find(c=>c.userId===userId&&c.kind==='l'&&c.refId===libId);
-  const rows=allLessons(lib).map(l=>{const p=getProg(userId,l.id);const pc=Math.round(lessonPct(p,l.dur));return `<tr><td>${esc(l.title)}${l.required===false?' <span class="tag mini">اختياري</span>':''}<div class="small muted">${l.src==='youtube'?'يوتيوب (مشغّل رسمي مضمّن)':'مستضاف'}</div></td><td style="min-width:110px"><div class="pbar"><i style="width:${pc}%"></i></div><span class="small num">${pc}%</span></td><td class="small">${rangesTxt(p?p.watched:[])}</td><td class="small">${rangesTxt(remainingRanges(p,l.dur))}</td><td class="small">${p&&p.updated?esc(fmt(p.updated.slice(0,10))+' '+p.updated.slice(11,16)):'—'}${p&&p.attested?'<div><span class="tag mini">إقرار غير مُتحقَّق</span></div>':''}</td><td>${lessonDone(userId,lib,l)?'<span class="tag ok mini">مكتمل</span>':'<span class="tag warn mini">غير مكتمل</span>'}</td></tr>`}).join('');
+  /* النسبة وآخر مشاهدة والإقرار والحالة من صفّ المشاهدة الذي يكتبه الخادم.
+     والأجزاء المكتملة والمتبقية تفصيلٌ يسجّله المشغّل في المتصفح. */
+  const rows=allLessons(lib).map(l=>{const p=getProg(userId,l.id),w=wRow(userId,l.id),tk=String((w&&w.tick)||'');const pc=Math.round(wPct(userId,l));return `<tr><td>${esc(l.title)}${l.required===false?' <span class="tag mini">اختياري</span>':''}<div class="small muted">${l.src==='youtube'?'يوتيوب (مشغّل رسمي مضمّن)':'مستضاف'}</div></td><td style="min-width:110px"><div class="pbar"><i style="width:${pc}%"></i></div><span class="small num">${pc}%</span></td><td class="small">${rangesTxt(p&&Array.isArray(p.watched)?p.watched:[])}</td><td class="small">${rangesTxt(remainingRanges(p,l.dur))}</td><td class="small">${tk?esc(fmt(tk.slice(0,10))+' '+tk.slice(11,16)):'—'}${w&&w.attest===true?'<div><span class="tag mini">إقرار غير مُتحقَّق</span></div>':''}</td><td>${lessonDone(userId,lib,l)?'<span class="tag ok mini">مكتمل</span>':'<span class="tag warn mini">غير مكتمل</span>'}</td></tr>`}).join('');
   mask(`${mHead('تفاصيل المشاهدة',esc(u.name)+' — '+esc(lib.title))}<div class="m-b"><div class="tbl-wrap"><table class="sm-t"><thead><tr><th>الدرس</th><th>نسبة المشاهدة</th><th>الأجزاء المكتملة (دقيقة:ثانية)</th><th>الأجزاء المتبقية</th><th>آخر مشاهدة</th><th>الحالة</th></tr></thead><tbody>${rows}</tbody></table></div>
    <div class="kv" style="margin-top:12px"><dt>حالة إكمال الدورة</dt><dd>${cp?'<span class="tag ok">مكتملة</span> شهادة '+esc(cp.cert||''):'<span class="tag warn">غير مكتملة</span>'}</dd><dt>نتيجة الاختبار</dt><dd>${at.length?at.map(a=>`<b class="num">${a.score}%</b>${a.passed?'✓':''}`).join(' · '):(lib.quiz||[]).length?'لم يختبر بعد':'لا اختبار لهذه الدورة'}</dd></div></div><div class="m-f"><button class="btn" data-act="close">إغلاق</button></div>`,'wide');
 }
@@ -5163,8 +5302,8 @@ function watchDetail(userId,libId){
 /* ================= لوحة التحكم والتقارير والمؤشرات الاثنا عشر والتصدير ================= */
 const KPI_DICT=[
  ['exec','نسبة تنفيذ الخطة التدريبية','البرامج المعتمدة غير الملغاة التي نُفّذت فعلًا','(البرامج «منفذ» ÷ البرامج المعتمدة غير الملغاة) × 100','سجل البرامج في الخطة السنوية','ربع سنوي','مدير التدريب'],
- ['cover','نسبة التغطية','الموظفون الذين أتموا نشاطًا تدريبيًا واحدًا على الأقل خلال السنة','(عدد الموظفين ذوي إنجاز ≥ 1 ÷ إجمالي الموظفين النشطين) × 100','سجل الإنجازات + دليل الموظفين','ربع سنوي','مدير التدريب'],
- ['hours','متوسط ساعات التدريب للموظف','متوسط الساعات المعتمدة المنجزة لكل موظف في السنة','مجموع ساعات الإنجازات ÷ عدد الموظفين النشطين','سجل الإنجازات','شهري','مدير التدريب'],
+ ['cover','نسبة التغطية','الموظفون الذين أتموا نشاطًا تدريبيًا واحدًا على الأقل خلال السنة','(عدد الموظفين ذوي ساعة معتمدة ≥ 1 ÷ إجمالي الموظفين النشطين) × 100','سجل الإنجازات + الدورات الخارجية + دليل الموظفين','ربع سنوي','مدير التدريب'],
+ ['hours','متوسط ساعات التدريب للموظف','متوسط الساعات المعتمدة المنجزة لكل موظف في السنة','مجموع الساعات المعتمدة (الإنجازات والدورات الخارجية) ÷ عدد الموظفين النشطين','سجل الإنجازات + الدورات الخارجية المعتمدة','شهري','مدير التدريب'],
  ['compl','معدل الإتمام','نسبة من أتمّ الدورة من المستحقين لها','(إتمام الحضوري + اجتياز المكتبة) ÷ (المسجّلون في دورات انتهى موعدها + من بدأ دورة مسجّلة) × 100','سجل التسجيل والحضور + تتبع المكتبة','شهري','مدير التدريب'],
  ['pass','معدل النجاح في الاختبارات','نسبة من اجتاز الاختبار النهائي من الذين حاولوه','(عدد (متعلّم، دورة) الناجحين ÷ عدد من لديه محاولة واحدة على الأقل) × 100','محاولات اختبارات المكتبة','شهري','مدير التدريب'],
  ['sat','نسبة الرضا (المستوى 1)','متوسط رضا المتدربين عن البرامج','متوسط البنود الخمسة في الاستبيان ÷ 5 × 100','استبيانات الرضا','شهري','مدير التدريب'],
@@ -5178,14 +5317,15 @@ const KPI_DICT=[
 function scopeEmps(deptId){return allEmployees().filter(u=>!deptId||u.deptId===deptId||dirOfDept(u.deptId)===deptId)}
 function computeKPIs(deptId,year){
   const emps=scopeEmps(deptId),ids=new Set(emps.map(e=>e.id)),Y=String(year||TODAY().slice(0,4));
-  const comps=DB.completions.filter(c=>inc(c)&&ids.has(c.userId)&&c.date.slice(0,4)===Y);
+  const comps=hourRows(ids,Y+'-01-01',Y+'-12-31');
   const out={};const put=(id,v,n,min,unit,extra)=>{out[id]={id,v,n,min,unit,ok:v!=null&&n>=min&&isFinite(v),extra:extra||''}};
   const plans=DB.plans.filter(p=>p.year===+Y&&inc(p));const pst=plans.map(p=>planStats(p.id));
   const act=sum(pst.map(s=>s.act)),ex=sum(pst.map(s=>s.ex));put('exec',act?ex/act*100:null,act,1,'%',`${ex} من ${act}`);
   const cov=new Set(comps.map(c=>c.userId)).size;put('cover',emps.length?cov/emps.length*100:null,emps.length,3,'%',`${cov} من ${emps.length}`);
   put('hours',emps.length?sum(comps.map(c=>c.hours))/emps.length:null,emps.length,3,'ساعة',`${num(sum(comps.map(c=>c.hours)))} ساعة / ${emps.length} موظف`);
   const elig=DB.enrolls.filter(e=>inc(e)&&ids.has(e.userId)&&['completed','attended','absent','registered'].includes(e.status)&&(courseById(e.courseId)||{date:'9'}).date<TODAY()&&(courseById(e.courseId)||{date:''}).date.slice(0,4)===Y);
-  const started=new Set(DB.progress.filter(p=>inc(p)&&ids.has(p.userId)).map(p=>{const l=DB.libs.find(l=>allLessons(l).some(x=>x.id===p.lessonId));return l?p.userId+'|'+l.id:null}).filter(Boolean));
+  // من بدأ دورةً مسجّلة: بصفّ مشاهدةٍ يكتبه الخادم، لا بصفّ تقدّمٍ يكتبه الموظف
+  const started=new Set((DB.watch||[]).filter(w=>w&&ids.has(w.userId)&&(!w.demo||inc(w))).map(w=>{const l=DB.libs.find(l=>allLessons(l).some(x=>x.id===w.lessonId));return l?w.userId+'|'+l.id:null}).filter(Boolean));
   const passedL=[...started].filter(k=>{const [u,l]=k.split('|');return libPassed(u,l)}).length;
   const den=elig.length+started.size,num_=elig.filter(e=>e.status==='completed').length+passedL;put('compl',den?num_/den*100:null,den,5,'%',`${num_} من ${den}`);
   const att=DB.attempts.filter(a=>inc(a)&&ids.has(a.userId)&&a.kind==='post');const grp={};att.forEach(a=>{const k=a.userId+'|'+a.libId;grp[k]=grp[k]||{p:false};if(a.passed)grp[k].p=true});
@@ -5207,7 +5347,7 @@ const kpiFmt=k=>k.unit==='%'?'<bdi class="num">'+num(k.v,0)+'%</bdi>':k.unit==='
 
 /* ---- لوحة التحكم ---- */
 function vDash(){
-  const Y=TODAY().slice(0,4),emps=allEmployees(),comps=DB.completions.filter(c=>inc(c)&&c.date.slice(0,4)===Y);
+  const Y=TODAY().slice(0,4),emps=allEmployees(),comps=hourRows(new Set(emps.map(u=>u.id)),Y+'-01-01',Y+'-12-31');
   const K=Object.fromEntries(computeKPIs('',Y).map(k=>[k.id,k]));
   const active=new Set(comps.map(c=>c.userId)).size,hrs=sum(comps.map(c=>c.hours));
   const pendTm=DB.enrolls.filter(e=>e.status==='pending_tm').length,l3=l3Stats(),unc=gapsInScope({type:'org'}).filter(g=>g.type==='unclassified').length;
@@ -5266,7 +5406,7 @@ function deptReport(){
     const cs=DB.completions.filter(c=>c.userId===u.id&&inc(c)&&c.date>=f.from&&c.date<=f.to);
     const ts=DB.tests.filter(t=>t.userId===u.id&&inc(t)&&t.kind==='post'&&t.at>=f.from&&t.at<=f.to);
     const sv=DB.surveys.filter(s=>s.userId===u.id&&inc(s)&&s.at>=f.from&&s.at<=f.to);
-    return {u,courses:cs.filter(c=>c.kind==='c').length,libs:cs.filter(c=>c.kind==='l').length,hours:sum(cs.map(c=>c.hours)),score:ts.length?avg(ts.map(t=>t.score)):null,sat:sv.length?avg(sv.map(surveyPct)):null};
+    return {u,courses:cs.filter(c=>c.kind==='c').length,libs:cs.filter(c=>c.kind==='l').length,hours:hoursOf(u.id,f.from,f.to),score:ts.length?avg(ts.map(t=>t.score)):null,sat:sv.length?avg(sv.map(surveyPct)):null};
   }).sort((a,b)=>b.hours-a.hours);
   return rows;
 }
@@ -5473,15 +5613,18 @@ function vAdmData(){
    <div class="ins" style="margin-top:8px">يُحذف كل شيء عدا حسابك: المستخدمون والدورات والسجلات والشهادات. لا يُسترجَع إلا بنسخةٍ احتياطية نزّلتها قبله.</div></section>
   <section class="card pad"><h3>حجم المجموعات</h3><div class="grid g4" style="margin-top:10px">${COLS.map(c=>`<div class="rate-row" style="border:0"><span class="small muted">${c}</span><b class="num">${DB[c].length}</b></div>`).join('')}</div></section>`;
 }
+/* النسخة يكتبها الخادم كاملةً ويختمها، والاستعادة لا تقبل إلا ملفًّا
+   بختمه لم يتغيّر فيه حرف. كانت الواجهة تجمعها من بياناتها، فيُعدَّل
+   الملف باليد ثم يُستعاد بما لا تقبله المزامنة. */
 async function doBackup(){
   if(!guard('backup'))return;
-  const data={app:'qb-training',schemaV:DB.settings.schemaV||2,at:nowISO(),by:(ME()||{}).email,settings:DB.settings};COLS.forEach(c=>data[c]=DB[c]);
+  let data;try{data=await api('/api/backup')}catch(e){toast('تعذّر تنزيل النسخة',(e.body&&e.body.error)||e.message||'تعذّر الاتصال بالخادم');return}
   audit('backup','data','','نسخة احتياطية');await saveFile('qb-backup-'+TODAY()+'.json',new Blob([JSON.stringify(data)],{type:'application/json'}));
 }
 async function pickRestore(file){
   if(!guard('backup'))return;if(!file)return;
   let d;try{d=JSON.parse(await file.text())}catch(e){toast('الملف ليس JSON صالحًا');return}
-  const err=!d||d.app!=='qb-training'?'الملف ليس نسخة احتياطية من هذه المنصة':!d.settings?'بنية الملف ناقصة (settings)':(d.schemaV||0)>(DB.settings.schemaV||2)?'نسخة الملف أحدث من المنصة':COLS.find(c=>c!=='audit'&&!Array.isArray(d[c]))?'مجموعة مفقودة أو تالفة: '+COLS.find(c=>c!=='audit'&&!Array.isArray(d[c])):!(d.users||[]).some(u=>(u.roles||[]).includes('sysadmin'))?'لا يوجد مسؤول نظام في النسخة':'';
+  const err=!d||d.app!=='qb-training'?'الملف ليس نسخة احتياطية من هذه المنصة':!d.mac?'هذه النسخة من إصدارٍ سابق لا يحمل ختم المنصة، فلا تُستعاد. نزّل نسخةً جديدة ثم استعدها.':!d.settings?'بنية الملف ناقصة (settings)':(d.schemaV||0)>(DB.settings.schemaV||2)?'نسخة الملف أحدث من المنصة':COLS.find(c=>c!=='audit'&&!Array.isArray(d[c]))?'مجموعة مفقودة أو تالفة: '+COLS.find(c=>c!=='audit'&&!Array.isArray(d[c])):!(d.users||[]).some(u=>(u.roles||[]).includes('sysadmin'))?'لا يوجد مسؤول نظام في النسخة':'';
   if(err){toast('تعذّرت الاستعادة',err);return}
   S._restore=d;confirmBox('استعادة نسخة احتياطية',`ستُستبدل كل البيانات الحالية بنسخة بتاريخ <b class="num" dir="ltr">${esc((d.at||'').slice(0,10))}</b> تحوي <b class="num">${(d.users||[]).length}</b> مستخدمًا و<b class="num">${(d.completions||[]).length}</b> إنجازًا. لا يمكن التراجع.<br><span class="small muted">سجل التدقيق يبقى كما هو، وتُسجَّل فيه الاستعادة.</span>`,'restore-ok');
 }
@@ -5564,7 +5707,14 @@ const ACT={
   const m=DB.mails.find(x=>x.id===t.dataset.id);if(!m)return;
   if(m.openC){go('opportunities');detailModal(m.openC);return}
   if(m.rate){go('record');rateModal('c',m.rate);return}
-  const ok=navOf().map(x=>x[0]);go(ok.includes(m.go)?m.go:'inbox');
+  /* وجهة الإشعار قد تكون شاشةً في صفةٍ أخرى («linemgr:track») أو باسمها
+     قبل أن تتجمّع القائمة («record»، «my-learning»). كان يُقبل منها ما في
+     قائمة الصفة الحالية حرفيًّا فقط، فتبقى كل الأزرار في الإشعارات. */
+  let g=String(m.go||''),v=g.includes(':')?g.split(':')[1]:g;
+  /* «الرئيسية» لمن لا رئيسية له (مدير الجمعية، مسؤول النظام، المدرب): أول شاشةٍ في قائمته */
+  if(v==='home'&&!canView('home')){const s=navSections(ME())[0];g=s?s.role+':'+s.items[0][0]:'';v=s?s.items[0][0]:''}
+  if(v==='commvisits'&&canView(v)){ACT.nav({dataset:{r:'commvisits',v:'commvisits'}});return}
+  go(v&&canView(v)?g:'inbox');
  },
  'demo-toggle'(){S.showDemo=!S.showDemo;DB.settings.showDemo=S.showDemo;commit('settings');draw()},
  tab(t){S.tab[t.dataset.key]=t.dataset.v;draw()},
@@ -5632,7 +5782,7 @@ const ACT={
  'complete-enr'(t){if(!guard('attend.write'))return;const e=DB.enrolls.find(x=>x.id===t.dataset.id);const ok=completeEnroll(t.dataset.id);toast(ok?'اعتُمد الإتمام وصدرت الشهادة':'تعذّر الاعتماد',ok?'':'يلزم تسجيل الحضور أولًا');manageModal(e.courseId)},
  'complete-all'(){if(!guard('attend.write'))return;const L=enrollsOf(S.mc).filter(e=>e.att&&e.status==='attended');if(!L.length){toast('لا حاضرين بانتظار الاعتماد');return}L.forEach(e=>completeEnroll(e.id));toast(`اعتُمد إتمام ${L.length}`);manageModal(S.mc)},
  'cancel-enr'(t){if(!guard('attend.write'))return;setEnrollStatus(t.dataset.id,'cancelled','بواسطة إدارة التدريب');manageModal(S.mc)},
- 'mc-add'(){if(!guard('attend.write'))return;const u=fieldVal('mc_add');if(!u){toast('اختر موظفًا');return}const r=requestEnroll(u,S.mc);if(!r.ok){toast('تعذّرت الإضافة',r.msg);return}if(r.status==='pending_lm')setEnrollStatus(r.enroll.id,'registered','تسجيل إداري');toast('تمت الإضافة');manageModal(S.mc)},
+ 'mc-add'(){if(!guard('attend.write'))return;const u=fieldVal('mc_add');if(!u){toast('اختر موظفًا');return}const r=requestEnroll(u,S.mc,{admin:true});if(!r.ok){toast('تعذّرت الإضافة',r.msg);return}if(r.status==='pending_lm')setEnrollStatus(r.enroll.id,'registered','تسجيل إداري');toast('تمت الإضافة');manageModal(S.mc)},
  'close-course'(){closeCourse()},
  'tm-approve'(t){if(!guard('nomination.approve'))return;const e=DB.enrolls.find(x=>x.id===t.dataset.id);if(!e||e.status!=='pending_tm'){toast('الحالة تغيّرت');return}setEnrollStatus(e.id,'registered','اعتماد إدارة التدريب');toast('تم الاعتماد');if(t.dataset.back)manageModal(e.courseId);else draw()},
  'tm-reject'(t){if(!guard('nomination.approve'))return;askReason('tm',t.dataset.id)},
@@ -5676,7 +5826,8 @@ document.addEventListener('click',e=>{
   run(t,e);
 });
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&$('#layer').innerHTML){closeLayer();return}
+  // نافذة كلمة المرور المؤقتة بلا إلغاء عمدًا، وكان Esc يغلقها فيتنقّل صاحبها بالكلمة المؤقتة
+  if(e.key==='Escape'&&$('#layer').innerHTML){if(S.mustChange)return;closeLayer();return}
   if(e.key==='Escape'&&(S.dd||S.um)){S.dd=false;S.um=false;draw();return}
   if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-act][tabindex]')){e.preventDefault();e.target.click()}
   if(e.key==='Enter'&&e.target.id==='lg_email'){ACT['login-email']()}
@@ -5727,7 +5878,8 @@ Object.assign(ACT,{
   'cp-ok-go'(t){
     if(!needRole('trainmgr'))return;
     const c=DB.completions.find(x=>x.id===t.dataset.id);if(!c||!c.pending)return;
-    delete c.pending;delete c.attested;c.cert=issueCert(c.userId,'l',c.refId);c.okBy=S.me;c.okAt=nowISO();
+    // «attested» يبقى بعد الاعتماد: تقارير الإشراف تفرّق به بين المشاهدة المتحقَّقة والإقرار
+    delete c.pending;c.cert=issueCert(c.userId,'l',c.refId);c.okBy=S.me;c.okAt=nowISO();
     commit('completions');closeLayer();
     const lib=libById(c.refId);
     audit('lib.complete.approve','completion',c.id,`${(U(c.userId)||{}).name} — ${lib?lib.title:''}`);
@@ -5770,10 +5922,13 @@ Object.assign(ACT,{
       const r=await api('/api/login',{method:'POST',body:JSON.stringify({email:em,password:pw})});
       if(S.portal==='trainer'&&!r.user.roles.includes('trainer')){await api('/api/logout');fail('هذه البوابة للمدربين فقط');btn.disabled=false;lab.textContent=lab0;return}
       S.role=ROLE_PRI.find(x=>r.user.roles.includes(x));
-      S.mustChange=!!r.mustChange;await loadAll();
+      S.mustChange=!!r.mustChange;
+      /* الخادم لا يعطي شيئًا قبل تغيير الكلمة المؤقتة: لا تحميل ولا دخول حتى تتغيّر */
+      if(S.mustChange){S.pwThen=r.user.id;btn.disabled=false;lab.textContent=lab0;askPwChange(true);return}
+      await loadAll();
       const lg=document.querySelector('.dl-login');
       if(lg&&!matchMedia('(prefers-reduced-motion: reduce)').matches){lg.classList.add('out');await new Promise(r2=>setTimeout(r2,240))}
-      doLogin(r.user.id);if(S.mustChange)askPwChange(true);
+      doLogin(r.user.id);
     // شاشة الدخول أول ما يُرى، فلا يصحّ أن يقف من انقطعت شبكته أمام
     // «Failed to fetch» ولا يدري أهو أخطأ كلمته أم الشبكة.
     }catch(e){fail(errMsg(e,'تعذّر الاتصال بالخادم — تحقّق من اتصالك ثم أعد المحاولة'));btn.disabled=false;lab.textContent=lab0}
@@ -5807,7 +5962,7 @@ function pwChangeForm(forced){
   <p class="small" id="pw_err" role="alert" style="color:var(--bad)"></p>`;
 }
 function askPwChange(forced){
-  miniModal(forced?'اختر كلمة مرور جديدة':'تغيير كلمة المرور',pwChangeForm(forced),`${forced?'':'<button class="btn sec" data-act="mm-close">إلغاء</button>'}<button class="btn" data-act="pw-change">حفظ كلمة المرور</button>`);
+  miniModal(forced?'اختر كلمة مرور جديدة':'تغيير كلمة المرور',pwChangeForm(forced),`${forced?'<button class="btn sec" data-act="pw-out">خروج</button>':'<button class="btn sec" data-act="mm-close">إلغاء</button>'}<button class="btn" data-act="pw-change">حفظ كلمة المرور</button>`);
   if(forced){const x=$('#layer .m-x');if(x)x.remove()}
 }
 /* ===== تسليم كلمة المرور المؤقتة =====
@@ -5883,8 +6038,12 @@ Object.assign(ACT,{
     const cur=$('#pw_cur').value,n=$('#pw_new').value,n2=$('#pw_new2').value,err=$('#pw_err');
     if(n!==n2){err.textContent='كلمتا المرور الجديدتان غير متطابقتين';return}
     try{await api('/api/password/change',{method:'POST',body:JSON.stringify({current:cur,next:n})});S.mustChange=false;closeLayer();toast('تم تغيير كلمة المرور','سُجّل خروجك من الأجهزة الأخرى')}
-    catch(e){err.textContent=errMsg(e,'تعذّر إتمام العملية — تحقّق من اتصالك')}
+    catch(e){err.textContent=errMsg(e,'تعذّر إتمام العملية — تحقّق من اتصالك');return}
+    // الدخول المؤجَّل: لم يُحمَّل شيءٌ قبل تغيير الكلمة المؤقتة
+    if(S.pwThen){const id=S.pwThen;S.pwThen=null;try{await loadAll();doLogin(id)}catch(e){toast('تعذّر تحميل البيانات','حدّث الصفحة');draw()}}
   },
+  // الخروج من نافذة الكلمة المؤقتة: لا شيء محمّل بعد، فلا تدقيق ولا حفظ قبله
+  async 'pw-out'(){try{await api('/api/logout')}catch(e){}S.mustChange=false;S.pwThen=null;S.me=null;closeLayer();draw()},
   'user-toggle'(t){
     const u=U(t.dataset.id);if(!u)return;const off=u.active!==false;
     if(u.id===S.me){toast('لا يمكنك إيقاف حسابك بنفسك');return}
@@ -5964,7 +6123,8 @@ function compute(f){
   const emps=scopeEmpsRb(f),ids=new Set(emps.map(u=>u.id));
   const rows=[],acts=[];
   for(const u of emps){
-    const cs=DB.completions.filter(c=>c.userId===u.id&&inc(c)&&inR(c.date,f));
+    // المعلّق بانتظار اعتماد إدارة التدريب ليس إتمامًا بعد: لا ساعات ولا شهادة
+    const cs=DB.completions.filter(c=>c.userId===u.id&&inc(c)&&!c.pending&&inR(c.date,f));
     const ex=DB.extreq.filter(x=>x.userId===u.id&&x.status==='approved'&&inc(x)&&inR(x.date,f));
     const vs=DB.visits.filter(v=>v.userId===u.id&&v.status==='approved'&&inc(v)&&inR(v.date,f));
     const en=DB.enrolls.filter(e=>e.userId===u.id&&inc(e)&&!['cancelled','canceled','withdrawn','rejected'].includes(e.status)).map(e=>({e,c:DB.courses.find(c=>c.id===e.courseId)})).filter(x=>x.c&&inR(x.c.date,f)&&x.c.date<=TODAY());
@@ -6278,7 +6438,8 @@ function ehHero(u, h, p, certs, n) {
   const stats = [
     [certs, certs === 1 ? 'شهادة' : certs === 2 ? 'شهادتان' : certs <= 10 ? 'شهادات' : 'شهادة'],
     [ideas, ideas === 1 ? 'فكرة في المنجم' : ideas === 2 ? 'فكرتان في المنجم' : 'أفكار في المنجم'],
-    [pc + '٪', 'من مستهدفك']
+    // النسبة الحقيقية ولو تجاوزت المئة، والحلقة وحدها تقف عند اكتمالها
+    [Math.max(0, p) + '٪', 'من مستهدفك']
   ];
   return `<header class="eh-hero">
    <span class="pattern eh-pat" aria-hidden="true"></span><span class="eh-glow" aria-hidden="true"></span>
@@ -6884,23 +7045,31 @@ function trTabs() {
 }
 
 /* ---------- الرئيس: بطاقات فريقه ---------- */
+/* كانت بطاقات الفريق تُقرأ من مسار الرئيس نفسه، والمسارات مقسومةٌ بالمستوى
+   (مدير إدارة، رؤساء أقسام، موظفون)، فلا يرى الرئيس في الغالب بطاقة موظفه
+   مع أن الإشعار وصله. كلُّ موظفٍ يُقرأ الآن من مساره هو، وكلُّ ما يُحسب من
+   «المسار المعروض» يُحسب في مساره بتبديله مؤقتًا ثم إرجاعه. */
+function trWith(tid, fn) { const keep = S.track; S.track = tid; try { return fn() } finally { S.track = keep } }
+const trTeam = () => DB.users.filter(u => inc(u) && u.managerId === S.me && myTracks(u.id).length);
 function trTeamCards() {
-  const team = DB.users.filter(u => inc(u) && u.managerId === S.me && isLeader(u));
   const out = [];
-  team.forEach(u => { const p = trProg(u.id); if (!p) return; Object.entries(p.axes || {}).forEach(([n, a]) => { if (a.card && a.card.at) out.push({ u, n: +n, a, card: a.card, ack: (p.acks || {})[n], p }) }) });
+  trTeam().forEach(u => myTracks(u.id).forEach(t => trWith(t.id, () => {
+    const p = trProg(u.id); if (!p) return;
+    Object.entries(p.axes || {}).forEach(([n, a]) => { if (a.card && a.card.at) out.push({ u, n: +n, a, card: a.card, ack: (p.acks || {})[n], p, track: t.id }) });
+  })));
   return out.sort((x, y) => (x.ack ? 1 : 0) - (y.ack ? 1 : 0) || y.card.at.localeCompare(x.card.at));
 }
 function vTrackTeam() {
-  const team = DB.users.filter(u => inc(u) && u.managerId === S.me && isLeader(u));
+  const team = trTeam();
   const cards = trTeamCards();
-  /* كان المقام «10» ثابتًا من يوم كان المسار واحدًا بعشرة محاور،
-     والمسارات اليوم من سبعةٍ إلى ثمانيةَ عشر محورًا — فالنسبة تكذب
-     في كل مسارٍ سواه. والساعات لا تُعرض لمسارٍ لا شهاداتِ فيه. */
-  const N = (TRACK.axes || []).length || 1;
-  const anyC = (TRACK.axes || []).some(a => !!a.c);
+  /* صفٌّ لكل موظفٍ في كل مسارٍ له، والمقام عدد محاور مساره هو: المسارات
+     من سبعةٍ إلى ثمانيةَ عشر محورًا. والساعات لا تُعرض إن لم يكن في
+     مسارات الفريق شهادات. واسم المسار يظهر إن اختلفت مسارات الفريق. */
+  const rows = []; team.forEach(u => myTracks(u.id).forEach(t => rows.push({ u, t })));
+  const anyC = rows.some(r => (r.t.axes || []).some(a => !!a.c)), many = new Set(rows.map(r => r.t.id)).size > 1;
   return `${pg('بطاقات التطبيق لفريقك', 'بطاقات التطبيق اللي أرسلها المرتبطون بك في مساراتهم. اطّلع عليها واكتب ملاحظة إذا حبيت.')}
-  ${team.length ? `<div class="card tbl-wrap" style="margin-bottom:16px"><table><thead><tr><th>${TRACK.axes.length === 1 ? 'المتدرّب' : 'المتدرّب'}</th><th>محاور مكتملة</th><th>بطاقات مرسلة</th>${anyC ? '<th>ساعات معتمدة</th>' : ''}</tr></thead><tbody>${team.map(u => { const s = trSummary(u.id); return `<tr><td><b>${esc(u.name)}</b></td><td class="num">${s.done} / ${N}</td><td class="num">${s.cards}</td>${anyC ? `<td class="num">${num(s.hours)}</td>` : ''}</tr>` }).join('')}</tbody></table></div>` : ''}
-  ${cards.length ? cards.map(x => trCardView(x, true)).join('') : `<div class="card empty">${ico('inbox')}<div>${team.length ? 'ما وصلت بطاقات للحين.' : 'ما عندك قادة مرتبطين بك في المسار.'}</div></div>`}`;
+  ${rows.length ? `<div class="card tbl-wrap" style="margin-bottom:16px"><table><thead><tr><th>المتدرّب</th><th>محاور مكتملة</th><th>بطاقات مرسلة</th>${anyC ? '<th>ساعات معتمدة</th>' : ''}</tr></thead><tbody>${rows.map(({ u, t }) => { const s = trWith(t.id, () => trSummary(u.id)), N = (t.axes || []).length || 1; return `<tr><td><b>${esc(u.name)}</b>${many ? `<div class="small muted">${esc(t.title)}</div>` : ''}</td><td class="num"><bdi>${s.done} / ${N}</bdi></td><td class="num">${s.cards}</td>${anyC ? `<td class="num">${num(s.hours)}</td>` : ''}</tr>` }).join('')}</tbody></table></div>` : ''}
+  ${cards.length ? cards.map(x => trWith(x.track, () => trCardView(x, true))).join('') : `<div class="card empty">${ico('inbox')}<div>${team.length ? 'ما وصلت بطاقات للحين.' : 'ما عندك قادة مرتبطين بك في المسار.'}</div></div>`}`;
 }
 function trCardView(x, canAck) {
   const a = TR_AX(x.n);
@@ -6909,7 +7078,7 @@ function trCardView(x, canAck) {
    <b class="tr-cname">${esc(a.k.t)}</b>
    <dl class="tr-dl">${a.k.f.map((l, i) => `<dt>${esc(l)}</dt><dd>${esc((x.card.f || [])[i] || '—')}</dd>`).join('')}</dl>
    ${x.ack ? (x.ack.note ? `<div class="small muted">ملاحظتك: ${esc(x.ack.note)}</div>` : '')
-    : canAck ? `<div class="row" style="gap:8px;margin-top:8px"><input class="inp" id="tra_${x.u.id}_${x.n}" placeholder="ملاحظة قصيرة للقائد (اختياري)" maxlength="300" style="flex:1"><button class="btn sec" data-act="tr-ack" data-u="${x.u.id}" data-n="${x.n}">اطّلعت</button></div>` : ''}</article>`;
+    : canAck ? `<div class="row" style="gap:8px;margin-top:8px"><input class="inp" id="tra_${x.u.id}_${esc(TRACK.id)}_${x.n}" placeholder="ملاحظة قصيرة للقائد (اختياري)" maxlength="300" style="flex:1"><button class="btn sec" data-act="tr-ack" data-u="${x.u.id}" data-t="${esc(TRACK.id)}" data-n="${x.n}">اطّلعت</button></div>` : ''}</article>`;
 }
 
 /* ---------- مدير التدريب: متابعة المسار ---------- */
@@ -7054,14 +7223,15 @@ Object.assign(ACT, {
     trNotifyUp(`${(ME() || {}).name} أكمل ${TRACK.title}`, `<p>أكمل ${axN(TRACK.axes.length)}: ${TRACK.axes.map(a => esc(a.t)).join('، ')}.</p><p>الساعات المعتمدة: <b>${num(sm.hours)}</b>. وبطاقات التطبيق في صفحة المسار.</p>`);
     toast('أُرسلت بطاقة الإنجاز. جزاك الله خيرًا'); draw();
   },
-  'tr-ack'(t) {
+  // البطاقة في مسار الموظف لا في المسار المعروض للرئيس: يُكتب الاطلاع ويُرسل إشعاره من مساره
+  'tr-ack'(t) { trWith(t.dataset.t || trCurId(), () => {
     const p = trProg(t.dataset.u), n = t.dataset.n; if (!p || !p.axes[n]) return;
-    const note = fieldVal(`tra_${t.dataset.u}_${n}`);
+    const note = fieldVal(`tra_${t.dataset.u}_${TRACK.id}_${n}`);
     p.acks = p.acks || {}; p.acks[n] = { by: S.me, at: nowISO(), note };
     trSave(p, 'ack');
     notify(t.dataset.u, `اطّلع ${(ME() || {}).name} على بطاقتك: ${TR_AX(n).k.t}`, TRACK.title, note ? `<p>${esc(note)}</p>` : '<p>اطّلع رئيسك على بطاقة التطبيق.</p>', 'افتح المسار', 'employee:track');
-    toast('تم'); draw();
-  },
+    toast('تم');
+  }); draw() },
   'tr-who'(t) {
     const u = U(t.dataset.u), p = trProg(u.id); if (!p) return;
     const list = Object.entries(p.axes || {}).filter(([, a]) => a.card && a.card.at).map(([n, a]) => ({ u, n: +n, a, card: a.card, ack: (p.acks || {})[n] }));
@@ -7311,6 +7481,9 @@ function viewsOfRole(r) {
   const v = (NAV[r] || []).map(x => x[0]);
   if (r === 'employee') v.push('player', 'reader', ...Object.keys(EMP_GROUP_OF));
   if (r === 'linemgr') v.push('track', 'reports');
+  /* شاشات إدارة التدريب مجموعةٌ في admplus، فلا يجدها الانتقال بأسمائها
+     المفردة («libadmin»، «trackadm») ويعرض لمن جمع صفتين الرئيسيةَ بدلها. */
+  if (r === 'trainmgr' && typeof TM_GROUP_OF === 'object') v.push(...Object.keys(TM_GROUP_OF));
   return v;
 }
 /* هل يبلغ هذا المستخدمُ هذه الشاشة أصلًا؟ يُسأل قبل عرض زرٍّ يقود
@@ -7318,8 +7491,9 @@ function viewsOfRole(r) {
    مدير التدريب مجموعةٌ في admplus، فلا تظهر في NAV باسمها المفرد. */
 function canView(v) {
   const R = ((ME() || {}).roles) || [];
-  if (R.some(r => viewsOfRole(r).includes(v))) return true;
-  return R.includes('trainmgr') && typeof TM_GROUP_OF === 'object' && !!TM_GROUP_OF[v];
+  // معتمد الاتصال علمٌ لا صفة، فشاشته لا تقع في قائمة صفةٍ من صفاته
+  if (v === 'commvisits') return typeof isCommApprover === 'function' && !!isCommApprover(S.me);
+  return R.some(r => viewsOfRole(r).includes(v));
 }
 function roleForView(v) {
   const u = ME(); if (!u) return S.role;
@@ -7808,6 +7982,11 @@ const AUD_ONE = {
   'trainer.rate': 'تقييم مدرب', 'trainer.status': 'تغيير حالة مدرب',
   'trainer.update': 'تعديل بيانات مدرب', 'visit.report': 'رفع تقرير زيارة',
   'visit.save': 'حفظ طلب زيارة', 'visit.submit': 'إرسال طلب زيارة',
+  'visit.route': 'تحويل طلب زيارة إلى الرئيس المباشر',
+  'assess.self': 'تقييم ذاتي للمهارات', 'assess.mgr': 'تقييم الرئيس لمهارات موظفه',
+  'track.start': 'وقفة البداية في مسار', 'track.card': 'إرسال بطاقة تطبيق',
+  'track.ack': 'اطّلاع الرئيس على بطاقة تطبيق', 'track.podcast': 'إتمام محاضرة في مسار',
+  'track.bonus': 'بطاقة تجربة في مسار', 'track.final': 'إتمام مسار',
   'yt.embed.fail': 'تعذّر تضمين فيديو', 'yt.embed.ok': 'نجح تضمين فيديو'
 };
 const AUD_SUBJ = {
@@ -7819,7 +7998,7 @@ const AUD_SUBJ = {
   extreq: 'طلب تدريب خارجي', libenr: 'تسجيل في مادة', permission: 'صلاحية',
   readprog: 'تقدّم قراءة', report: 'تقرير', session: 'جلسة', settings: 'الإعدادات',
   survey: 'استبانة', test: 'اختبار', tracks: 'المسارات', trainer: 'مدرب',
-  users: 'المستخدمون', visit: 'زيارة ميدانية'
+  users: 'المستخدمون', visit: 'زيارة ميدانية', trackprog: 'تقدّم المسار'
 };
 const AUD_VERB = {
   create: 'إنشاء', update: 'تعديل', delete: 'حذف', status: 'تغيير حالة', submit: 'إرسال', approve: 'اعتماد',
@@ -8181,8 +8360,14 @@ navOn = function (k) { if (S.role === 'trainmgr' && TM_GROUP_OF[S.view]) return 
 // الشريط يضيفه غلافُ VIEWS نفسه، فلا يضيفه هذا الغلاف مرّةً أخرى —
 // مهمّته أن يمرّر شاشات المجموعات من فحص «هل هي في القائمة؟» لا غير.
 const _viewTm = view;
+/* وشاشات المجموعات تُرسم من هنا لا من view() الأصلي، فلا تمرّ بحمايته:
+   صفٌّ تالفٌ واحد (تضمين فيديو بلا تاريخ مثلًا) كان يُسقط التبويب برسالةٍ
+   إنجليزية بدل بطاقة «تعذّر عرض هذه الصفحة» ومعها باب العودة. */
 view = function () {
-  if (S.role === 'trainmgr' && TM_GROUP_OF[S.view]) return VIEWS[S.view]();
+  if (S.role === 'trainmgr' && TM_GROUP_OF[S.view]) {
+    try { return VIEWS[S.view]() } catch (e) { console.error('[dal]', S.view, e);
+      return `<div class="card empty">${ico('alert')}<div>تعذّر عرض هذه الصفحة.<div class="small muted" style="margin-top:6px">جرّب تحديث الصفحة. فإن تكرّر، أبلغ مسؤول النظام وأخبره أنك كنت في «${esc(NAV_LABEL(S.view))}».</div></div><button class="btn sec" style="margin-top:12px" data-act="go" data-v="${esc(HOME_OF[S.role] || 'home')}">العودة للرئيسية</button></div>` }
+  }
   return _viewTm.apply(this, arguments);
 };
 
@@ -8845,8 +9030,8 @@ empTabsHtml = function () {
    التخزين على صفوفٍ قائمة، فلا مجموعة جديدة ولا هجرة ولا قاعدة:
    - العبارات: course.selfItems — تكتبها إدارة التدريب (courses في TM_COLS).
    - التقييم: enroll.selfPre / enroll.selfPost = {at, items, r} — يكتبه
-     المتدرب على تسجيله، والقاعدة تسمح له بكل حقلٍ عدا الحضور والدرجات
-     والحالة. والعبارات تُنسخ مع التقييم، والبعدي يأخذ عبارات القبلي:
+     المتدرب على تسجيله، والقاعدة لا تسمح له بعد التسجيل إلا بهذين
+     الحقلين وبالإلغاء. والعبارات تُنسخ مع التقييم، والبعدي يأخذ عبارات القبلي:
      فلو عُدّلت الدورة بعدها لم يختلّ الزوج.
 
    كل ما هنا معزول: يلفّ دوالّ قائمة ولا يعدّل شيئًا في original.html. */
@@ -8992,7 +9177,8 @@ empTabsHtml = function () {
   /* ---------- قياس الأثر ← التعلّم ---------- */
   function scStats() {
     return DB.courses.filter(c => inc(c) && scItems(c).length).map(c => {
-      const ps = DB.enrolls.filter(e => e.courseId === c.id && inc(e) && e.selfPre && e.selfPost && !OFF.includes(e.status));
+      // البعدي لا يُحتسب إلا لمن أتمّ الدورة: هكذا يُسأل في الواجهة، وهكذا يقبله الخادم
+      const ps = DB.enrolls.filter(e => e.courseId === c.id && inc(e) && e.selfPre && e.selfPost && !OFF.includes(e.status) && scDone(e.userId, c.id));
       const pre = ps.map(e => scMean(e.selfPre)), post = ps.map(e => scMean(e.selfPost));
       // لكل عبارة: البعدي يُسأل عن عبارات القبلي، فالمطابقة بالنص لا بالموضع
       const byItem = {};
@@ -9218,13 +9404,1055 @@ window.addEventListener('hashchange',()=>{
   draw();window.scrollTo({top:0});
 });
 
+/* ================= المشاركة والتصاميم الجاهزة للنشر =================
+   الدفعة الأولى من أفكار «تمثّل» (اعتمدها صاحب المشروع 2026-12-17):
+   - الروابط المباشرة (#19): ‎/c/<دورة> و‎/l/<دورة مسجّلة> و‎/go/<اختصار>.
+     يُقرأ الرابط قبل الإقلاع ويُحفظ حتى يدخل صاحبه، ثم يفتح هدفه نفسه لا الرئيسية.
+     والخادم هو الحَكَم: ما لا يصل المستخدمَ بعد readFilter لا يجده الرابط، فيُقال له ذلك.
+   - شريط المشاركة (shareRow) ونافذتها (shareModal): شارك، انسخ الرابط، واتساب.
+   - نافذة «تصميم للنشر» (posterModal) بقالبٍ واحد (dpPoster) تستعمله الصفات:
+     فكرة المنجم (#5)، إعلان الدورة برمز (#6)، بطاقة الإنجاز (#9).
+   الاستعمال من الصفات: انظر posterModal وdpPoster وdpQr أدناه، ولا تكرّر القالب. */
+
+Object.assign(IC, {
+  link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+  share: '<path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>',
+  copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>'
+});
+
+/* ---------- الروابط المباشرة ---------- */
+const DL_RE = /^\/(c|l|go)\/([A-Za-z0-9_-]{1,80})\/?$/;
+const DL_WHAT = { c: 'الدورة', l: 'الدورة المسجّلة' };
+function dalLink(k, id) { return location.origin + '/' + k + '/' + encodeURIComponent(id) }
+function dlStored() { try { return JSON.parse(sessionStorage.getItem('dal.deep') || 'null') } catch (e) { return null } }
+function dlClear() { S.deep = null; try { sessionStorage.removeItem('dal.deep') } catch (e) { } }
+
+/* يُقرأ مرةً عند التحميل، قبل الإقلاع: يُحفظ الهدف ويُعاد العنوان إلى «/» حتى لا يُفتح
+   ثانيةً بالتحديث، ويُذهب بالزائر إلى الدخول مباشرةً بدل الواجهة التعريفية. */
+(function dlRead() {
+  const m = location.pathname.match(DL_RE); if (!m) return;
+  const d = { k: m[1], id: m[2] };
+  S.deep = d;
+  try { sessionStorage.setItem('dal.deep', JSON.stringify(d)) } catch (e) { }
+  try { history.replaceState(null, '', '/' + location.search + location.hash) } catch (e) { }
+  S.gate = 'login';
+})();
+
+/* بعد الدخول (ومنه الإقلاع بجلسةٍ قائمة) يُفتح الهدف */
+{
+  const _dlLogin = doLogin;
+  doLogin = function (id) { _dlLogin(id); if (S.me && (S.deep || dlStored())) setTimeout(dlOpen, 30) };
+}
+/* سطرٌ في بطاقة الدخول يطمئن صاحب الرابط أن ما أُرسل له سيفتح */
+{
+  const _dlLogView = loginView;
+  loginView = function () {
+    const h = _dlLogView(), d = S.deep;
+    if (!d || S.booting || !DL_WHAT[d.k]) return h;
+    return h.replace('<p class="lg-err"', `<p class="dl-lg-deep">${ico('link')}<span>سجّل دخولك، وتنفتح لك ${DL_WHAT[d.k]} اللي وصلك رابطها.</span></p><p class="lg-err"`);
+  };
+}
+
+function dlOpen() {
+  const d = S.deep || dlStored(); dlClear();
+  if (!d || !S.me) return;
+  const miss = t => toast(t, 'قد تكون انتهت أو حُذفت، أو ما هي ضمن ما يظهر لحسابك');
+  if (d.k === 'c') {
+    const c = courseById(d.id);
+    if (!c || !inc(c)) return miss('ما لقينا الدورة اللي في الرابط');
+    if (canView('opportunities')) go('opportunities');
+    detailModal(c.id);
+  } else if (d.k === 'l') {
+    const l = libById(d.id);
+    if (!l || !libVisible(l)) return miss('ما لقينا الدورة المسجّلة اللي في الرابط');
+    const u = ME();
+    // الموظف لا يدخل المشغّل قبل التسجيل: نوصله لبطاقتها في المكتبة ونبرزها
+    if (u.roles.includes('employee') && !libEnrOf(u.id, l.id) && !libPassed(u.id, l.id)) {
+      go('library');
+      setTimeout(() => {
+        const b = document.querySelector(`.lib-grid [data-id="${CSS.escape(l.id)}"]`), a = b && b.closest('article');
+        if (a) { a.scrollIntoView({ block: 'center', behavior: 'smooth' }); a.classList.add('dl-hit') }
+        toast('هذي الدورة اللي وصلك رابطها', 'سجّل فيها، ثم ابدأ المشاهدة');
+      }, 80);
+    } else openLib(l.id);
+  } else if (d.k === 'go') dlShortcut(d.id);
+}
+
+/* اختصارات الضغط المطوّل على أيقونة التطبيق (#3): ‎/go/<اسم> في manifest.webmanifest */
+function dlShortcut(v) {
+  if (v === 'inbox' && canView('inbox')) return go('inbox');
+  if (v === 'record' && canView('record')) return go('record');
+  if (v === 'add' && canView('devp') && ACT['emp-add-go']) return ACT['emp-add-go']({ dataset: { k: 'ext' } });
+  if (v === 'sanad') {
+    if (ACT['sanad-open'] && document.querySelector('.ai-fab')) return ACT['sanad-open']();
+    return toast('سَنَد غير متاح لحسابك الآن');
+  }
+}
+
+/* ---------- المشاركة ---------- */
+const DLS = {};
+function dlKey(o) { const k = 's' + Math.random().toString(36).slice(2, 9); DLS[k] = o; return k }
+function dlText(o) { return (o.text || o.title || '') + '\n' + o.url }
+/* شريطٌ يوضع في آخر نافذةٍ أو بطاقة: o = { url, title, text, label } */
+function shareRow(o) {
+  const k = dlKey(o);
+  return `<div class="dl-share"><b>${ico('link')}${esc(o.label || 'شاركها')}</b><div class="dl-share-b">${navigator.share ? `<button class="btn sm" data-act="dl-native" data-s="${k}">${ico('share')}شارك</button>` : ''}<button class="btn sm sec" data-act="dl-copy" data-s="${k}">${ico('copy')}انسخ الرابط</button><button class="btn sm sec" data-act="dl-wa" data-s="${k}">${ico('msg')}واتساب</button></div></div>`;
+}
+/* نافذةٌ للمشاركة حين لا تكون نافذةٌ مفتوحة (بطاقات المكتبة) */
+function shareModal(o) {
+  mask(`${mHead(esc(o.label || 'شاركها'), esc(o.title || ''))}<div class="m-b"><p class="dl-share-p">أرسل الرابط لزملائك، ولما يضغطونه تنفتح لهم ${esc(o.what || 'الصفحة')} نفسها في دال بعد الدخول.</p><div class="dl-url"><bdi>${esc(o.url)}</bdi></div>${shareRow(o).replace('<div class="dl-share">', '<div class="dl-share flat">')}</div>`, 'dl-share-m');
+}
+async function dlCopy(text, done) {
+  try { await navigator.clipboard.writeText(text); toast(done || 'نُسخ الرابط') }
+  catch (e) {
+    const t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(t); t.select(); let ok = false; try { ok = document.execCommand('copy') } catch (e2) { } t.remove();
+    toast(ok ? (done || 'نُسخ الرابط') : 'تعذّر النسخ', ok ? '' : text);
+  }
+}
+function dlWa(text) { window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener') }
+Object.assign(ACT, {
+  'dl-native'(t) { const o = DLS[t.dataset.s]; if (!o) return; navigator.share({ title: o.title, text: o.text || o.title, url: o.url }).catch(() => { }) },
+  'dl-copy'(t) { const o = DLS[t.dataset.s]; if (o) dlCopy(o.url) },
+  'dl-wa'(t) { const o = DLS[t.dataset.s]; if (o) dlWa(dlText(o)) },
+  'dl-share-lib'(t) {
+    const l = libById(t.dataset.id); if (!l) return;
+    shareModal({ url: dalLink('l', l.id), title: l.title, text: `دورة «${l.title}» المسجّلة في منصة دال`, label: 'شارك الدورة', what: 'الدورة' });
+  }
+});
+
+/* نافذة الدورة: شريط «شارك الدورة» في آخرها */
+{
+  const _dlDetail = detailModal;
+  detailModal = function (id) {
+    _dlDetail(id);
+    const c = courseById(id), b = document.querySelector('#layer .modal .m-b');
+    if (c && b && !b.querySelector('.dl-share')) b.insertAdjacentHTML('beforeend', shareRow({ url: dalLink('c', c.id), title: c.title, text: `دورة «${c.title}» في منصة دال`, label: 'شارك الدورة' }));
+  };
+}
+
+/* ---------- التصميم الجاهز للنشر ----------
+   dpPoster(o): مربّعٌ بهوية الجمعية (يُصدَّر 1080×1080). كل النصوص تُمرَّر مهرَّبة بـ esc:
+     paper   فاتح بدل الكحلي
+     tall    طوليٌّ لحالة الواتساب (1080×1920) بدل المربّع
+     kick    كلمةٌ صغيرة ذهبية فوق العنوان (مثل «من منجم الأفكار»)
+     title   عنوانٌ بخط زنبرك
+     quote   نصٌّ أطول (فكرة، اقتباس)
+     who     سطرٌ تحت النص (الاسم والصفة)
+     mid     HTML إضافي داخل الوسط (أرقام، dpQr، صفوف)
+     foot    يمين التذييل، والعنوان يسارُه (أو url بدل النطاق)
+   dpQr(url, size): رمزٌ يُرسم بعد فتح النافذة (يُحمَّل qrcodejs عند الحاجة).
+   posterModal(o): النافذة كلها:
+     title, sub         رأس النافذة
+     chips              [{ k, items: [[قيمة, نص], …] }] خيارات تعيد رسم التصميم
+     st                 القيم الأولى للخيارات { k: قيمة }
+     render(st)         يعيد dpPoster(...) حسب الخيارات
+     text(st)           نص المشاركة (يُنسخ ويُرسل مع الصورة)
+     file               اسم ملف الصورة بلا امتداد
+     audit              [kind, id, label] اختياري: يُسجَّل عند التنزيل والإرسال */
+function dpPoster({ paper = false, tall = false, kick = '', title = '', quote = '', who = '', mid = '', foot = 'منصة دال · تحفيظ بريدة', url = '' } = {}) {
+  return `<div class="dp-poster${paper ? ' paper' : ''}${tall ? ' tall' : ''}" dir="rtl"><div class="dp-pt"></div>
+<div class="dp-top"><img src="${paper ? '/dal-navy.svg' : '/dal-white.svg'}" alt=""><span>جمعية تحفيظ القرآن الكريم ببريدة</span></div>
+<div class="dp-mid">${kick ? `<div class="dp-kick">${kick}</div>` : ''}${title ? `<h4>${title}</h4>` : ''}${quote ? `<div class="dp-q">${quote}</div>` : ''}${who ? `<div class="dp-who">${who}</div>` : ''}${mid}</div>
+<div class="dp-foot"><span>${foot}</span><bdi class="num">${esc(url || location.host)}</bdi></div><div class="dp-band"></div></div>`;
+}
+function dpQr(url, size = 92) { return `<span class="dp-qr" data-url="${esc(url)}" data-s="${+size || 92}" style="width:${+size || 92}px;height:${+size || 92}px"></span>` }
+const DP = { o: null, st: {} };
+function posterModal(o) {
+  DP.o = o; DP.st = Object.assign({}, o.st || {});
+  const chips = (o.chips || []).map(g => `<div class="dp-chips" role="group">${g.items.map(([v, l]) => `<button class="dp-chip${DP.st[g.k] === v ? ' on' : ''}" data-act="dp-opt" data-k="${esc(g.k)}" data-v="${esc(v)}" aria-pressed="${DP.st[g.k] === v}">${esc(l)}</button>`).join('')}</div>`).join('');
+  mask(`${mHead(esc(o.title || 'تصميم للنشر'), o.sub ? esc(o.sub) : '')}<div class="m-b dp-b">${chips ? `<div class="dp-opts">${chips}</div>` : ''}<div class="dp-stage" id="dp_stage">${o.render(DP.st)}</div></div>
+<div class="m-f"><button class="btn" data-act="dp-save">${ico('download')}نزّل الصورة</button><button class="btn sec" data-act="dp-send">${ico('msg')}<span class="dp-l">أرسلها بالواتساب</span><span class="dp-s">واتساب</span></button><button class="btn sec" data-act="dp-copy">${ico('copy')}انسخ النص</button></div>`, 'dp-modal');
+  dpAfter();
+}
+/* التصميم مرسومٌ بمقاسه الحقيقي (420) ويُصغَّر كله في الشاشة الضيقة، فما يُرى هو ما يُنزَّل */
+function dpFit() {
+  const s = $('#dp_stage'), p = s && s.querySelector('.dp-poster'); if (!p) return;
+  const h = p.offsetHeight, set = k => { p.style.transformOrigin = 'top center'; p.style.transform = k < 1 ? `scale(${k})` : ''; s.style.height = Math.round(h * k) + 'px' };
+  let k = Math.min(1, s.clientWidth / 420); set(k);
+  // الطولي يُصغَّر أيضًا حتى تتّسع النافذة كلها في الشاشة بلا تمرير
+  const m = s.closest('.modal');
+  if (m && h > 420) {
+    const q = c => { const e = m.querySelector(c); return e ? e : null }, mb = q('.m-b');
+    const extra = (q('.m-h') || {}).offsetHeight + (q('.m-f') || {}).offsetHeight + (mb ? mb.scrollHeight - s.offsetHeight : 0);
+    const avail = innerHeight * .9 - extra; if (h * k > avail) set(Math.max(.4, avail / h));
+  }
+}
+addEventListener('resize', () => { if (DP.o && $('#dp_stage')) dpFit() });
+async function dpAfter() {
+  dpFit();
+  const q = [...document.querySelectorAll('#dp_stage .dp-qr[data-url]')]; if (!q.length) return;
+  try {
+    await loadScript(CDN.qr);
+    q.forEach(el => { if (!el.isConnected) return; el.innerHTML = ''; const s = +el.dataset.s || 92; new QRCode(el, { text: el.dataset.url, width: s * 3, height: s * 3, colorDark: '#072C49', colorLight: '#FFFFFF', correctLevel: QRCode.CorrectLevel.M }) });
+  } catch (e) { q.forEach(el => { el.classList.add('off') }) }
+}
+/* يُصوَّر نسخةً بمقاسٍ ثابت (420) خارج الشاشة، فتخرج الصورة واحدةً من الجوال والكمبيوتر */
+async function dpCanvas() {
+  const src = document.querySelector('#dp_stage .dp-poster'); if (!src) throw new Error('no poster');
+  await loadScript(CDN.h2c); if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  const wrap = document.createElement('div'); wrap.className = 'dp-shot';
+  const cl = src.cloneNode(true); wrap.appendChild(cl); document.body.appendChild(wrap);
+  const sc = src.querySelectorAll('canvas'), dc = cl.querySelectorAll('canvas');
+  sc.forEach((c, i) => { if (dc[i]) { dc[i].width = c.width; dc[i].height = c.height; dc[i].getContext('2d').drawImage(c, 0, 0) } });
+  // شعارٌ SVG بلا عرضٍ وارتفاع يرسمه html2canvas بمقاسٍ افتراضي فينقصّ: نعطيه مقاسه من viewBox
+  for (const im of cl.querySelectorAll('img[src$=".svg"]')) {
+    try {
+      let t = await (await fetch(im.getAttribute('src'))).text();
+      const vb = t.match(/viewBox="[\d.]+ [\d.]+ ([\d.]+) ([\d.]+)"/);
+      if (vb && !/<svg[^>]*\swidth=/.test(t)) t = t.replace('<svg', `<svg width="${vb[1]}" height="${vb[2]}"`);
+      im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(t);
+      await im.decode().catch(() => { });
+    } catch (e) { }
+  }
+  try { return await html2canvas(cl, { scale: 1080 / cl.offsetWidth, backgroundColor: null, useCORS: true, logging: false }) }
+  finally { wrap.remove() }
+}
+async function dpFile() {
+  const cv = await dpCanvas();
+  const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+  return new File([blob], (DP.o.file || 'dal') + '.png', { type: 'image/png' });
+}
+const dpTouch = () => matchMedia('(pointer:coarse)').matches;
+function dpAudit(how) { const a = DP.o && DP.o.audit; if (a) audit('poster.' + how, a[0], a[1], a[2] || '') }
+function dpBusy(t, on) { if (!t) return; t.disabled = on; t.classList.toggle('busy', on) }
+Object.assign(ACT, {
+  'dp-opt'(t) {
+    if (!DP.o) return; DP.st[t.dataset.k] = t.dataset.v;
+    t.parentElement.querySelectorAll('.dp-chip').forEach(b => { const on = b === t; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on) });
+    const s = $('#dp_stage'); if (s) { s.innerHTML = DP.o.render(DP.st); dpAfter() }
+  },
+  async 'dp-save'(t) {
+    dpBusy(t, true);
+    try {
+      const f = await dpFile();
+      // في الجوال تُفتح لوحة المشاركة («احفظ الصورة» أو أي تطبيق)، وفي الكمبيوتر تنزل الصورة
+      if (dpTouch() && navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f] }).catch(() => { });
+      else await saveFile(f.name, f);
+      dpAudit('save');
+    } catch (e) { toast('تعذّر تجهيز الصورة', 'تحقّق من اتصالك ثم أعد المحاولة') }
+    dpBusy(t, false);
+  },
+  async 'dp-send'(t) {
+    if (!DP.o) return; const text = DP.o.text ? DP.o.text(DP.st) : '';
+    dpBusy(t, true);
+    try {
+      const f = await dpFile();
+      if (dpTouch() && navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], text }).catch(() => { });
+      else { await saveFile(f.name, f); dlWa(text); toast('نزلت الصورة', 'أرفقها في محادثة الواتساب اللي انفتحت') }
+      dpAudit('send');
+    } catch (e) { if (text) dlWa(text); toast('تعذّر تجهيز الصورة', 'أرسلنا النص وحده') }
+    dpBusy(t, false);
+  },
+  'dp-copy'() { if (DP.o && DP.o.text) dlCopy(DP.o.text(DP.st), 'نُسخ النص') }
+});
+
+(() => {
+  const st = document.createElement('style'); st.textContent = `
+/* الروابط المباشرة والمشاركة */
+.dl-lg-deep{display:flex;align-items:flex-start;gap:8px;margin:2px 0 12px;padding:11px 14px;border-radius:12px;background:#EAF6F9;color:#0B3A5E;font-size:14.5px;line-height:1.7;font-weight:600}
+.dl-lg-deep .i{width:18px;height:18px;color:#007497;margin-top:3px}
+.dl-share{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;margin-top:18px;padding:14px 16px;border-radius:16px;background:#F6F3EE;border:1px solid #ECE6DD}
+.dl-share.flat{margin-top:14px;justify-content:center}
+.dl-share.flat>b{display:none}
+.dl-share>b{display:inline-flex;align-items:center;gap:8px;color:#072C49;font-weight:700;font-size:15px;word-spacing:.12em}
+.dl-share>b .i{width:18px;height:18px;color:#007497}
+.dl-share-b{display:flex;gap:8px;flex-wrap:wrap}
+.dl-share-b .btn .i{width:17px;height:17px}
+.dl-share .btn.sec{background:#fff;border:1px solid #E3DCCF;color:#072C49}
+.dl-share .btn.sec:hover{border-color:#007497;color:#007497}
+.dl-share-p{color:#47596A;line-height:1.9;margin:0 0 12px}
+.dl-url{direction:ltr;text-align:left;font-size:14px;color:#0B3A5E;background:#fff;border:1px solid #E3DCCF;border-radius:12px;padding:10px 14px;overflow-wrap:anywhere}
+.lib-grid article.dl-hit{box-shadow:0 0 0 3px #DEA470,0 14px 34px rgba(7,44,73,.12);transition:box-shadow .3s}
+.opp .foot:has(.dl-sh){justify-content:flex-start}
+.opp .foot:has(.dl-sh)>.tag{margin-inline-end:auto}
+.opp .foot .dl-sh{padding-inline:10px}
+.opp .foot .dl-sh .i{width:18px;height:18px;margin:0}
+
+/* التصميم الجاهز للنشر */
+.dp-opts{display:flex;flex-wrap:wrap;gap:10px 16px;justify-content:center;margin-bottom:16px}
+.dp-chips{display:inline-flex;gap:6px;padding:4px;border-radius:99px;background:#F6F3EE}
+.dp-chip{border:0;background:transparent;color:#072C49;font:inherit;font-weight:600;font-size:14.5px;padding:8px 16px;border-radius:99px;cursor:pointer;white-space:nowrap;min-height:38px}
+.dp-chip.on{background:#072C49;color:#fff}
+.dp-stage{display:flex;justify-content:center;overflow:visible}
+.dp-poster{position:relative;width:420px;height:420px;flex:none;border-radius:18px;overflow:hidden;color:#fff;box-sizing:border-box;
+ background:radial-gradient(120% 70% at 85% 0%,rgba(157,218,229,.22),rgba(157,218,229,0) 60%),linear-gradient(170deg,#0C3A5E,#072C49);
+ display:flex;flex-direction:column;padding:30px 30px 22px;box-shadow:0 18px 40px rgba(7,44,73,.28);word-spacing:.08em;text-align:right}
+.dp-poster.tall{height:747px;padding:58px 34px 34px}
+.dp-poster.tall .dp-mid{justify-content:center;gap:4px}
+.dp-poster.paper{background:radial-gradient(110% 60% at 15% 0%,rgba(222,164,112,.20),rgba(222,164,112,0) 60%),#F6F3EE;color:#072C49}
+.dp-poster .dp-pt{position:absolute;inset:0;background:url(/brand-pattern.svg) center/120px;opacity:.06;pointer-events:none}
+.dp-poster.paper .dp-pt{background-image:url(/brand-mesh-l.svg);opacity:.05}
+.dp-top{display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative}
+.dp-top img{height:34px;width:auto}
+.dp-top span{font-size:12.5px;font-weight:700;color:#9DDAE5}
+.dp-poster.paper .dp-top span{color:#007497}
+.dp-mid{flex:1;display:flex;flex-direction:column;justify-content:center;position:relative;min-height:0}
+.dp-kick{color:#DEA470;font-weight:800;font-size:14px;margin-bottom:10px}
+.dp-poster.paper .dp-kick{color:#B9773F}
+.dp-poster h4{font-family:Zunburk,Huwiya;font-weight:900;font-size:30px;line-height:1.35;margin:0;color:#fff;word-spacing:.05em}
+.dp-poster.paper h4{color:#072C49}
+.dp-q{font-size:21px;line-height:1.75;font-weight:700;color:#fff}
+.dp-poster.paper .dp-q{color:#072C49}
+.dp-who{margin-top:14px;font-size:14px;color:#9DDAE5;font-weight:600}
+.dp-poster.paper .dp-who{color:#47596A}
+.dp-foot{position:relative;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;color:rgba(255,255,255,.65);border-top:1px solid rgba(255,255,255,.14);padding-top:12px}
+.dp-poster.paper .dp-foot{color:#78889A;border-color:#E3DCCF}
+.dp-band{position:absolute;inset-inline:0;bottom:0;height:6px;background:linear-gradient(90deg,#DEA470,#9DDAE5,#007497)}
+.dp-big{font-family:Zunburk,Huwiya;font-weight:900;color:#DEA470;line-height:1}
+.dp-qr{display:inline-block;background:#fff;border-radius:10px;padding:6px;box-sizing:content-box;flex:none}
+.dp-qr canvas,.dp-qr img{width:100%!important;height:100%!important;display:block}
+.dp-qr canvas{display:none!important}
+.dp-qr.off{display:none}
+.dp-shot{position:fixed;left:-10000px;top:0;width:420px;direction:rtl}
+.dp-shot .dp-poster{transform:none!important;box-shadow:none;border-radius:0}
+.dp-modal .m-f{flex-wrap:wrap}
+.dp-modal .dp-s{display:none}
+.dp-modal .m-f .btn.busy{opacity:.6;pointer-events:none}
+@media (max-width:600px){
+ .dp-modal .m-f .btn{flex:1 1 calc(50% - 10px)!important;width:auto;min-height:46px;justify-content:center}
+ .dp-modal .m-f .btn:first-child{flex-basis:100%!important}
+ .dp-modal .dp-l{display:none}
+ .dp-modal .dp-s{display:inline}
+ .dl-share{padding:14px}
+ .dl-share-b{width:100%}
+ .dl-share-b .btn{flex:1 1 0;min-height:44px;justify-content:center}
+}`;
+  document.head.appendChild(st);
+})();
+
+/* ================= سَنَد: مساعدك في دال =================
+   زرٌّ ثابت في الزاوية يفتح المحادثة: عمودًا جنب الصفحة على الكمبيوتر،
+   ومن تحت في الجوال. التصغير يُبقيها كما هي،
+   وهي محفوظةٌ في الخادم فتلقاها من أي جهاز. و«إنهاء» يحذفها بعد التأكيد.
+
+   ما يعرفه سند يُبنى هنا من دوال الشاشات نفسها (الرئيسية، فريقي، لوحة
+   المدرب، الطلبات، لوحة التحكم، المستخدمون)، فيرى ما تراه شاشة صاحبه
+   لا أكثر. وأزراره تمرّ بمعالجات الأزرار نفسها، فلا يكتب شيئًا بنفسه. */
+const SAN = { st: 'idle', on: false, open: false, msgs: [], left: null, cap: null, busy: false, draft: '', usage: null, uLoading: false };
+const SAN_I = {
+  spark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2 5.6 5.6 2-5.6 2L12 17.7l-2-5.6-5.6-2 5.6-2z"/><path d="M19 15.5l.8 2.2 2.2.8-2.2.8L19 21.5l-.8-2.2-2.2-.8 2.2-.8z"/></svg>',
+  min: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
+  x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>',
+  end: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l1 13h9l1-13"/></svg>',
+  send: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5"/><path d="M11 6l-6 6 6 6"/></svg>',
+  go: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg>',
+};
+// الأفعال التي يحق لزرّ سند أن يستدعيها — هي نفسها قائمة الخادم
+const SAN_ACTS = ['go', 'navgo', 'navteam', 'openlib', 'rate', 'emp-visit', 'visit-report', 'tr-axis', 'tr-ask', 'tr-open', 'ext-new', 'visit-new', 'team-assess'];
+const SAN_SUG = {
+  employee: ['كم باقي لي على مستهدف السنة؟', 'اختبرني في المحور اللي وصلته', 'أبي أسجّل دورة خارجية أو أطلب زيارة، وش أسوي؟'],
+  linemgr: ['وش ينتظرني من فريقي؟', 'ساعدني أكتب ملاحظة على زيارة', 'مين في فريقي يحتاج تدريب؟'],
+  trainer: ['وش التعليقات اللي تنتظر ردّي؟', 'كيف تغيّرت نتائج دورتي بين القبلي والبعدي؟', 'مين تعثّر من متدربيني؟'],
+  trainmgr: ['وش ينتظر قراري اليوم؟', 'وش الطلبات المتأخرة عندي؟', 'وش أكثر احتياج تدريبي ما غطّيناه؟'],
+  gm: ['وش يحتاج متابعتي هالأسبوع؟', 'وش أبرز رقم في التدريب هالشهر؟', 'أي إدارة أضعف في التدريب؟'],
+  sysadmin: ['ليش فلان ما يقدر يدخل؟', 'ليش انرفض الحفظ؟'],
+};
+
+/* حالات طلبات الموظف وتسجيلاته، جملةً جاهزة لكل حالة من بياناته نفسها: سند
+   ينقلها ولا يستنتجها. كان لا يرى قائمة الانتظار ولا التسجيل بعد أسبوع ولا
+   أسماء الشهادات، فإذا سُئل «ضمنت المقعد؟» أو «وين شهادتي؟» خمّن. */
+function sanReqLines(u, clip) {
+  const L = [], T = TODAY(), first = x => String((x && x.name) || '').split(' ')[0];
+  const mg = U(u.managerId), mgN = mg ? 'رئيسه ' + first(mg) : 'رئيسه المباشر';
+  const recent = d => !!d && String(d).slice(0, 10) >= addDays(T, -45);
+  const noteOf = x => { const d = (x.decisions || []).slice(-1)[0]; return d && d.note ? `، والملاحظة: «${clip(d.note, 110)}»` : '' };
+  const when = c => c.fmt === 'ذاتي' ? 'متاحة حتى ' + fmt(c.date) : `${dow(c.date)} ${fmt(c.date)}${c.time ? ' الساعة ' + c.time : ''}`;
+  DB.enrolls.filter(e => e.userId === u.id && inc(e)).forEach(e => {
+    const c = courseById(e.courseId); if (!c) return;
+    const n = `«${clip(c.title, 60)}»`, past = String(c.date || '').slice(0, 10) < T;
+    const s = {
+      registered: past ? `مسجّل في ${n} وموعدها مضى (${fmt(c.date)})، ولم يُعتمد إتمامها بعد: الحضور والإتمام تسجّلهما إدارة التدريب.` : `مسجّل في ${n} ومقعده مؤكّد، موعدها ${when(c)}.`,
+      attended: `حضوره مسجّل في ${n}، والإتمام والشهادة عند إدارة التدريب.`,
+      waitlist: past ? `في قائمة الانتظار لـ${n} وموعدها مضى (${fmt(c.date)})، فلن ينتقل منها إلى مقعد.` : `في قائمة الانتظار لـ${n}، ومقعده غير مؤكّد. موعدها ${when(c)}، وإن فرغ مقعد قبله انتقل إليه تلقائيًا بالأسبق ووصله إشعار.`,
+      pending_lm: `طلب تسجيله في ${n} عند ${mgN} لاعتماده، ومقعده غير مؤكّد بعد.`,
+      pending_tm: e.by && e.by !== u.id ? `رشّحه ${first(U(e.by)) || 'رئيسه'} لـ${n}، والترشيح عند إدارة التدريب لاعتماده، ومقعده غير مؤكّد بعد.` : `طلب تسجيله في ${n} عند إدارة التدريب لاعتماده.`,
+      rejected: recent(e.at) ? `رُفض طلب تسجيله في ${n}، وسبب الرفض وصله في إشعاراته. ولا يظهر في شاشاته من رفضه: رئيسه أو إدارة التدريب.` : null,
+    }[e.status];
+    if (s) L.push(s);
+  });
+  DB.visits.filter(v => v.userId === u.id && inc(v)).forEach(v => {
+    const n = `زيارة «${clip(v.org || 'جهة', 50)}»`, D = v.decisions || [], last = D[D.length - 1] || {};
+    const comm = D.some(d => d.stage === 'comm' && d.action === 'approve');
+    const lm = `${comm ? 'وافق الاتصال المؤسسي عليها موافقةً مبدئية، و' : ''}بقي تصريح ${mgN}، فلا يذهب قبل أن يصرّح له.`;
+    const s = {
+      draft: `${n}: مسودة لم تُرسل.`,
+      pending_comm: `${n}: عند معتمد الاتصال المؤسسي للموافقة المبدئية، ثم تنتقل إلى ${mgN} للتصريح.`,
+      pending_lm: `${n}: ${lm}`, submitted: `${n}: ${lm}`,
+      approved: `${n}: صرّح بها ${mgN}، موعدها ${fmt(v.date)}. ${String(v.date) <= T ? 'بقي أن يرفع التقرير والشاهد.' : 'بعد تنفيذها يرفع التقرير والشاهد.'}`,
+      reported: `${n}: تقريرها وشاهدها عند ${mgN} لاعتمادهما، وباعتمادهما تُغلق.`,
+      returned: `${n}: أعادها ${last.stage === 'comm' ? 'الاتصال المؤسسي' : mgN} إليه للتعديل، وهذا ليس رفضًا${noteOf(v)}.`,
+      rejected: recent(v.decidedAt || v.at) ? `${n}: رُفضت${noteOf(v)}.` : null,
+      closed: recent(v.closedAt) ? `${n}: مغلقة، اعتمد رئيسه تقريرها.` : null,
+    }[v.status];
+    if (s) L.push(s);
+  });
+  DB.extreq.filter(x => x.userId === u.id && inc(x)).forEach(x => {
+    const n = `الدورة الخارجية «${clip(x.title, 50)}»`;
+    const s = {
+      pending: `${n}: عند إدارة التدريب لاعتمادها.`, submitted: `${n}: عند إدارة التدريب لاعتمادها.`,
+      returned: `${n}: أعادتها إدارة التدريب للتعديل${noteOf(x)}.`,
+      approved: recent(x.decidedAt || x.at) ? `${n}: اعتُمدت وأُضيفت ساعاتها إلى سجله.` : null,
+      rejected: recent(x.decidedAt || x.at) ? `${n}: رُفضت${noteOf(x)}.` : null,
+    }[x.status];
+    if (s) L.push(s);
+  });
+  DB.retakes.filter(r => r.userId === u.id && inc(r)).forEach(r => {
+    const n = `طلب إعادة «${clip(titleOf('l', r.libId) || 'دورة', 50)}»`;
+    const s = {
+      pending: `${n}: عند إدارة التدريب لقرارها، ومحاولاته السابقة محفوظة.`, pending_tm: `${n}: عند إدارة التدريب لقرارها، ومحاولاته السابقة محفوظة.`,
+      approved: recent(r.decidedAt || r.at) ? `${n}: وافقت عليه إدارة التدريب، فانفتحت له الدورة والاختبار من جديد.` : null,
+      rejected: recent(r.decidedAt || r.at) ? `${n}: لم توافق عليه إدارة التدريب.` : null,
+    }[r.status];
+    if (s) L.push(s);
+  });
+  DB.completions.filter(c => c.userId === u.id && inc(c) && c.pending).forEach(c => L.push(`إتمام «${clip(titleOf(c.kind, c.refId) || 'دورة', 50)}»: مسجّل وبانتظار اعتماد إدارة التدريب، وبعده تصدر الشهادة وتُحتسب الساعات.`));
+  return L;
+}
+
+/* ---------- السياق: ما تعرضه شاشات المستخدم ---------- */
+function sanCtx() {
+  const u = ME(); if (!u) return { ctx: '', acts: [] };
+  const L = [], A = [], Y = TODAY().slice(0, 4), R = u.roles || [];
+  const txt = s => String(s == null ? '' : s).replace(/<[^>]*>/g, ' ').replace(/&[a-z]+;/g, ' ').replace(/\s+/g, ' ').trim();
+  const clip = (s, n) => { s = txt(s); return s.length > n ? s.slice(0, n - 1) + '…' : s };
+  const act = (k, l, a, o) => {
+    if (A.length >= 20 || A.some(x => x.k === k) || !SAN_ACTS.includes(a)) return;
+    const x = { k, l: clip(l, 58), a };
+    for (const f of ['v', 'id', 'kind', 't']) if (o && o[f] != null && o[f] !== '') x[f] = String(o[f]);
+    A.push(x);
+  };
+  // العدد مع معدوده بالعربية الصحيحة، فينقله النموذج كما هو: «موظفان»، «4 موظفين»، «12 موظفًا»
+  const cnt = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? `${n} ${few}` : `${n} ${many}`;
+  const emps = n => cnt(n, 'موظف واحد', 'موظفان', 'موظفين', 'موظفًا');
+  const ago = d => d <= 0 ? ' من اليوم' : ' منذ ' + (d === 1 ? 'يوم' : d === 2 ? 'يومين' : d <= 10 ? d + ' أيام' : d + ' يومًا');
+  const safe = (label, f) => { try { f() } catch (e) { console.warn('sanad ctx', label, e) } };
+  /* الخطوات المطلوبة منه الآن، لكل صفة: نصّها بخطابه، وما ينقصه إن ادّعى أنه سوّاها، وأسماؤها
+     التي تُعرف بها في الكلام، وزرّها. يحكم بها الخادم في «تم» و«تمام» بدل أن يخمّن النموذج.
+     nc: خطوة تقدّم (كمّل دورة، اختبار): تبقى عليه حتى تكتمل، فـ«تم» قبلها يُجاب بأنها ما ظهرت مكتملة */
+  const NX = [], qq = a => a.map(x => '«' + x + '»').join('، '), fn = x => String((U(x) || x || {}).name || '').split(' ')[0];
+  const names = a => a.length > 1 ? a.slice(0, -1).join('، ') + ' و' + a[a.length - 1] : a.join('');
+  const step = (r, kd, t, n, k, b, d, nc) => NX.push({ r, kd, t, n, k: k.filter(Boolean).map(x => clip(x, 60)).slice(0, 12), b, d, nc: nc ? 1 : 0 });
+  safe('head', () => {
+    const here = (navOf(S.role).find(x => x[0] === S.view) || [])[1] || NAV_LABEL(S.view);
+    L.push(`- اليوم ${fmt(TODAY())}. الاسم: ${u.name.split(' ')[0]}. الصفات: ${R.map(r => ROLES[r]).join('، ')}. الإدارة: ${deptName(u.deptId)}. الصفحة المفتوحة: ${here}.`);
+  });
+
+  if (R.includes('employee')) safe('employee', () => {
+    const h = hoursOf(u.id, Y + '-01-01');
+    // إن تجاوز المستهدف قيل صريحًا، وإلا كتب النموذج «أنجزت 50 من أصل 40»
+    const over = h - TARGET_H, overT = Number.isInteger(over) ? cnt(over, 'ساعة واحدة', 'ساعتين', 'ساعات', 'ساعة') : num(over) + ' ساعة';
+    L.push(h >= TARGET_H
+      ? `- ساعاته هذه السنة: أنجز ${num(h)} ساعة، فحقّق مستهدفه السنوي (${TARGET_H} ساعة)${over > 0 ? ' وتجاوزه بـ' + overT : ''}. لا متبقّي عليه.`
+      : `- مستهدف السنة: ${TARGET_H} ساعة. المنجز: ${num(h)} ساعة. المتبقي: ${num(TARGET_H - h)} ساعة.`);
+    const cs = DB.completions.filter(c => c.userId === u.id && inc(c) && !c.pending).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    L.push(cs.length ? `- شهاداته ${cnt(cs.length, 'شهادة واحدة', 'شهادتان', 'شهادات', 'شهادة')}${cs.length > 6 ? '، أحدثها' : ''}: ${cs.slice(0, 6).map(c => `«${clip(titleOf(c.kind, c.refId) || 'دورة', 48)}» (${fmt(c.date)})`).join('، ')}. تُفتح وتُطبع من «سجلي» ← «ساعاتي وشهاداتي».` : '- شهاداته: لا شهادة مسجّلة له بعد.');
+    const mt = myTracks(u.id);
+    if (!mt.length) {
+      L.push('- المسار التدريبي: لا يوجد مسار مسند له بعد، وإسناده عند إدارة التدريب.');
+      if (!trAskedToday()) act('ask_track', 'أبلغ إدارة التدريب', 'tr-ask'); else L.push('- أبلغ إدارة التدريب اليوم أنه بلا مسار، وطلبه وصلهم.');
+    }
+    mt.slice(0, 2).forEach((t, i) => {
+      const s = trOf(u.id, t);
+      L.push(`- المسار «${t.title}»: أكمل ${s.done} من ${s.total} محاور.${s.next ? ` المحور التالي: ${s.next.n} «${s.next.t}».` : ' أتمّ المسار.'}`);
+      act(i ? 'track2' : 'track', 'افتح «' + clip(t.title, 30) + '»', 'tr-open', { t: t.id });
+      // في «بطاقات فريقي» لا يُرسل محتوى بطاقته هو: كان يجرّ النموذج إلى شرح بطاقته بدل بطاقات فريقه
+      if (i === 0 && !(S.role === 'linemgr' && S.view === 'track')) {
+        const ax = (S.view === 'track' && S.trackAxis && (t.axes || []).find(a => a.n === +S.trackAxis)) || s.next;
+        if (ax) {
+          const c = ax.c, k = ax.k;
+          L.push(clip(`- محتوى المحور ${ax.n} «${ax.t}» ${ax.s || ''}: سؤال المحور: ${ax.q || ''} ${c ? `الدورة: «${c.name}» من ${c.pf || ''}${c.tip ? '. ' + c.tip : ''}.` : ''} ${ax.p && ax.p.t ? `الحلقة الصوتية: «${ax.p.t}»${ax.p.why ? '، ' + ax.p.why : ''}.` : ''} ${k ? `بطاقة التطبيق «${k.t}»: ${k.intro || ''} الخطوات: ${(k.steps || []).join(' ')} مثال: ${k.ex || ''}` : ''}`, 1300));
+        }
+      }
+    });
+    const T = empTasks(u).filter(t => t.kind !== 'wait').slice(0, 8);
+    if (T.length) L.push('- المطلوب منه في الرئيسية:');
+    const inQ = x => [...String(x || '').matchAll(/«([^»]+)»/g)].map(m => m[1].trim());
+    T.forEach((t, i) => {
+      L.push(`  • ${clip(t.title, 90)}${t.sub ? ' — ' + clip(t.sub, 90) : ''}`);
+      if (!(t.btn && t.act)) return;
+      const k = 'task' + (i + 1), x = inQ(t.title)[0] || '';
+      act(k, `${t.btn}: ${clip(t.title, 34)}`, t.act, { v: t.v, id: t.id, kind: t.dkind });
+      const v = t.id && DB.visits.find(y => y.id === t.id), xr = t.kind === 'returned' && !v && t.sub ? clip(t.sub, 50) : '';
+      if (t.kind === 'survey' && x) step('employee', 'survey', `شارك رأيك في «${x}»`, `رأيك في «${x}»`, [x], k, 'شاركت رأيك');
+      else if (t.act === 'visit-report' && v) step('employee', 'vreport', `ارفع تقرير زيارتك لـ«${clip(v.org, 50)}» وشاهدها`, `تقرير زيارتك لـ«${clip(v.org, 50)}»`, [v.org], k, 'رفعته');
+      else if (t.kind === 'returned' && v) step('employee', 'fix', `عدّل زيارتك لـ«${clip(v.org, 50)}» وأرسلها من جديد`, `تعديل زيارتك لـ«${clip(v.org, 50)}»`, [v.org], k, 'أرسلتها');
+      else if (xr) step('employee', 'fix', `عدّل دورتك الخارجية «${xr}» وأرسلها من جديد`, `تعديل دورتك الخارجية «${xr}»`, [xr], k, 'أرسلتها');
+      else if (x && ['continue', 'exam', 'retake'].includes(t.kind)) step('employee', 'learn', { continue: `كمّل «${x}»`, exam: `اختبر في «${x}»`, retake: `اطلب إعادة «${x}»` }[t.kind], { continue: `إنك خلصت «${x}»`, exam: `اختبارك في «${x}»`, retake: `طلبك إعادة «${x}»` }[t.kind], [x], k, { continue: 'خلصتها', exam: 'اختبرت', retake: 'طلبتها' }[t.kind], 1);
+    });
+    const RQ = sanReqLines(u, clip);
+    L.push(RQ.length ? '- حالات طلباته وتسجيلاته الآن:' : '- حالات طلباته وتسجيلاته: لا طلب ولا تسجيل قائم عنده الآن.');
+    RQ.slice(0, 12).forEach(x => L.push('  • ' + x));
+    // قياس مهاراته وفجواته والمقترح له، من بياناته: كان إذا قال «قستها وخلصت» صدّقه
+    // والتقييم لم يُحفظ، ثم بنى له «خطة» بأسئلةٍ وأقسامٍ من عنده
+    safe('skills', () => {
+      const G = gapsOfEmp(u), cn = g => (compById(g.jc.compId) || {}).name || '', ls = a => a.join('، ');
+      const rec = recommendedFor(u);
+      const crs = c => `«${clip(c.title, 50)}» (موعدها ${fmt(c.date)})`;
+      act('skills', 'مهاراتي', 'go', { v: 'selfassess' });
+      if (!G.length) {
+        L.push('- خطته التدريبية: لا وصف وظيفي بكفاياتٍ مربوطٌ بحسابه، فلا يقدر يقيس مهاراته ولا تُبنى له خطة على نقصه. ربط الوصف الوظيفي عند مسؤول النظام.');
+        L.push(rec.length ? `- دورات مفتوحة لإدارته (لم يسجّل فيها): ${ls(rec.slice(0, 4).map(x => crs(x.c)))}.` : '- لا دورات مفتوحة لإدارته الآن.');
+        return;
+      }
+      // كل كفاية: قاسها هو؟ قيّمها رئيسه؟ وما نوع فجوتها؟ ومسودةٌ معبّأة لم تُحفظ
+      const draft = Object.entries(S.selfDraft || {}).filter(([cid, v]) => { const x = assessOf(u.id, cid); return G.some(g => g.jc.compId === cid) && (!x || x.self !== v) }).map(([cid]) => (compById(cid) || {}).name || '');
+      const unSelf = G.filter(g => !g.a || g.a.self == null).map(cn), unMgr = G.filter(g => !g.a || g.a.mgr == null).map(cn);
+      L.push('- خطته التدريبية الآن (من «مهاراتي» وتقييم رئيسه):');
+      const kN = n => cnt(n, 'كفاية واحدة', 'كفايتين', 'كفايات', 'كفاية');
+      L.push(`  • قياسه لنفسه: ${!unSelf.length ? `قاس كفاياته كلها (${kN(G.length)}) وحفظ تقييمه.` : unSelf.length === G.length ? `لم يقس ولم يحفظ أي كفاية بعد من ${kN(G.length)}.` : `قاس ${G.length - unSelf.length} من ${kN(G.length)} وحفظها، وبقي لم يقسها ولم يحفظها: ${ls(unSelf)}.`}`);
+      if (draft.length) L.push(`  • عبّأ تقييم ${ls(draft)} في «مهاراتي» ولم يضغط «حفظ تقييمي»، فهو غير محفوظ ولا يُحتسب.`);
+      L.push(`  • تقييم رئيسه: ${unMgr.length === G.length ? 'لم يقيّمه رئيسه بعد في أي كفاية.' : unMgr.length ? `قيّمه في ${G.length - unMgr.length} من ${kN(G.length)}، وبقي: ${ls(unMgr)}.` : 'قيّمه في كفاياته كلها.'}`);
+      // كل كفايةٍ في سطرٍ واحد بحالها كاملة: إن سأل عن مهارةٍ بعينها وجدها في مكانٍ واحد
+      const ST = { registered: 'مسجّل ومقعده مؤكّد في', waitlist: 'في قائمة الانتظار لـ', pending_lm: 'طلب تسجيله عند رئيسه في', pending_tm: 'طلب تسجيله عند إدارة التدريب في' };
+      const mine = DB.enrolls.filter(e => e.userId === u.id && ST[e.status]).map(e => ({ e, c: courseById(e.courseId) })).filter(x => x.c && x.c.date >= TODAY());
+      const open = [], more = [];
+      L.push(`  • كفايات وصفه الوظيفي (${kN(G.length)})، كلٌّ بحالها:`);
+      G.forEach(g => {
+        const n = cn(g), sv = !g.a || g.a.self == null ? (draft.includes(n) ? 'عبّأها ولم يحفظها' : 'لم يقسها') : 'قاسها', mg = g.a && g.a.mgr != null ? 'قيّمها رئيسه' : 'لم يقيّمها رئيسه';
+        let st;
+        if (isTrainNeed(g)) {
+          const cat = mapCompToCat(g.jc.compId), o = rec.filter(x => x.why === 'gap' && x.c.cat === cat).map(x => x.c), r = mine.filter(x => x.c.cat === cat);
+          // مسجّلٌ (أو طلبه قائم) في دورةٍ لهذا الاحتياج: لا تُطلب منه أخرى له في الخطوة التالية
+          if (!r.length) o.forEach((c, k) => { if (!open.includes(c) && !more.includes(c)) (k ? more : open).push(c) });
+          st = 'فهي احتياج تدريبي معتمد' + (r.length ? '، وهو ' + ls(r.map(x => `${ST[x.e.status]}${x.e.status === 'waitlist' ? '' : ' '}${crs(x.c)}`)) : '') + (o.length ? `، ودورات ${r.length ? 'أخرى ' : ''}مفتوحة لها لم يسجّل فيها: ${ls(o.slice(0, 3).map(crs))}` : '') + (!r.length && !o.length ? '، ولا دورة مفتوحة لها الآن (تظهر لإدارة التدريب في «تحليل الاحتياج»، وله أن يسجّل دورة خارجية)' : '');
+        } else if (g.state !== 'rated') st = 'فلا يُعرف نقصه فيها بعد';
+        else if (g.gap === 0) st = 'ولا نقص فيها';
+        else if (g.src === 'self') st = 'وفيها نقصٌ من تقييمه لنفسه ينتظر تقييم رئيسه، ولا تُقترح لها دورة قبله';
+        else if (g.type === 'non-training') st = 'وفيها نقصٌ سببه غير تدريبي بحسب رئيسه، فعلاجه معه لا بدورة';
+        else st = 'وفيها نقصٌ لم يحدّد رئيسه سببه بعد، فلا يُقترح لها شيء حتى يحدّده';
+        L.push(`    – «${n}»: ${sv}، و${mg}، ${st}.`);
+      });
+      open.sort((a, b) => a.date.localeCompare(b.date)); open.push(...more);
+      const self = G.filter(g => g.state === 'rated' && g.gap > 0 && g.src === 'self');
+      if (G.every(g => g.state === 'rated' && g.gap === 0)) L.push('  • لا نقص في كفاياته بعد تقييمه، فلا احتياج تدريبي عليه.');
+      const aud = rec.filter(x => x.why === 'aud').map(x => x.c);
+      if (aud.length) L.push(`  • دورات مفتوحة لإدارته (لم يسجّل فيها): ${ls(aud.slice(0, 3).map(crs))}.`);
+      // الخطوة التالية محسوبة هنا لا يستنتجها النموذج: الأقرب تنفيذًا أولًا
+      const next = [], ps = (t, kd, ...x) => { next.push(t); step('employee', kd, t, ...x) };
+      if (draft.length) ps('اضغط «حفظ تقييمي» في «مهاراتي»', 'save', `إن تقييمك لـ${qq(draft)} انحفظ، عبّأته بس ما ضغطت «حفظ تقييمي»`, draft, 'skills', 'ضغطته');
+      const o3 = open.slice(0, 3).map(c => clip(c.title, 50));
+      if (open.length) ps(`سجّل في ${qq(o3)} من «الفرص التدريبية»`, 'reg', `تسجيلك في ${qq(o3)}`, o3, 'opps', 'سجّلت');
+      const left = unSelf.filter(n => !draft.includes(n));
+      if (left.length) ps(`قس ${qq(left)} في «مهاراتي» واضغط «حفظ تقييمي»`, 'measure', `إن قياسك لـ${qq(left)} انحفظ`, left, 'skills', 'حفظت تقييمك');
+      if (!next.length && self.length) next.push('ما عليك شيء في القياس: باقي تقييم رئيسك لكفاياتك، وبعده تُقترح لك دورات نقصك');
+      else if (!next.length && unMgr.length) next.push('ما عليك شيء في القياس: باقي تقييم رئيسك');
+      const also = !open.length && aud.length ? ` وتقدر تسجّل الآن في «${clip(aud[0].title, 50)}» المفتوحة لإدارتك.` : '';
+      L.push(`  • الخطوة التالية، بخطابه كما هي: ${next.length ? next.join('، ثم ') : 'ما عليك خطوة في خطتك الآن'}.${also}`);
+      if (open.length || aud.length) act('opps', 'الفرص التدريبية', 'go', { v: 'opportunities' });
+    });
+    act('ext_new', 'سجّل دورة خارجية', 'ext-new'); act('visit_new', 'اطلب زيارة ميدانية', 'visit-new');
+    act('opps', 'الفرص التدريبية', 'go', { v: 'opportunities' }); act('library', 'المكتبة الإلكترونية', 'go', { v: 'library' });
+    act('record', 'سجلي التدريبي', 'go', { v: 'record' });
+  });
+
+  // معتمد الاتصال المؤسسي علمٌ على الحساب لا صفة، فلا تراه القائمة أعلاه
+  if (typeof isCommApprover === 'function' && isCommApprover(u.id)) safe('comm', () => {
+    const pend = DB.visits.filter(v => inc(v) && v.status === 'pending_comm' && v.userId !== u.id);
+    L.push(`- أنت معتمد الاتصال المؤسسي: موافقتك المبدئية على طلبات الزيارات الميدانية تسبق اعتماد الرئيس المباشر، من «الاعتماد المبدئي للزيارات» (توافق أو تعيد الطلب أو ترفضه). بانتظار موافقتك المبدئية: ${pend.length ? cnt(pend.length, 'زيارة واحدة', 'زيارتان', 'زيارات', 'زيارة') : 'لا شيء'}.`);
+    pend.slice(0, 8).forEach(v => L.push(`  • «${clip(v.org, 40)}» من ${(U(v.userId) || {}).name || ''}${v.date ? '، التاريخ المقترح ' + fmt(v.date) : ''}.`));
+    act('commvisits', 'الاعتماد المبدئي للزيارات', 'go', { v: 'commvisits' });
+    pend.slice(0, 4).forEach(v => step('comm', 'visit', `وافق مبدئيًا على زيارة ${(U(v.userId) || {}).name || ''} لـ«${clip(v.org, 40)}» أو أعدها له، من «الاعتماد المبدئي للزيارات»`, `موافقتك المبدئية على زيارة ${fn(v.userId)} لـ«${clip(v.org, 40)}»`, [v.org, fn(v.userId)], 'commvisits', 'قرّرت فيها'));
+  });
+
+  if (R.includes('linemgr')) safe('linemgr', () => {
+    const team = directs(u.id).filter(inc);
+    if (S.role === 'linemgr' && S.view === 'track') L.splice(1, 0, '- هو الآن في «بطاقات فريقي» رئيسًا: يقرأ فيها بطاقات التطبيق التي أرسلها فريقه، ويكتب للموظف ملاحظة إن شاء، ثم يضغط «اطّلعت» فيصله إشعار. وبطاقته هو في مساره، لا في هذه الصفحة.');
+    L.push(`- فريقك المباشر: ${emps(team.length)}.`);
+    // ملخّصٌ صريح بالفريقين أولًا: النموذج الصغير يخلط إن استنتجهما من السطور وحده
+    const needs = team.slice(0, 25).filter(m => gapsOfEmp(m).some(isTrainNeed)), rest = team.slice(0, 25).filter(m => !needs.includes(m));
+    if (needs.length) L.push(`- منهم ${needs.length === 1 ? 'موظف واحد' : emps(needs.length)} بحاجة تدريبية (فجوات مسجّلة): ${needs.map(m => m.name).join('، ')}.`);
+    if (rest.length) L.push(`- ${needs.length ? 'وبلا' : 'كلهم بلا'} فجوات تدريبية مسجّلة: ${rest.map(m => m.name).join('، ')}.`);
+    // التقييم الذاتي صريحًا بالاسم: استنتاجه من «كفايات غير مقيّمة» كان يُدخل من قيّم نفسه فيمن لم يقيّم
+    const selfDone = m => DB.assess.some(a => a.empId === m.id && a.self != null);
+    const sd = team.slice(0, 25).filter(selfDone), sn = team.slice(0, 25).filter(m => !selfDone(m));
+    L.push(`- التقييم الذاتي للكفايات: ${sd.length ? 'قيّم نفسه ' + sd.map(m => m.name).join('، ') : 'لم يقيّم أحدٌ نفسه بعد'}.${sd.length && sn.length ? ` ولم يقيّم نفسه بعد: ${sn.map(m => m.name).join('، ')}.` : sd.length ? ' وكلهم قيّموا أنفسهم.' : ''}`);
+    const wait = team.slice(0, 25).filter(m => gapsOfEmp(m).some(g => g.a && g.a.self != null && g.a.mgr == null));
+    L.push(wait.length ? `- ينتظرون تقييمك لكفاياتهم، وعليه تُبنى خططهم: ${wait.map(m => m.name).join('، ')}.` : '- لا أحد من فريقك ينتظر تقييمك لكفاياته الآن.');
+    team.slice(0, 25).forEach(m => {
+      const gs = gapsOfEmp(m), tn = gs.filter(isTrainNeed).map(g => (compById(g.jc.compId) || {}).name).filter(Boolean);
+      const un = gs.filter(g => g.state === 'unrated').length, w = gs.some(g => g.a && g.a.self != null && g.a.mgr == null);
+      L.push(`  • ${m.name}: ${selfDone(m) ? 'قيّم نفسه' : 'لم يقيّم نفسه بعد'}${w ? ' وينتظر تقييمك' : ''}، ${tn.length ? 'فجوات تدريبية في ' + tn.slice(0, 4).join('، ') : 'لا فجوات تدريبية مسجّلة'}${un ? `، ${cnt(un, 'كفاية واحدة', 'كفايتان', 'كفايات', 'كفاية')} لم يكتمل تقييمها` : ''}.`);
+    });
+    const ids = new Set(team.map(m => m.id));
+    DB.visits.filter(v => inc(v) && ids.has(v.userId) && ['submitted', 'reported', 'pending_lm'].includes(v.status)).slice(0, 8).forEach(v => {
+      const since = v.status === 'reported' ? v.repAt : v.lmAt || v.at;
+      const w = since ? ago(dBetween(String(since).slice(0, 10), TODAY())) : '', who = (U(v.userId) || {}).name || '';
+      L.push(v.status === 'reported' ? `  • تقرير زيارة «${clip(v.org, 40)}» من ${who} ينتظر اعتمادك${w}، وباعتماده تُغلق الزيارة.` : `  • زيارة «${clip(v.org, 40)}» من ${who} تنتظر تصريحك${w}، ولا يذهب قبله.`);
+    });
+    const nm = x => (U(x) || {}).name || '';
+    DB.enrolls.filter(e => inc(e) && ids.has(e.userId) && e.status === 'pending_lm').slice(0, 6).forEach(e =>
+      L.push(`  • طلب تسجيل ${nm(e.userId)} في «${clip((courseById(e.courseId) || {}).title, 40)}» ينتظر اعتمادك (من «فريقي» ← «الطلبات»).`));
+    if (typeof trTeamCards === 'function') {
+      const cards = trTeamCards().filter(x => !x.ack);
+      L.push(cards.length ? `- بطاقات تطبيق من فريقك تنتظر اطّلاعك (من «بطاقات فريقي»): ${cards.slice(0, 6).map(x => `${x.u.name} في المحور ${x.n}`).join('، ')}.` : '- لا بطاقات تطبيق تنتظر اطّلاعك.');
+    }
+    const ev = evalsDue().filter(x => x.state === 'due' && ids.has(x.u.id));
+    L.push(ev.length ? `- تقييمات أثر مستحقة عليك (من «فريقي» ← «تقييم الأثر»): ${ev.slice(0, 6).map(x => `${x.u.name} في «${clip(titleOf(x.cp.kind, x.cp.refId), 34)}» بعد ${x.days} يومًا`).join('، ')}.` : '- لا تقييمات أثر مستحقة عليك الآن.');
+    const noms = DB.enrolls.filter(e => inc(e) && e.by === u.id && e.userId !== u.id);
+    const NS = { pending_tm: 'عند إدارة التدريب', registered: 'اعتُمد ومقعده مؤكّد', waitlist: 'اعتُمد وهو في قائمة الانتظار', rejected: 'رُفض', completed: 'أتمّ الدورة', attended: 'حضر' };
+    if (noms.length) L.push(`- ترشيحاتك: ${noms.slice(0, 6).map(e => `${nm(e.userId)} لـ«${clip((courseById(e.courseId) || {}).title, 34)}»: ${NS[e.status] || 'أُلغي'}`).join('، ')}.`);
+    act('team', 'فريقي', 'navgo', { v: 'linemgr:team' }); act('lmvisits', 'اعتماد الزيارات', 'navgo', { v: 'linemgr:lmvisits' });
+    act('team_cards', 'بطاقات فريقي', 'navgo', { v: 'linemgr:track' });
+    // المطلوب منه رئيسًا، الأعجل أولًا: ما يوقف الموظف (التصريح، المقعد) ثم ما يبني خطته ثم المتابعة
+    const n0 = NX.length, cr = e => clip((courseById(e.courseId) || {}).title, 40);
+    DB.visits.filter(v => inc(v) && ids.has(v.userId) && ['submitted', 'pending_lm'].includes(v.status)).slice(0, 4).forEach(v => step('linemgr', 'visit', `صرّح لـ${nm(v.userId)} بزيارة «${clip(v.org, 40)}» أو أعدها له بملاحظة، من «اعتماد الزيارات»`, `قرارك في زيارة ${fn(v.userId)} لـ«${clip(v.org, 40)}»`, [v.org, fn(v.userId)], 'lmvisits', 'قرّرت فيها'));
+    DB.enrolls.filter(e => inc(e) && ids.has(e.userId) && e.status === 'pending_lm').slice(0, 4).forEach(e => step('linemgr', 'enroll', `اعتمد طلب ${nm(e.userId)} للتسجيل في «${cr(e)}» أو ارفضه، من «فريقي» ← «الطلبات»`, `قرارك في طلب ${fn(e.userId)} للتسجيل في «${cr(e)}»`, [cr(e), fn(e.userId)], 'team_req', 'قرّرت فيه'));
+    DB.visits.filter(v => inc(v) && ids.has(v.userId) && v.status === 'reported').slice(0, 4).forEach(v => step('linemgr', 'report', `اعتمد تقرير زيارة ${nm(v.userId)} لـ«${clip(v.org, 40)}» من «اعتماد الزيارات»`, `اعتمادك لتقرير زيارة ${fn(v.userId)} لـ«${clip(v.org, 40)}»`, [v.org, fn(v.userId)], 'lmvisits', 'اعتمدته'));
+    if (wait.length) step('linemgr', 'assess', `قيّم كفايات ${names(wait.slice(0, 6).map(m => m.name))} من «تقييم كفايات الفريق»`, `تقييمك لكفايات ${names(wait.slice(0, 6).map(m => m.name))}`, wait.slice(0, 6).map(m => fn(m)), 'team_assess', wait.length > 1 ? 'قيّمتهم' : 'قيّمته');
+    ev.slice(0, 3).forEach(x => { const c = clip(titleOf(x.cp.kind, x.cp.refId), 40); step('linemgr', 'impact', `قيّم أثر «${c}» على ${x.u.name} من «فريقي» ← «تقييم الأثر»`, `تقييمك لأثر «${c}» على ${fn(x.u)}`, [c, fn(x.u)], 'team_eval', 'قيّمته') });
+    if (typeof trTeamCards === 'function') { const cd = trTeamCards().filter(x => !x.ack).slice(0, 6); if (cd.length) step('linemgr', 'ack', `اطّلع على ${cd.length > 1 ? 'بطاقات' : 'بطاقة'} ${names([...new Set(cd.map(x => x.u.name))])} من «بطاقات فريقي»`, `اطّلاعك على بطاقة ${names([...new Set(cd.map(x => fn(x.u)))])}`, cd.map(x => fn(x.u)), 'team_cards', 'اطّلعت عليها') }
+    L.push(NX.length > n0 ? `- المطلوب منك رئيسًا الآن، بخطابه كما هي: ${NX.slice(n0).map(x => x.t).join('، ثم ')}.` : '- لا شيء مطلوب منك رئيسًا الآن.');
+    act('team_req', 'طلبات الفريق', 'navteam', { v: 'req' }); act('team_eval', 'تقييم الأثر', 'navteam', { v: 'eval' });
+    act('team_assess', 'تقييم كفايات الفريق', 'navteam', { v: 'assess' }); act('team_nom', 'ترشيح موظف لدورة', 'navteam', { v: 'nom' });
+  });
+
+  if (R.includes('trainer')) safe('trainer', () => {
+    const sc = trainerScope(); if (!sc.tid) return;
+    const cms = DB.comments.filter(c => { if (!inc(c)) return false; const x = cmTarget(c); return x && x.trainerId === sc.tid }), open = cms.filter(c => c.status !== 'answered');
+    L.push(`- برامجك: ${sc.libs.length} دورة مسجّلة بالفيديو، ${sc.reads.length} مادة مقروءة، ${sc.courses.length} دورة حضورية. تعليقات تنتظر ردّك: ${open.length}.`);
+    // المتدربون بأرقام «لوحة المدرب» نفسها: الحضوري من التسجيلات النشطة، والمسجّل والمقروء من تقدّم أصحابها
+    const cEn = sc.courses.map(c => [c, DB.enrolls.filter(e => e.courseId === c.id && ACTIVE_ENR.includes(e.status)).length, DB.completions.filter(x => x.refId === c.id).length]);
+    const lEn = sc.libs.map(l => { const T = libTrainees(l); return [l, T.length, T.filter(x => x.done).length] });
+    const rEn = sc.reads.map(r => { const ps = DB.readprog.filter(p => p.readingId === r.id && inc(p)); return [r, ps.length, ps.filter(p => p.done).length] });
+    const tot = a => [sum(a.map(x => x[1])), sum(a.map(x => x[2]))], [c1, c2] = tot(cEn), [l1, l2] = tot(lEn), [r1, r2] = tot(rEn);
+    L.push(`- المسجّلون في برامجك كلها: ${c1 + l1 + r1}، أتمّ منهم ${c2 + l2 + r2}. تفصيلها: الدورات الحضورية ${c1} مسجّلًا أتمّ ${c2}، والدورات المسجّلة بالفيديو ${l1} أتمّ ${l2}، والمواد المقروءة ${r1} قارئًا أكمل ${r2}.`);
+    cEn.forEach(([c, n, d]) => L.push(`  • الدورة الحضورية «${clip(c.title, 50)}»: ${n} مسجّل، أتمّ ${d}.`));
+    rEn.forEach(([r, n, d]) => L.push(`  • المادة المقروءة «${clip(r.title, 50)}»: ${n} قارئ، أكمل ${d}.`));
+    open.slice(0, 5).forEach(c => L.push(`  • تعليق على «${clip((cmTarget(c) || {}).title, 40)}»: «${clip(c.text, 110)}»`));
+    sc.courses.forEach(c => {
+      const ts = k => DB.tests.filter(x => x.refId === c.id && x.kind === k && inc(x)).map(x => x.score);
+      const pre = ts('pre'), post = ts('post');
+      if (pre.length || post.length) L.push(`  • «${clip(c.title, 50)}»: متوسط القبلي ${pre.length ? Math.round(avg(pre)) + '%' : '—'} (من ${cnt(pre.length, 'نتيجة واحدة', 'نتيجتين', 'نتائج', 'نتيجة')})، والبعدي ${post.length ? Math.round(avg(post)) + '%' : '—'} (من ${cnt(post.length, 'نتيجة واحدة', 'نتيجتين', 'نتائج', 'نتيجة')}).`);
+    });
+    sc.libs.forEach(l => {
+      const T = libTrainees(l), st = T.filter(x => !x.done), max = (l.settings || {}).maxAttempts || DB.settings.maxAttempts || 3;
+      L.push(`  • الدورة المسجّلة بالفيديو «${clip(l.title, 50)}»: ${T.length} مسجّل، أتمّ ${T.filter(x => x.done).length}.`);
+      st.filter(x => x.attempts >= max || (x.attempts && x.best != null) || dBetween(String(x.last || '').slice(0, 10) || TODAY(), TODAY()) > 14).slice(0, 6)
+        .forEach(x => L.push(`    – ${x.u.name}: تقدّم ${x.pct}%، محاولات ${x.attempts}${x.best != null ? '، أفضل نتيجة ' + x.best + '%' : ''}.`));
+    });
+    act('tdash', 'لوحة المدرب', 'navgo', { v: 'trainer:tdash' });
+    const byT = {}; open.forEach(c => { const t = clip((cmTarget(c) || {}).title, 40); if (t) byT[t] = (byT[t] || 0) + 1 });
+    Object.entries(byT).slice(0, 4).forEach(([t, n]) => step('trainer', 'reply', `ردّ على ${cnt(n, 'التعليق', 'التعليقين', 'تعليقات', 'تعليقًا')} على «${t}» من «لوحة المدرب»`, `ردّك على ${n > 1 ? 'التعليقات' : 'التعليق'} على «${t}»`, [t], 'tdash', 'رديت'));
+    L.push(Object.keys(byT).length ? `- المطلوب منك مدربًا الآن، بخطابه كما هي: ${NX.filter(x => x.r === 'trainer').map(x => x.t).join('، ثم ')}.` : '- لا شيء مطلوب منك مدربًا الآن: لا تعليق ينتظر ردّك.');
+  });
+
+  if (R.includes('trainmgr')) safe('trainmgr', () => {
+    const pe = DB.extreq.filter(x => inc(x) && x.status === 'pending'), pr = DB.retakes.filter(x => inc(x) && x.status === 'pending');
+    const pcp = pendingComps(), pv = DB.visits.filter(x => inc(x) && x.status === 'submitted'), pc = DB.comments.filter(x => inc(x) && x.status !== 'answered');
+    L.push(`- ينتظر قرارك: ${pe.length} دورة خارجية، ${pr.length} طلب إعادة، ${pcp.length} إتمام بانتظار الاعتماد. تعليقات غير مجابة: ${pc.length}. زيارات عند الرؤساء: ${pv.length}.`);
+    const age = x => Math.max(0, dBetween(String(x.at || TODAY()).slice(0, 10), TODAY()));
+    const late = [...pe.map(x => ['دورة خارجية', x]), ...pr.map(x => ['طلب إعادة', x])].filter(([, x]) => age(x) > 3).sort((a, b) => age(b[1]) - age(a[1]));
+    L.push(late.length ? '- المتأخر أكثر من 3 أيام:' : '- لا طلبات متأخرة أكثر من 3 أيام.');
+    late.slice(0, 8).forEach(([k, x]) => L.push(`  • ${k} من ${(U(x.userId) || {}).name || ''}${x.title ? ' «' + clip(x.title, 40) + '»' : ''}: ${age(x)} يوم.`));
+    // كما في «التقرير التحليلي للاحتياج»: الأولويات بالكفاية، وما يقابلها من دورات مفتوحة في الكتالوج
+    const nd = needsByComp({ type: 'org' }).filter(r => r.train > 0).sort((a, b) => b.score - a.score).slice(0, 6);
+    if (nd.length) L.push('- أعلى الاحتياجات التدريبية (تحليل الاحتياج):');
+    nd.forEach(r => {
+      const rec = DB.courses.filter(c => c.cat === mapCompToCat(r.comp.id) && courseOpen(c) && inc(c)).map(c => c.title);
+      L.push(`  • «${r.comp.name}»: ${emps(r.train)} بحاجة تدريبية، ${rec.length ? 'تقابلها دورة مفتوحة: «' + clip(rec[0], 40) + '»' : 'لا تقابلها دورة مفتوحة في الكتالوج'}.`);
+    });
+    if (typeof trNoTrack === 'function') { const nt = trNoTrack(); L.push(`- موظفون بلا مسار تدريبي: ${nt.length}${nt.length ? ' (' + nt.slice(0, 10).map(x => x.name).join('، ') + (nt.length > 10 ? '…' : '') + ')' : ''}.`) }
+    const nm2 = x => (U(x) || {}).name || '', n1 = NX.length;
+    pcp.slice(0, 3).forEach(c => { const t = clip(titleOf(c.kind, c.refId) || 'دورة', 40); step('trainmgr', 'decide', `اعتمد إتمام ${nm2(c.userId)} في «${t}» من «الطلبات والمتابعة»`, `اعتمادك لإتمام ${fn(c.userId)} في «${t}»`, [t, fn(c.userId)], 'tm_requests', 'اعتمدته') });
+    pe.slice(0, 3).forEach(x => step('trainmgr', 'decide', `قرّر في دورة ${nm2(x.userId)} الخارجية «${clip(x.title, 40)}» (اعتماد أو إعادة أو رفض) من «الطلبات والمتابعة»`, `قرارك في دورة ${fn(x.userId)} الخارجية «${clip(x.title, 40)}»`, [x.title, fn(x.userId)], 'tm_requests', 'قرّرت فيها'));
+    pr.slice(0, 3).forEach(x => { const t = clip(titleOf('l', x.libId) || 'دورة', 40); step('trainmgr', 'decide', `قرّر في طلب ${nm2(x.userId)} إعادة «${t}» من «الطلبات والمتابعة»`, `قرارك في طلب ${fn(x.userId)} إعادة «${t}»`, [t, fn(x.userId)], 'tm_requests', 'قرّرت فيه') });
+    if (pc.length) step('trainmgr', 'reply', `ردّ على ${cnt(pc.length, 'التعليق غير المجاب', 'التعليقين غير المجابين', 'تعليقات غير مجابة', 'تعليقًا غير مجاب')} من «الطلبات والمتابعة»`, `ردّك على التعليقات غير المجابة`, ['التعليقات', 'تعليق'], 'tm_requests', 'رديت');
+    if (typeof trNoTrack === 'function') { const nt = trNoTrack().slice(0, 5); if (nt.length) step('trainmgr', 'track', `أسند ${names(nt.map(x => x.name))} لمسار تدريبي من «المسارات التدريبية»`, `إسنادك ${names(nt.map(x => x.name))} لمسار`, nt.map(x => fn(x)), 'tm_tracks', nt.length > 1 ? 'أسندتهم' : 'أسندته') }
+    L.push(NX.length > n1 ? `- المطلوب منك في إدارة التدريب الآن، بخطابه كما هي: ${NX.slice(n1).map(x => x.t).join('، ثم ')}.` : '- لا شيء ينتظر قرارك في إدارة التدريب الآن.');
+    act('tm_tracks', 'المسارات التدريبية', 'navgo', { v: 'trainmgr:trackadm' });
+    act('tm_requests', 'الطلبات والمتابعة', 'navgo', { v: 'trainmgr:requests' }); act('tm_needs', 'تحليل الاحتياج', 'navgo', { v: 'trainmgr:needs' });
+    act('tm_reports', 'التقارير والمؤشرات', 'navgo', { v: 'trainmgr:reports' }); act('tm_plans', 'الخطط والبرامج', 'navgo', { v: 'trainmgr:plans' });
+  });
+
+  if (R.includes('gm')) safe('gm', () => {
+    const k = computeKPIs(null, Y).filter(x => x.ok);
+    if (k.length) L.push('- مؤشرات السنة: ' + k.map(x => `${x.name} ${txt(kpiFmt(x))}`).join('، ') + '.');
+    // أرقام «لوحة التحكم» نفسها: إنجازات السنة وساعاتها ومن تدرّب
+    const ye = allEmployees(), yc = hourRows(new Set(ye.map(x => x.id)), Y + '-01-01', Y + '-12-31'), yh = sum(yc.map(c => c.hours));
+    L.push(`- إجمالي الساعات التدريبية في الجمعية هذه السنة: ${num(yh)} ساعة من ${yc.length} إتمام ودورة خارجية معتمدة، بمتوسط ${num(ye.length ? yh / ye.length : 0, 1)} ساعة للموظف (${Math.round(yh / Math.max(1, ye.length * TARGET_H) * 100)}% من مستهدف الساعات). المتدربون النشطون: ${new Set(yc.map(c => c.userId)).size} من ${emps(ye.length)}.`);
+    const M = TODAY().slice(0, 7), cs = DB.completions.filter(c => inc(c) && String(c.date).slice(0, 7) === M);
+    L.push(`- هذا الشهر: ${cs.length} إتمام بـ${num(sum(cs.map(c => c.hours || 0)))} ساعة، و${DB.extreq.filter(x => inc(x) && x.status === 'approved' && String(x.date).slice(0, 7) === M).length} دورة خارجية معتمدة، و${DB.visits.filter(v => inc(v) && v.status === 'closed' && String(v.date).slice(0, 7) === M).length} زيارة مغلقة.`);
+    const tops = DB.depts.filter(d => !d.parent && inc(d));
+    const rows = tops.map(d => { const e = scopeEmps(d.id); const h = sum(e.map(x => hoursOf(x.id, Y + '-01-01'))); return { d, n: e.length, p: e.length ? Math.round(h / (e.length * TARGET_H) * 100) : null } }).filter(r => r.n);
+    if (rows.length) L.push('- إنجاز ساعات السنة من المستهدف حسب الإدارة: ' + rows.map(r => `${r.d.name} ${r.p}% (${emps(r.n)})`).join('، ') + '.');
+    act('gm_dash', 'لوحة التحكم', 'navgo', { v: 'gm:dash' }); act('gm_reports', 'التقارير والمؤشرات', 'navgo', { v: 'gm:reports' }); act('gm_impact', 'قياس الأثر', 'navgo', { v: 'gm:impact' });
+  });
+
+  if (R.includes('sysadmin')) safe('sysadmin', () => {
+    const us = DB.users.filter(inc), off = us.filter(x => x.active === false), np = S.noPw ? us.filter(x => x.active !== false && S.noPw.has(x.id)) : [];
+    L.push(`- الحسابات: ${us.length}، الموقوفة: ${off.length}${off.length ? ' (' + off.slice(0, 10).map(x => x.name).join('، ') + ')' : ''}.`);
+    if (S.noPw) L.push(`- لم يعيّنوا كلمة المرور بعد: ${np.length}${np.length ? ' (' + np.slice(0, 10).map(x => x.name).join('، ') + ')' : ''}.`);
+    const den = DB.audit.filter(a => a.action === 'denied').slice(-6).reverse();
+    L.push(den.length ? '- آخر عمليات الحفظ المرفوضة في سجل التدقيق:' : '- لا عمليات حفظ مرفوضة في سجل التدقيق.');
+    den.forEach(a => L.push(`  • ${tLocal(a.at)} ${a.byName || ''} (${ROLES[a.role] || ''}): ${clip(a.type, 30)} — ${clip(a.detail, 120)}`));
+    act('adm_users', 'المستخدمون والصلاحيات', 'navgo', { v: 'sysadmin:adm-users' }); act('adm_audit', 'سجل التدقيق', 'navgo', { v: 'sysadmin:adm-audit' });
+    const np5 = np.slice(0, 5);
+    if (np5.length) { step('sysadmin', 'pw', `أصدر كلمة مرور مؤقتة لـ${names(np5.map(x => x.name))} من «المستخدمون والصلاحيات» ← «⋯»`, `كلمة مرور مؤقتة لـ${names(np5.map(x => x.name))}`, np5.map(x => fn(x)), 'adm_users', np5.length > 1 ? 'أصدرتها لهم' : 'أصدرتها له'); L.push(`- المطلوب منك مسؤولًا للنظام الآن، بخطابه كما هي: ${NX[NX.length - 1].t}.`) }
+  });
+
+  let ctx = L.join('\n');
+  if (ctx.length > 6800) ctx = ctx.slice(0, 6799) + '…';
+  // الأعجل أولًا في كل الصفات: مسوّدةٌ تضيع، ثم ما ينتظره غيره (تصريح، طلب، قرار)، ثم ما أُعيد إليه،
+  // ثم ما يفوت (مقعد، تقرير)، ثم البقية. والصفحة المفتوحة (pr) تحدّد صفة «وش ينتظرني؟»
+  const PRI = ['save', 'visit', 'enroll', 'decide', 'fix', 'reg', 'vreport', 'report', 'reply', 'pw', 'measure', 'learn', 'survey', 'assess', 'impact', 'ack', 'track'];
+  const next = NX.map((x, i) => [x, i]).sort((a, b) => PRI.indexOf(a[0].kd) - PRI.indexOf(b[0].kd) || a[1] - b[1])
+    .map(([x]) => A.some(a => a.k === x.b) ? x : { ...x, b: '' });
+  return { ctx, acts: A, next, pr: S.view === 'commvisits' ? 'comm' : S.role };
+}
+
+/* ---------- الرسم ----------
+   على الكمبيوتر بطاقةٌ عائمة تطلع من الزر وترجع له، والزر نفسه يصير زرّ
+   إغلاق ما دامت مفتوحة. وفي الجوال تُفتح من تحت. */
+const sanEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const sanDay = at => { const d = new Date(at), k = d.toISOString().slice(0, 10), t = TODAY(); return k === t ? 'اليوم' : k === addDays(t, -1) ? 'أمس' : fmt(k) };
+const SAN_LI = /^\s*([٠-٩0-9]{1,2}|[أبجده])\s*[).\-–:](?![0-9٠-٩])\s*(.+)$/;   // سطرٌ مرقّم
+const SAN_UL = /^\s*[-•*]\s+(.+)$/;                                  // سطرٌ بنقطة
+/* العدد لا ينفصل عن الكلمة بعده في آخر السطر: «4 خطوات»، «47 يوم» */
+const sanNb = s => sanEsc(s).replace(/([0-9٠-٩]) (?=[\u0621-\u064A])/g, '$1\u00A0');
+/* الفقرات بسطرٍ فارغ، والسطور المرقّمة أو المنقوطة قائمةٌ تُقرأ لا أزرار */
+function sanText(t) {
+  return String(t || '').trim().split(/\n{2,}/).map(par => {
+    let h = '', list = null; const txt = [];
+    const endList = () => { if (list) { h += `<${list.t} class="ai-${list.t}">${list.i.join('')}</${list.t}>`; list = null } };
+    const endTxt = () => { if (txt.length) { h += `<p>${txt.map(sanNb).join('<br>')}</p>`; txt.length = 0 } };
+    for (const l of par.split('\n')) {
+      const o = SAN_LI.exec(l), u = !o && SAN_UL.exec(l);
+      if (o || u) {
+        endTxt(); const k = o ? 'ol' : 'ul';
+        if (!list || list.t !== k) { endList(); list = { t: k, i: [] } }
+        list.i.push(o ? `<li><span class="n">${sanEsc(o[1])}</span><span>${sanNb(o[2])}</span></li>` : `<li><span>${sanNb(u[1])}</span></li>`);
+      } else if (l.trim()) { endList(); txt.push(l) }
+    }
+    endList(); endTxt(); return h;
+  }).join('');
+}
+/* خيارات «اختبرني» وحدها تصير أزرارًا: سطران إلى أربعة مرقّمة تلي سؤالًا
+   (سطرًا ينتهي بعلامة استفهام) في آخر جواب. والخطوات المرقّمة تبقى قائمة،
+   فلا يضغط أحدٌ «١) موافقة مبدئية» ظانًّا أنه رابط فيُرسَل الرقم سؤالًا */
+function sanBot(m, i, last) {
+  const lines = String(m.t || '').split('\n');
+  let html = '';
+  const f = last ? lines.findIndex(l => SAN_LI.test(l)) : -1;
+  let k = f - 1; while (k >= 0 && !lines[k].trim()) k--;
+  if (f > 0 && k >= 0 && /[؟?][\s*_:]*$/.test(lines[k])) {
+    let e = f; while (e < lines.length && e - f < 4 && SAN_LI.test(lines[e])) e++;
+    const ops = lines.slice(f, e).map(l => SAN_LI.exec(l));
+    if (ops.length >= 2 && ops.every(o => o[2].trim().length <= 140))
+      html = sanText(lines.slice(0, f).join('\n')) + `<div class="ai-ops">${ops.map(o => `<button class="ai-op" data-act="sanad-send" data-q="${sanEsc(o[1] + ') ' + o[2].trim())}"><span class="n">${sanEsc(o[1])}</span><span>${sanEsc(o[2].trim())}</span></button>`).join('')}</div>` + sanText(lines.slice(e).join('\n'));
+  }
+  if (!html) html = sanText(m.t);
+  const bt = (m.b || []).filter(b => SAN_ACTS.includes(b.a)).map((b, j) => `<button class="ai-act" data-act="sanad-do" data-i="${i}" data-j="${j}">${sanEsc(b.l)}${SAN_I.go}</button>`).join('');
+  return `<div class="ai-m bot"><span class="av" aria-hidden="true"><img src="/dal-white.svg" alt=""></span><div class="bx">${html}${bt ? `<div class="ai-acts">${bt}</div>` : ''}</div></div>`;
+}
+function sanBody() {
+  const sug = SAN_SUG[S.role] || SAN_SUG.employee;
+  const chips = `<div class="ai-sug">${sug.map(q => `<button data-act="sanad-send" data-q="${sanEsc(q)}">${SAN_I.spark}<span>${sanEsc(q)}</span></button>`).join('')}</div>`;
+  // أول فتحة: ترحيبٌ في وسط اللوحة يقول ما يعرفه سند، وتحته الاقتراحات
+  if (!SAN.msgs.length && !SAN.busy) return `<div class="ai-empty"><span class="orb" aria-hidden="true"><img src="/dal-white.svg" alt="">${SAN_I.spark}</span><h3>هلا والله، معك <b>سَنَد</b></h3><p>يجاوبك من سجلّك في المنصة وأدلة الجمعية، ويودّيك للصفحة اللي تحتاجها.</p>${chips}</div>`;
+  let h = `<div class="ai-m bot ai-hello"><span class="av" aria-hidden="true"><img src="/dal-white.svg" alt=""></span><div class="bx"><p class="one">هلا والله، معك <b class="nm">سَنَد</b>. تفضّل، اسأل ما بدا لك</p></div></div>`;
+  let day = '';
+  const lastBot = SAN.msgs.map(m => m.r).lastIndexOf('a');
+  SAN.msgs.forEach((m, i) => {
+    const d = sanDay(m.at || Date.now()); if (d !== day) { day = d; h += `<span class="ai-day">${d}</span>` }
+    h += m.r === 'u' ? `<div class="ai-m me">${sanEsc(m.t).replace(/\n/g, '<br>')}</div>` : sanBot(m, i, i === lastBot && !SAN.busy);
+  });
+  if (SAN.busy) h += `<div class="ai-m bot" aria-label="سند يكتب"><span class="av" aria-hidden="true"><img src="/dal-white.svg" alt=""></span><div class="bx ai-typing"><i></i><i></i><i></i></div></div>`;
+  return h;
+}
+function sanFab() {
+  if (SAN.open) return `<button class="ai-fab on" data-act="sanad-min" aria-label="أغلق سَنَد، تبقى المحادثة" title="إغلاق" aria-expanded="true">${SAN_I.x}</button>`;
+  return `<button class="ai-fab" data-act="sanad-open" aria-label="افتح سَنَد، مساعدك في دال" aria-expanded="false"><span class="orb"><img src="/dal-white.svg" alt="">${SAN_I.spark}${SAN.msgs.length ? '<i class="dot"></i>' : ''}</span><span class="lbl">سَنَد<small>${SAN.msgs.length ? '<i></i>محادثتك محفوظة' : 'مساعدك في دال'}</small></span></button>`;
+}
+function sanPanel() {
+  const left = SAN.out ? '<p class="ai-left">سند خلّص رصيده اليوم، ارجع له بكرة</p>' : SAN.left != null && SAN.left <= 5 ? `<p class="ai-left">${SAN.left ? `باقي لك اليوم ${SAN.left === 1 ? 'سؤال واحد' : SAN.left === 2 ? 'سؤالان' : SAN.left + ' أسئلة'}` : 'خلصت أسئلتك اليوم، ارجع لسند بكرة'}</p>` : '';
+  return `<div class="ai-scrim" data-act="sanad-min"></div>
+  <section class="ai-panel" role="dialog" aria-modal="false" aria-label="سَنَد، مساعدك في دال">
+   <header class="ai-hd"><span class="orb" aria-hidden="true"><img src="/dal-white.svg" alt="">${SAN_I.spark}</span><div class="t"><b>سَنَد</b><span>مساعدك في دال</span></div>
+    ${SAN.msgs.length ? `<button class="bt" data-act="sanad-end" aria-label="إنهاء المحادثة وحذفها" title="إنهاء المحادثة">${SAN_I.end}</button>` : ''}<button class="bt mb" data-act="sanad-min" aria-label="تصغير، تبقى المحادثة" title="تصغير">${SAN_I.min}</button></header>
+   <div class="ai-body" aria-live="polite">${sanBody()}</div>
+   <div class="ai-ft">${left}<div class="ai-in"><textarea id="ai_q" rows="1" maxlength="600" placeholder="اكتب سؤالك…" aria-label="سؤالك لسند">${sanEsc(SAN.draft)}</textarea><button data-act="sanad-send" aria-label="إرسال"${SAN.busy ? ' disabled' : ''}>${SAN_I.send}</button></div>
+    <p class="ai-note">يجيب من أدلة الجمعية وسجلّك في المنصة، وقد يخطئ.</p></div>
+  </section>`;
+}
+function sanEl() {
+  let el = document.getElementById('sanad');
+  if (!el) { el = document.createElement('div'); el.id = 'sanad'; document.body.appendChild(el) }
+  return el;
+}
+const sanMobile = () => matchMedia('(max-width:900px)').matches;
+/* soft: من رسم المنصة. لا يُعاد رسم اللوحة إلا إن تغيّرت حالتها، وإلا
+   قطع كلُّ تحديثٍ حيٍّ للصفحة ما يكتبه المستخدم في مربع السؤال. */
+function sanRender(focus, soft) {
+  const el = sanEl(), show = !!(S.me && SAN.on && !S.mustChange && U(S.me));
+  const key = show ? (SAN.open ? 'open' : 'fab') : 'none';
+  if (soft && el.dataset.k === key) return;
+  const was = el.dataset.k; el.dataset.k = key;
+  document.body.classList.toggle('has-sanad', show);
+  document.body.classList.toggle('sanad-open', show && SAN.open);
+  if (!show) { el.innerHTML = ''; return }
+  const q = document.getElementById('ai_q'); if (q) SAN.draft = q.value;
+  el.innerHTML = SAN.open ? sanPanel() + sanFab() : sanFab();
+  // حركة الظهور عند الفتح وحده، لا مع كل رسالة
+  if (SAN.open && was === 'open') el.querySelectorAll('.ai-panel,.ai-fab.on').forEach(e => e.classList.add('stay'));
+  if (SAN.open) {
+    const b = el.querySelector('.ai-body'); if (b) b.scrollTop = b.scrollHeight;
+    const t = document.getElementById('ai_q'); if (t) { sanGrow(t); if (focus && !sanMobile()) t.focus() }
+  } else if (focus) { const f = el.querySelector('.ai-fab'); if (f) f.focus() }
+}
+/* الإغلاق على الكمبيوتر: ترجع البطاقة إلى الزر ثم يُرسم الزر */
+function sanClose() {
+  const p = document.querySelector('#sanad .ai-panel');
+  SAN.open = false;
+  if (!p || sanMobile() || matchMedia('(prefers-reduced-motion:reduce)').matches) { sanRender(true); return }
+  const q = document.getElementById('ai_q'); if (q) SAN.draft = q.value;
+  p.classList.add('out'); setTimeout(() => { if (!SAN.open) sanRender(true) }, 140);
+}
+function sanGrow(t) { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 120) + 'px' }
+
+/* ---------- الخادم ---------- */
+async function sanLoad() {
+  if (SAN.st !== 'idle' || !S.me) return;
+  SAN.st = 'loading';
+  try { const r = await api('/api/sanad'); SAN.on = !!r.on; SAN.msgs = r.msgs || []; SAN.left = r.left; SAN.cap = r.cap; SAN.st = 'ready' }
+  catch (e) { SAN.st = 'idle'; SAN.on = false }
+  sanRender();
+}
+async function sanSend(q) {
+  q = String(q || '').trim(); if (!q || SAN.busy) return;
+  if (q.length > 600) return toast('السؤال طويل', 'اختصره في 600 حرف');
+  const { ctx, acts, next, pr } = sanCtx();
+  SAN.busy = true; SAN.draft = '';
+  SAN.msgs.push({ r: 'u', t: q, at: Date.now(), tmp: 1 });
+  const t = document.getElementById('ai_q'); if (t) t.value = '';
+  sanRender();
+  try {
+    const r = await api('/api/sanad', { method: 'POST', body: JSON.stringify({ q, ctx, acts, next, pr }) });
+    SAN.msgs = SAN.msgs.filter(m => !m.tmp).concat([{ r: 'u', t: q, at: r.at }, { r: 'a', t: r.a, b: r.b || [], at: r.at }]).slice(-40);
+    SAN.left = r.left; SAN.out = 0;
+  } catch (e) {
+    // يرجع السؤال للمربع ليعيد إرساله، إلا إن كتب غيره وهو ينتظر
+    SAN.msgs = SAN.msgs.filter(m => !m.tmp);
+    const box = document.getElementById('ai_q');
+    if (box) { if (!box.value.trim()) box.value = q } else if (!SAN.draft.trim()) SAN.draft = q;
+    if (e.body && e.body.left === 0) { SAN.left = 0; SAN.out = !!e.body.out }
+    toast('سند ما ردّ', e.message || 'جرّب بعد شوي');
+  }
+  SAN.busy = false; sanRender(true);
+}
+
+Object.assign(ACT, {
+  'sanad-open'() { SAN.open = true; sanRender(true); if (SAN.st === 'idle') sanLoad() },
+  'sanad-min'() { sanClose() },
+  'sanad-send'(t) { sanSend(t && t.dataset.q ? t.dataset.q : (document.getElementById('ai_q') || {}).value) },
+  'sanad-end'() { if (SAN.msgs.length) confirmBox('إنهاء المحادثة', 'تنحذف المحادثة نهائيًّا من حسابك، وتبدأ محادثة جديدة. متأكد؟', 'sanad-end-ok') },
+  async 'sanad-end-ok'() {
+    closeLayer();
+    try { await api('/api/sanad', { method: 'DELETE' }); SAN.msgs = []; SAN.draft = ''; toast('انتهت المحادثة', 'وانحذفت من حسابك') }
+    catch (e) { toast('تعذّر الحذف', e.message) }
+    sanRender(true);
+  },
+  'sanad-do'(t) {
+    const m = SAN.msgs[+t.dataset.i], b = m && (m.b || [])[+t.dataset.j];
+    if (!b || !SAN_ACTS.includes(b.a) || !ACT[b.a]) return;
+    // تُصغَّر اللوحة ليُرى ما فتحه الزر، والمحادثة باقية
+    SAN.open = false; sanRender();
+    const el = document.createElement('button'); el.dataset.act = b.a;
+    for (const f of ['v', 'id', 'kind', 't']) if (b[f] != null) el.dataset[f] = b[f];
+    run(el);
+  },
+});
+document.addEventListener('keydown', e => {
+  if (!SAN.open) return;
+  if (e.key === 'Escape' && !$('#layer').innerHTML) { e.stopPropagation(); ACT['sanad-min'](); return }
+  if (e.target && e.target.id === 'ai_q' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sanSend(e.target.value) }
+}, true);
+document.addEventListener('input', e => { if (e.target && e.target.id === 'ai_q') { SAN.draft = e.target.value; sanGrow(e.target) } });
+
+// يُرسم مع كل رسمٍ للمنصة، ويُحمَّل بعد الدخول، ويُصفَّر عند الخروج
+{
+  const _drawSanad = draw;
+  draw = function () {
+    _drawSanad.apply(this, arguments);
+    if (!S.me) { if (SAN.st !== 'idle' || SAN.msgs.length) Object.assign(SAN, { st: 'idle', on: false, open: false, msgs: [], left: null, draft: '', usage: null }); sanRender(false, true); return }
+    if (SAN.st === 'idle') sanLoad(); else sanRender(false, true);
+  };
+}
+
+/* ---------- إعدادات مسؤول النظام: التشغيل والحدود والاستهلاك ---------- */
+async function sanUsageLoad() {
+  if (SAN.uLoading) return; SAN.uLoading = true;
+  try { SAN.usage = await api('/api/sanad/usage') } catch (e) { SAN.usage = { err: e.message } }
+  SAN.uLoading = false; if (S.view === 'adm-set') draw();
+}
+function sanAdmCard() {
+  // حالة التشغيل من الخادم: فيها ما تبدأ به البيئة إن لم يحفظ المسؤول شيئًا
+  const c = Object.assign({ userDay: 15, dayCap: 9000 }, DB.settings.sanad || {}), u = SAN.usage;
+  c.on = u && u.conf ? u.conf.on : typeof c.on === 'boolean' ? c.on : SAN.on;
+  if (!u && !SAN.uLoading) setTimeout(sanUsageLoad, 0);
+  const t = u && u.today, cap = (u && u.conf && u.conf.dayCap) || c.dayCap, used = t ? t.neurons : 0, pc = Math.min(100, Math.round(used / Math.max(1, cap) * 100));
+  const days = u && u.days ? u.days.slice(0, 7) : [];
+  return `<div class="grid g2" style="margin-top:36px">
+  <section class="card pad"><h3>سَنَد، مساعد المنصة</h3><div class="h-sub">نماذج Workers AI داخل Cloudflare، بلا مفتاح ولا اشتراك. الحصة المجانية <span style="white-space:nowrap">10,000 وحدة</span> يوميًّا، والسؤال الواحد بين 40 <span style="white-space:nowrap">و100 وحدة</span>، ونحو 70 في المتوسط.</div><div style="margin-top:12px">
+   <label class="chk"><input type="checkbox" id="sn_on" ${c.on ? 'checked' : ''}>تشغيل سند لكل المستخدمين</label>
+   <div class="fgrid" style="margin-top:10px"><div class="field"><label for="sn_ud">أسئلة لكل مستخدم في اليوم</label><input class="inp" id="sn_ud" type="number" min="1" max="100" value="${+c.userDay || 15}"></div>
+   <div class="field"><label for="sn_dc">حدّ الجمعية اليومي (وحدة)</label><input class="inp" id="sn_dc" type="number" min="500" max="10000" step="100" value="${+c.dayCap || 9000}"></div></div>
+   <div class="ins">إذا بلغ الاستهلاك 70% من حدّ اليوم ينتقل سند إلى نموذجٍ أخفّ، وإذا بلغ الحدّ توقّف إلى الغد. والمحادثات لا يقرؤها أحد من داخل المنصة، ولا تدخل في النسخ الاحتياطي.</div>
+   <div style="margin-top:12px"><button class="btn" data-act="sanad-set-save">حفظ إعدادات سند</button></div></div></section>
+  <section class="card pad"><h3>استهلاك اليوم</h3><div class="h-sub">أرقامٌ فقط: لا نص محادثة ولا أسماء.</div>
+   ${u && u.err ? `<p class="small muted" style="margin-top:12px">${esc(u.err)}</p>` : !u ? '<p class="small muted" style="margin-top:12px">يُحمَّل…</p>' : `
+   <div class="ai-use"><div><b class="num">${N(t.n)}</b><span>سؤال</span></div><div><b class="num">${N(t.users)}</b><span>مستخدم</span></div><div><b class="num">${N(used)}</b><span>وحدة من ${N(cap)}</span></div></div>
+   <div class="bar ${pc >= 90 ? 'clay' : pc >= 70 ? 'gold' : ''}" style="margin-top:12px"><i style="width:${pc}%"></i></div>
+   <p class="small muted" style="margin-top:8px">${t.lite ? `${N(t.lite)} جواب بالنموذج الأخف اليوم.` : 'كل أجوبة اليوم بالنموذج الأدق.'} التكلفة: صفر ما دام الاستهلاك داخل الحصة المجانية.</p>
+   ${days.length > 1 ? `<table class="sm-t" style="margin-top:10px"><thead><tr><th>اليوم</th><th>أسئلة</th><th>مستخدمون</th><th>وحدات</th></tr></thead><tbody>${days.map(d => `<tr><td class="num">${esc(d.day)}</td><td class="num">${N(d.n)}</td><td class="num">${N(d.users)}</td><td class="num">${N(d.neurons)}</td></tr>`).join('')}</tbody></table>` : ''}
+   <button class="btn ghost sm" style="margin-top:10px" data-act="sanad-usage">تحديث</button>`}</section></div>`;
+}
+{
+  const _admSet = VIEWS['adm-set'];
+  VIEWS['adm-set'] = function () {
+    const h = _admSet.apply(this, arguments);
+    return S.role === 'sysadmin' ? h + sanAdmCard() : h;
+  };
+}
+Object.assign(ACT, {
+  'sanad-usage'() { SAN.usage = null; sanUsageLoad(); draw() },
+  'sanad-set-save'() {
+    if (!guard('settings.write')) return;
+    const ud = +fieldVal('sn_ud'), dc = +fieldVal('sn_dc');
+    if (!(Number.isInteger(ud) && ud >= 1 && ud <= 100)) return toast('قيمة غير صالحة', 'أسئلة المستخدم من 1 إلى 100');
+    if (!(Number.isInteger(dc) && dc >= 500 && dc <= 10000)) return toast('قيمة غير صالحة', 'حدّ الجمعية من 500 إلى 10,000 وحدة');
+    DB.settings.sanad = { on: $('#sn_on').checked, userDay: ud, dayCap: dc };
+    commit('settings'); audit('settings.update', 'settings', '', JSON.stringify({ sanad: DB.settings.sanad }));
+    toast('حُفظت إعدادات سند'); SAN.usage = null; SAN.st = 'idle'; draw();
+  },
+});
+
+/* ---------- التنسيق ---------- */
+(() => { const st = document.createElement('style'); st.textContent = `
+.ai-fab{position:fixed;z-index:60;left:24px;bottom:24px;display:flex;align-items:center;gap:10px;height:60px;padding:0 8px 0 20px;border-radius:999px;border:0;cursor:pointer;background:linear-gradient(150deg,#0F4470,#072C49 70%);color:#fff;font:700 15.5px/1 var(--font);word-spacing:.12em;box-shadow:0 18px 40px -14px rgba(7,44,73,.55),0 0 0 1px rgba(157,218,229,.18) inset;transition:transform .15s}
+.ai-fab:hover{transform:translateY(-2px)}.ai-fab:focus-visible{outline:3px solid #9DDAE5;outline-offset:3px}
+.ai-fab .orb{position:relative;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,rgba(157,218,229,.35),rgba(157,218,229,0) 60%),rgba(255,255,255,.08)}
+.ai-fab .orb img{width:22px;height:auto}
+.ai-fab .orb svg{position:absolute;top:-2px;left:-3px;width:17px;height:17px;fill:#DEA470;stroke:none;filter:drop-shadow(0 0 6px rgba(222,164,112,.7))}
+.ai-fab .lbl{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.ai-fab .lbl small{font:500 13px/1 var(--font);color:#9DDAE5;display:flex;align-items:center;gap:6px}
+.ai-fab .lbl small i{width:7px;height:7px;border-radius:50%;background:#DEA470;box-shadow:0 0 0 3px rgba(222,164,112,.22)}
+.ai-fab .dot{display:none}
+/* وهي مفتوحة يصير الزر دائرة إغلاق تحت البطاقة: منه تطلع وإليه ترجع */
+.ai-fab.on{width:56px;height:56px;padding:0;justify-content:center;bottom:26px;animation:aiPop .2s ease-out}
+.ai-fab.on svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+@keyframes aiPop{from{opacity:.4;transform:rotate(-90deg) scale(.7)}to{opacity:1;transform:none}}
+.ai-panel{position:fixed;z-index:61;left:24px;bottom:96px;width:400px;max-width:calc(100vw - 48px);height:min(640px,calc(100vh - 120px));display:flex;flex-direction:column;overflow:hidden;background:#F7F3ED;border:1px solid #E3DCD1;border-radius:24px;box-shadow:0 36px 80px -30px rgba(7,44,73,.5),0 10px 24px -18px rgba(7,44,73,.25);font-family:var(--font);word-spacing:.12em;color:#0E2233;transform-origin:left bottom;animation:aiGrow .2s cubic-bezier(.2,.8,.3,1)}
+.ai-panel.stay,.ai-fab.on.stay{animation:none}
+.ai-panel.out{animation:aiShrink .14s ease-in forwards}
+@keyframes aiGrow{from{opacity:0;transform:translateY(14px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes aiShrink{to{opacity:0;transform:translateY(14px) scale(.94)}}
+@keyframes aiIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media(min-width:901px){body.sanad-open .toasts{left:448px}}
+/* رأسٌ فاتح: دائرة الشعار والاسم، وأزرارٌ خفيفة بلا صناديق */
+.ai-hd{position:relative;display:flex;align-items:center;gap:12px;min-height:70px;padding:12px 18px 12px 12px;background:#fff;border-bottom:1px solid #EFE9E0}
+.ai-hd .orb{position:relative;flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(120% 120% at 100% 0%,rgba(157,218,229,.3),rgba(157,218,229,0) 60%),linear-gradient(160deg,#0F4470,#072C49)}
+.ai-hd .orb img{width:20px}
+.ai-hd .orb svg{position:absolute;top:-3px;left:-3px;width:15px;height:15px;fill:#DEA470;filter:drop-shadow(0 0 4px rgba(222,164,112,.6))}
+.ai-hd .t{flex:1;min-width:0}
+.ai-hd b{display:block;font:900 22px/1.2 var(--font);color:#072C49}
+.ai-hd .t span{display:block;font-size:13px;line-height:1.35;color:#5B6B7B}
+.ai-hd .bt{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:0;background:transparent;color:#5B6B7B;cursor:pointer;transition:background .15s,color .15s}
+.ai-hd .bt:hover{background:#F1ECE4;color:#072C49}
+.ai-hd .bt:focus-visible{outline:2px solid #007497;outline-offset:1px}
+.ai-hd .bt svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ai-hd .bt.mb{display:none}
+.ai-body{flex:1;overflow:auto;padding:22px 20px 10px;display:flex;flex-direction:column;gap:14px;overscroll-behavior:contain}
+.ai-day{align-self:center;font-size:13px;color:#5B6B7B;background:#EFE9E0;border-radius:999px;padding:4px 12px}
+.ai-m{max-width:86%;font-size:15px;line-height:1.85;overflow-wrap:anywhere}
+.ai-m.me{align-self:flex-end;background:#007497;color:#fff;border-radius:18px 18px 18px 6px;padding:10px 15px}
+.ai-m.bot{align-self:flex-start;display:flex;gap:9px;max-width:94%}
+.ai-m.bot .av{flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:#072C49;margin-top:2px}
+.ai-m.bot .av img{width:15px}
+.ai-m.bot .bx{min-width:0;background:#fff;border:1px solid #E3DCD1;border-radius:6px 18px 18px 18px;padding:12px 15px;box-shadow:0 10px 24px -20px rgba(7,44,73,.5)}
+.ai-m.bot .bx p{margin:0}.ai-m.bot .bx>p+p,.ai-m.bot .bx>ol+p,.ai-m.bot .bx>ul+p,.ai-m.bot .bx>.ai-ops+p{margin-top:8px}
+.ai-ol,.ai-ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.ai-m.bot .bx>.ai-ol:first-child,.ai-m.bot .bx>.ai-ul:first-child{margin-top:0}
+.ai-ol li,.ai-ul li{display:flex;align-items:flex-start;gap:10px}
+.ai-ol .n{flex:none;min-width:26px;height:26px;padding:0 6px;border-radius:9px;display:grid;place-items:center;background:#EAF6F9;color:#005F7D;font:700 13.5px/1 var(--font);margin-top:2px}
+.ai-ul li::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:#9DDAE5;margin-top:11px}
+.ai-m.bot .bx b.nm{color:#072C49;font-weight:800}
+.ai-hello .one{white-space:nowrap}
+@media(max-width:380px){.ai-hello .one{white-space:normal}}
+.ai-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ai-act{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:9px 14px;border-radius:12px;border:1.5px solid #007497;color:#005F7D;background:#fff;font:700 14px/1.3 var(--font);word-spacing:.12em;cursor:pointer;text-align:start}
+.ai-act:hover{background:#EAF6F9}
+.ai-act:first-child{background:#007497;color:#fff}.ai-act:first-child:hover{background:#00627F;border-color:#00627F}
+.ai-act svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ai-ops{display:grid;gap:8px;margin-top:10px}
+.ai-op{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;text-align:start;padding:8px 10px;border-radius:12px;border:1.5px solid #E3DCD1;background:#F7F3ED;font:500 14.5px/1.5 var(--font);color:#0E2233;word-spacing:.12em;cursor:pointer}
+.ai-op .n{flex:none;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:#fff;border:1px solid #E3DCD1;color:#072C49;font:700 14px/1 var(--font)}
+.ai-op:hover{border-color:#007497;background:#fff}
+.ai-empty{margin:auto 0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 4px 20px}
+.ai-empty .orb{position:relative;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(120% 120% at 100% 0%,rgba(157,218,229,.25),rgba(157,218,229,0) 60%),linear-gradient(160deg,#0F4470,#072C49);box-shadow:0 18px 36px -18px rgba(7,44,73,.6)}
+.ai-empty .orb img{width:30px}
+.ai-empty .orb svg{position:absolute;top:-6px;left:-6px;width:20px;height:20px;fill:#DEA470;filter:drop-shadow(0 0 6px rgba(222,164,112,.7))}
+.ai-empty h3{margin:18px 0 0;font:800 23px/1.35 "Zunburk","Huwiya",var(--font);color:#072C49}
+.ai-empty h3 b{color:#007497;font-weight:inherit}
+.ai-empty p{margin:8px 0 0;max-width:32ch;font-size:15px;line-height:1.8;color:#4A5B6B}
+.ai-sug{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:22px}
+.ai-sug button{display:inline-flex;align-items:center;gap:8px;min-height:44px;text-align:start;padding:9px 16px;border-radius:999px;border:1px solid #E3DCD1;background:#fff;font:600 14px/1.45 var(--font);color:#072C49;word-spacing:.12em;box-shadow:0 8px 20px -18px rgba(7,44,73,.5);cursor:pointer}
+.ai-sug button:hover{border-color:#9DDAE5}
+.ai-sug button svg{flex:none;width:16px;height:16px;fill:#DEA470}
+.ai-typing{display:flex;gap:5px;align-items:center;min-height:24px}
+.ai-typing i{width:7px;height:7px;border-radius:50%;background:#9DB4C2;animation:aiDot 1s infinite ease-in-out}
+.ai-typing i:nth-child(2){animation-delay:.15s}.ai-typing i:nth-child(3){animation-delay:.3s}
+@keyframes aiDot{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.ai-ft{padding:10px 14px 12px;background:#fff;border-top:1px solid #E3DCD1}
+.ai-in{display:flex;align-items:flex-end;gap:8px;background:#F7F3ED;border:1.5px solid #E3DCD1;border-radius:18px;padding:6px}
+.ai-in:focus-within{border-color:#007497}
+.ai-in textarea{flex:1;min-width:0;border:0;background:transparent;resize:none;padding:9px 10px;font:500 15px/1.6 var(--font);color:#0E2233;word-spacing:.12em;max-height:120px;outline:none}
+.ai-in textarea::placeholder{color:#7A8896}
+.ai-in button{flex:none;width:42px;height:42px;border-radius:14px;border:0;display:grid;place-items:center;background:#072C49;color:#fff;cursor:pointer}
+.ai-in button:disabled{opacity:.45;cursor:default}
+.ai-in button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ai-note{margin:8px 4px 0;font-size:13px;line-height:1.5;color:#5B6B7B;text-align:center}
+.ai-left{margin:0 4px 8px;font-size:13px;color:#8A5C12;text-align:center}
+.ai-scrim{display:none}
+.ai-use{display:grid;grid-template-columns:repeat(3,1fr);margin-top:14px}
+.ai-use>div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 6px}
+.ai-use>div+div{border-inline-start:1px solid #E3DCD1}
+.ai-use b{font-family:var(--font);font-weight:900;font-size:clamp(28px,2.6vw,36px);line-height:1.15;color:var(--teal)}.ai-use>div>span{font-size:13px;color:var(--ink-2);text-align:center}
+body.has-sanad .toasts{bottom:96px}
+/* آخر الصفحة يُترك له مكانٌ فوق الزر العائم فلا يغطّي زرًّا أو حاشية */
+body.has-sanad .content{padding-bottom:108px}
+@media(max-width:900px){
+ .ai-fab{left:16px;bottom:calc(98px + env(safe-area-inset-bottom,0px));height:58px;padding:0;width:58px;justify-content:center}
+ .ai-fab .lbl{display:none}
+ .ai-fab .orb{width:58px;height:58px}
+ .ai-fab .dot{display:block;position:absolute;top:3px;right:3px;width:12px;height:12px;border-radius:50%;background:#DEA470;box-shadow:0 0 0 3px #fff}
+ .ai-scrim{display:block;position:fixed;inset:0;z-index:60;background:rgba(7,20,32,.45)}
+ .ai-fab.on{display:none}
+ .ai-panel{left:0;right:0;bottom:0;top:calc(env(safe-area-inset-top,0px) + 34px);width:auto;max-width:none;height:auto;border:0;border-radius:26px 26px 0 0;box-shadow:0 -20px 60px -30px rgba(7,44,73,.5);animation:aiIn .18s ease-out}
+ .ai-hd .bt.mb{display:grid}
+ .ai-hd{padding-top:24px}
+ .ai-hd::before{content:"";position:absolute;top:8px;left:50%;width:42px;height:5px;margin-left:-21px;border-radius:5px;background:#DDD5C9}
+ .ai-ft{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+ /* آيفون يكبّر الصفحة عند لمس حقلٍ خطّه دون 16px، فيخرج الحقل عن حافة الشاشة */
+ .ai-in textarea{font-size:16px}
+ body.sanad-open{overflow:hidden}
+ body.has-sanad .toasts{bottom:calc(168px + env(safe-area-inset-bottom,0px))}
+ body.has-sanad .content{padding-bottom:calc(176px + env(safe-area-inset-bottom,0px))!important}
+}
+@media(prefers-reduced-motion:reduce){.ai-panel,.ai-fab.on{animation:none}.ai-typing i{animation:none;opacity:.6}.ai-fab{transition:none}}
+@media print{#sanad{display:none}}
+`; document.head.appendChild(st) })();
+
 
 (async function boot(){
   if(location.hash==='#trainers'){S.portal='trainer';S.gate='login'}
   if(location.hash==='#login')S.gate='login';
   S.booting=true;draw();
   const slow=setTimeout(()=>{const m=document.querySelector('.dl-bt-msg');if(m)m.textContent='الاتصال أبطأ من المعتاد… ما زلنا نحاول'},6000);
-  try{const m=await api('/api/me');S.role=m.role;S.mustChange=!!m.mustChange;await loadAll();clearTimeout(slow);S.booting=false;doLogin(m.user.id);if(S.mustChange)askPwChange(true)}
+  try{const m=await api('/api/me');S.role=m.role;S.mustChange=!!m.mustChange;
+    if(S.mustChange){clearTimeout(slow);S.booting=false;S.gate='login';S.pwThen=m.user.id;draw();askPwChange(true)}
+    else{await loadAll();clearTimeout(slow);S.booting=false;doLogin(m.user.id)}}
   catch(e){clearTimeout(slow);markIn(0);S.booting=false;draw();loadPublicStats()}
   setInterval(poll,3000);
   window.addEventListener('beforeunload',()=>{if(ALLC().some(c=>diffCol(c).length))flush()});
@@ -9471,6 +10699,8 @@ html.side-off .nav-h::after{display:none}
 /* ================= الحقول ================= */
 .app .field label,.mask .field label{font-size:14.5px;color:var(--navy);font-weight:500}
 .app .inp,.mask .inp{border:1.5px solid transparent;background:var(--pp);border-radius:12px;min-height:48px;padding:10px 14px;font-size:15.5px}
+/* آيفون يكبّر الصفحة إذا لُمس حقلٌ خطّه دون 16px فتخرج الشاشة عن حافتها، فالحقول على الجوال 16 والمكتب كما هو */
+@media(max-width:900px){.app .inp,.mask .inp,:is(.app,.mask) :is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color]),select,textarea){font-size:16px}}
 .app textarea.inp,.mask textarea.inp{min-height:96px}
 .app .inp:focus,.mask .inp:focus{background:#fff;border-color:var(--teal);box-shadow:0 0 0 4px rgba(0,116,151,.1)}
 .app .pbar,.mask .pbar{background:rgba(0,116,151,.12)}
@@ -9900,6 +11130,10 @@ html.side-off .side-foot::after{display:none}
 .app .grid:has(> .kpi):not(.hero + .grid)>.kpi .v,.app .grid:has(> .kpi-c)>.kpi-c .v{text-align:center!important}
 /* لوحة الرئيسية: العناوين على خطٍّ واحد مهما اختلف حجم الرقم */
 .app .eh-num,.app .eh-stats span{justify-content:flex-end!important;padding-bottom:22px!important}
+/* والأرقام نفسها على خطٍّ واحد: تحت كل رقمٍ فراغٌ قدره 0.28 من حجم خطه، فالرقم
+   البطل الأكبر يرتفع عن جيرانه بفرق الفراغين، فيُنزَل بقدره ويبقى أكبر وذهبيًّا.
+   وهو كتلةٌ لا سطر، وإلا حدّ سطرُ الحاوية من نزوله في الجوال */
+.app .eh-num b{display:block;margin-bottom:calc(.28 * (clamp(30px,3.2vw,44px) - 1em))}
 /* البريد أصغر من الاسم وبوزنٍ عادي */
 .app td .dl-latin,.app td.num .dl-latin{font-size:14px;font-weight:400;color:var(--ink-2)}
 .app td .tag.demo,.app td .dl-latin + .tag,.app .tag + .tag{margin-inline-start:6px}

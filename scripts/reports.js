@@ -60,7 +60,8 @@ function compute(f){
   const emps=scopeEmpsRb(f),ids=new Set(emps.map(u=>u.id));
   const rows=[],acts=[];
   for(const u of emps){
-    const cs=DB.completions.filter(c=>c.userId===u.id&&inc(c)&&inR(c.date,f));
+    // المعلّق بانتظار اعتماد إدارة التدريب ليس إتمامًا بعد: لا ساعات ولا شهادة
+    const cs=DB.completions.filter(c=>c.userId===u.id&&inc(c)&&!c.pending&&inR(c.date,f));
     const ex=DB.extreq.filter(x=>x.userId===u.id&&x.status==='approved'&&inc(x)&&inR(x.date,f));
     const vs=DB.visits.filter(v=>v.userId===u.id&&v.status==='approved'&&inc(v)&&inR(v.date,f));
     const en=DB.enrolls.filter(e=>e.userId===u.id&&inc(e)&&!['cancelled','canceled','withdrawn','rejected'].includes(e.status)).map(e=>({e,c:DB.courses.find(c=>c.id===e.courseId)})).filter(x=>x.c&&inR(x.c.date,f)&&x.c.date<=TODAY());

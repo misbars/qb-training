@@ -7,8 +7,8 @@
    التخزين على صفوفٍ قائمة، فلا مجموعة جديدة ولا هجرة ولا قاعدة:
    - العبارات: course.selfItems — تكتبها إدارة التدريب (courses في TM_COLS).
    - التقييم: enroll.selfPre / enroll.selfPost = {at, items, r} — يكتبه
-     المتدرب على تسجيله، والقاعدة تسمح له بكل حقلٍ عدا الحضور والدرجات
-     والحالة. والعبارات تُنسخ مع التقييم، والبعدي يأخذ عبارات القبلي:
+     المتدرب على تسجيله، والقاعدة لا تسمح له بعد التسجيل إلا بهذين
+     الحقلين وبالإلغاء. والعبارات تُنسخ مع التقييم، والبعدي يأخذ عبارات القبلي:
      فلو عُدّلت الدورة بعدها لم يختلّ الزوج.
 
    كل ما هنا معزول: يلفّ دوالّ قائمة ولا يعدّل شيئًا في original.html. */
@@ -154,7 +154,8 @@
   /* ---------- قياس الأثر ← التعلّم ---------- */
   function scStats() {
     return DB.courses.filter(c => inc(c) && scItems(c).length).map(c => {
-      const ps = DB.enrolls.filter(e => e.courseId === c.id && inc(e) && e.selfPre && e.selfPost && !OFF.includes(e.status));
+      // البعدي لا يُحتسب إلا لمن أتمّ الدورة: هكذا يُسأل في الواجهة، وهكذا يقبله الخادم
+      const ps = DB.enrolls.filter(e => e.courseId === c.id && inc(e) && e.selfPre && e.selfPost && !OFF.includes(e.status) && scDone(e.userId, c.id));
       const pre = ps.map(e => scMean(e.selfPre)), post = ps.map(e => scMean(e.selfPost));
       // لكل عبارة: البعدي يُسأل عن عبارات القبلي، فالمطابقة بالنص لا بالموضع
       const byItem = {};

@@ -237,6 +237,8 @@ html.side-off .nav-h::after{display:none}
 /* ================= الحقول ================= */
 .app .field label,.mask .field label{font-size:14.5px;color:var(--navy);font-weight:500}
 .app .inp,.mask .inp{border:1.5px solid transparent;background:var(--pp);border-radius:12px;min-height:48px;padding:10px 14px;font-size:15.5px}
+/* آيفون يكبّر الصفحة إذا لُمس حقلٌ خطّه دون 16px فتخرج الشاشة عن حافتها، فالحقول على الجوال 16 والمكتب كما هو */
+@media(max-width:900px){.app .inp,.mask .inp,:is(.app,.mask) :is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color]),select,textarea){font-size:16px}}
 .app textarea.inp,.mask textarea.inp{min-height:96px}
 .app .inp:focus,.mask .inp:focus{background:#fff;border-color:var(--teal);box-shadow:0 0 0 4px rgba(0,116,151,.1)}
 .app .pbar,.mask .pbar{background:rgba(0,116,151,.12)}
@@ -666,6 +668,10 @@ html.side-off .side-foot::after{display:none}
 .app .grid:has(> .kpi):not(.hero + .grid)>.kpi .v,.app .grid:has(> .kpi-c)>.kpi-c .v{text-align:center!important}
 /* لوحة الرئيسية: العناوين على خطٍّ واحد مهما اختلف حجم الرقم */
 .app .eh-num,.app .eh-stats span{justify-content:flex-end!important;padding-bottom:22px!important}
+/* والأرقام نفسها على خطٍّ واحد: تحت كل رقمٍ فراغٌ قدره 0.28 من حجم خطه، فالرقم
+   البطل الأكبر يرتفع عن جيرانه بفرق الفراغين، فيُنزَل بقدره ويبقى أكبر وذهبيًّا.
+   وهو كتلةٌ لا سطر، وإلا حدّ سطرُ الحاوية من نزوله في الجوال */
+.app .eh-num b{display:block;margin-bottom:calc(.28 * (clamp(30px,3.2vw,44px) - 1em))}
 /* البريد أصغر من الاسم وبوزنٍ عادي */
 .app td .dl-latin,.app td.num .dl-latin{font-size:14px;font-weight:400;color:var(--ink-2)}
 .app td .tag.demo,.app td .dl-latin + .tag,.app .tag + .tag{margin-inline-start:6px}

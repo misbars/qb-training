@@ -14,14 +14,20 @@ routes = [
 directory = "./public"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
-# صفحة التحقق من الشهادة ليست جزءًا من التطبيق أحادي الصفحة، فتصل إلى الخادم مباشرة
-run_worker_first = ["/api/*", "/v/*"]
+# صفحة التحقق من الشهادة ليست جزءًا من التطبيق أحادي الصفحة، فتصل إلى الخادم مباشرة،
+# وصفحات الكتب المصوّرة تمرّ بالخادم ليتحقق من الدخول قبل تقديمها
+run_worker_first = ["/api/*", "/v/*", "/read/*"]
 
 [[d1_databases]]
 binding = "DB"
 database_name = "qb-training-db"
 database_id = "ba3d1083-39e3-4c56-bcb6-ab889ef5ebc5"
 migrations_dir = "migrations"
+
+# سَنَد: نماذج Workers AI داخل Cloudflare، بلا مفتاح. الحصة المجانية ١٠ آلاف وحدة يوميًّا،
+# وحدّ الجمعية اليومي تحتها يضبطه مسؤول النظام من الإعدادات.
+[ai]
+binding = "AI"
 
 [[rules]]
 type = "Text"
@@ -43,7 +49,7 @@ routes = []
 directory = "./public"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
-run_worker_first = ["/api/*", "/v/*"]
+run_worker_first = ["/api/*", "/v/*", "/read/*"]
 
 # d1_databases لا تُورَث: بلا هذه الكتلة لا قاعدة للتجربة أصلًا،
 # فلا يمكن أن يسقط الاسم DB إلى قاعدة الإنتاج.
@@ -52,3 +58,12 @@ binding = "DB"
 database_name = "qb-training-db-staging"
 database_id = "dc9c3336-09d5-4c1f-af33-4cdb1ae6f835"
 migrations_dir = "migrations"
+
+# الربط لا يُورَث، فيُعاد للتجربة
+[env.staging.ai]
+binding = "AI"
+
+# سَنَد يبدأ مشغّلًا على التجربة، وموقوفًا على الإنتاج (لا متغيّر فيه) حتى
+# يشغّله مسؤول النظام من «الإعدادات». وما يحفظه المسؤول يغلب هذا في البيئتين.
+[env.staging.vars]
+SANAD_DEFAULT = "on"

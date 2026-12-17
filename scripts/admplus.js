@@ -244,6 +244,11 @@ const AUD_ONE = {
   'trainer.rate': 'تقييم مدرب', 'trainer.status': 'تغيير حالة مدرب',
   'trainer.update': 'تعديل بيانات مدرب', 'visit.report': 'رفع تقرير زيارة',
   'visit.save': 'حفظ طلب زيارة', 'visit.submit': 'إرسال طلب زيارة',
+  'visit.route': 'تحويل طلب زيارة إلى الرئيس المباشر',
+  'assess.self': 'تقييم ذاتي للمهارات', 'assess.mgr': 'تقييم الرئيس لمهارات موظفه',
+  'track.start': 'وقفة البداية في مسار', 'track.card': 'إرسال بطاقة تطبيق',
+  'track.ack': 'اطّلاع الرئيس على بطاقة تطبيق', 'track.podcast': 'إتمام محاضرة في مسار',
+  'track.bonus': 'بطاقة تجربة في مسار', 'track.final': 'إتمام مسار',
   'yt.embed.fail': 'تعذّر تضمين فيديو', 'yt.embed.ok': 'نجح تضمين فيديو'
 };
 const AUD_SUBJ = {
@@ -255,7 +260,7 @@ const AUD_SUBJ = {
   extreq: 'طلب تدريب خارجي', libenr: 'تسجيل في مادة', permission: 'صلاحية',
   readprog: 'تقدّم قراءة', report: 'تقرير', session: 'جلسة', settings: 'الإعدادات',
   survey: 'استبانة', test: 'اختبار', tracks: 'المسارات', trainer: 'مدرب',
-  users: 'المستخدمون', visit: 'زيارة ميدانية'
+  users: 'المستخدمون', visit: 'زيارة ميدانية', trackprog: 'تقدّم المسار'
 };
 const AUD_VERB = {
   create: 'إنشاء', update: 'تعديل', delete: 'حذف', status: 'تغيير حالة', submit: 'إرسال', approve: 'اعتماد',
@@ -617,7 +622,13 @@ navOn = function (k) { if (S.role === 'trainmgr' && TM_GROUP_OF[S.view]) return 
 // الشريط يضيفه غلافُ VIEWS نفسه، فلا يضيفه هذا الغلاف مرّةً أخرى —
 // مهمّته أن يمرّر شاشات المجموعات من فحص «هل هي في القائمة؟» لا غير.
 const _viewTm = view;
+/* وشاشات المجموعات تُرسم من هنا لا من view() الأصلي، فلا تمرّ بحمايته:
+   صفٌّ تالفٌ واحد (تضمين فيديو بلا تاريخ مثلًا) كان يُسقط التبويب برسالةٍ
+   إنجليزية بدل بطاقة «تعذّر عرض هذه الصفحة» ومعها باب العودة. */
 view = function () {
-  if (S.role === 'trainmgr' && TM_GROUP_OF[S.view]) return VIEWS[S.view]();
+  if (S.role === 'trainmgr' && TM_GROUP_OF[S.view]) {
+    try { return VIEWS[S.view]() } catch (e) { console.error('[dal]', S.view, e);
+      return `<div class="card empty">${ico('alert')}<div>تعذّر عرض هذه الصفحة.<div class="small muted" style="margin-top:6px">جرّب تحديث الصفحة. فإن تكرّر، أبلغ مسؤول النظام وأخبره أنك كنت في «${esc(NAV_LABEL(S.view))}».</div></div><button class="btn sec" style="margin-top:12px" data-act="go" data-v="${esc(HOME_OF[S.role] || 'home')}">العودة للرئيسية</button></div>` }
+  }
   return _viewTm.apply(this, arguments);
 };

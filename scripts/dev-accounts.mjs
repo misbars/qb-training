@@ -60,6 +60,8 @@ for (const [label, id, email] of ACCOUNTS) {
   out.push([label, email, pw]);
 }
 sql.push(`DELETE FROM sessions WHERE user_id IN (${ACCOUNTS.map(a => q(a[1])).join(',')});`);
+sql.push(`CREATE TABLE IF NOT EXISTS login_fails(user_id TEXT NOT NULL, ip TEXT NOT NULL, fails INTEGER NOT NULL DEFAULT 0, locked_until INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(user_id, ip));`,
+  `DELETE FROM login_fails WHERE user_id IN (${ACCOUNTS.map(a => q(a[1])).join(',')});`);
 
 const args = STAGING
   ? ['wrangler', 'd1', 'execute', 'DB', '--env', 'staging', '--remote', '--command', sql.join('\n')]

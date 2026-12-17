@@ -31,6 +31,10 @@ async function loadAll(){
   const d=await api('/api/data');
   P.base={};P.vers=d.vers||{};
   for(const c of COLS){DB[c]=d[c]||[];P.base[c]={};for(const r of DB[c])P.base[c][r.id]=JSON.stringify(r)}
+  // ترشيحات المواد من الاستبانات: قائمةٌ للقراءة بلا أصحابها، لا تُكتب
+  DB.suggests=d.suggests||[];P.base.suggests={};for(const r of DB.suggests)P.base.suggests[r.id]=JSON.stringify(r);
+  // المشاهدة كما احتسبها الخادم: للقراءة وحدها، لا تُكتب (خارج COLS)
+  DB.watch=d.watch||[];P.base.watch={};for(const r of DB.watch)P.base.watch[r.id]=JSON.stringify(r);
   const st=d.settings||{};delete st.id;
   for(const k of Object.keys(DB.settings))delete DB.settings[k];
   Object.assign(DB.settings,clone(SETTINGS_DEFAULT),st);
@@ -138,10 +142,13 @@ Object.assign(ACT,{
       const r=await api('/api/login',{method:'POST',body:JSON.stringify({email:em,password:pw})});
       if(S.portal==='trainer'&&!r.user.roles.includes('trainer')){await api('/api/logout');fail('هذه البوابة للمدربين فقط');btn.disabled=false;lab.textContent=lab0;return}
       S.role=ROLE_PRI.find(x=>r.user.roles.includes(x));
-      S.mustChange=!!r.mustChange;await loadAll();
+      S.mustChange=!!r.mustChange;
+      /* الخادم لا يعطي شيئًا قبل تغيير الكلمة المؤقتة: لا تحميل ولا دخول حتى تتغيّر */
+      if(S.mustChange){S.pwThen=r.user.id;btn.disabled=false;lab.textContent=lab0;askPwChange(true);return}
+      await loadAll();
       const lg=document.querySelector('.dl-login');
       if(lg&&!matchMedia('(prefers-reduced-motion: reduce)').matches){lg.classList.add('out');await new Promise(r2=>setTimeout(r2,240))}
-      doLogin(r.user.id);if(S.mustChange)askPwChange(true);
+      doLogin(r.user.id);
     // شاشة الدخول أول ما يُرى، فلا يصحّ أن يقف من انقطعت شبكته أمام
     // «Failed to fetch» ولا يدري أهو أخطأ كلمته أم الشبكة.
     }catch(e){fail(errMsg(e,'تعذّر الاتصال بالخادم — تحقّق من اتصالك ثم أعد المحاولة'));btn.disabled=false;lab.textContent=lab0}
@@ -163,7 +170,7 @@ Object.assign(ACT,{
   async logout(){audit('logout','session','');detachPlayer();markIn(0);await flush();try{await api('/api/logout')}catch(e){}S.me=null;S.role=null;S.um=false;S.dd=false;S.umenu=null;P.loaded=false;COLS.forEach(c=>DB[c]=[]);draw()},
 });
 document.addEventListener('submit',e=>{if(e.target&&e.target.id==='lg_form'){e.preventDefault();ACT['login-email']()}});
-"""+"".join(open(os.path.join(os.path.dirname(__file__),n),encoding="utf-8").read()+"\n" for n in ("client-extra.js","reports.js","employee.js","guides.js","quran.js","tracks.js","nav.js","navpill.js","admplus.js","tour.js","mine.js","selfcard.js","design.js","login.js"))+r"""
+"""+"".join(open(os.path.join(os.path.dirname(__file__),n),encoding="utf-8").read()+"\n" for n in ("client-extra.js","reports.js","employee.js","guides.js","quran.js","tracks.js","nav.js","navpill.js","admplus.js","tour.js","mine.js","selfcard.js","design.js","login.js","share.js","sanad.js"))+r"""
 """
 boot_a = h.index('(async function boot(){')
 boot_b = h.index('})();', boot_a) + len('})();')
@@ -172,7 +179,9 @@ BOOT = r"""(async function boot(){
   if(location.hash==='#login')S.gate='login';
   S.booting=true;draw();
   const slow=setTimeout(()=>{const m=document.querySelector('.dl-bt-msg');if(m)m.textContent='الاتصال أبطأ من المعتاد… ما زلنا نحاول'},6000);
-  try{const m=await api('/api/me');S.role=m.role;S.mustChange=!!m.mustChange;await loadAll();clearTimeout(slow);S.booting=false;doLogin(m.user.id);if(S.mustChange)askPwChange(true)}
+  try{const m=await api('/api/me');S.role=m.role;S.mustChange=!!m.mustChange;
+    if(S.mustChange){clearTimeout(slow);S.booting=false;S.gate='login';S.pwThen=m.user.id;draw();askPwChange(true)}
+    else{await loadAll();clearTimeout(slow);S.booting=false;doLogin(m.user.id)}}
   catch(e){clearTimeout(slow);markIn(0);S.booting=false;draw()}
   setInterval(poll,3000);
   window.addEventListener('beforeunload',()=>{if(ALLC().some(c=>diffCol(c).length))flush()});

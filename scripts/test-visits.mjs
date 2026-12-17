@@ -31,13 +31,33 @@ ok(readFilter(emp('u_a'), 'visits', full('closed'), ctx).goals === 'هدف سر�
 ok(readFilter({ user: { id: 'u_m' }, role: 'linemgr' }, 'visits', full('approved'), { ...ctx, team: () => ['u_a'] }).goals === 'هدف سري', 'الرئيس يرى زيارة فريقه كاملة');
 
 // ٥) نوع الزيارة
-const mk = (kind, status) => ({ id: 'vs_2', userId: 'u_a', status, org: 'جهة', kind, decisions: [{ action: 'submit' }] });
+// الواجهة تختم الطلب بـ reqAt عند إرساله (saveVisit)، والمسوّدة بلا ختم.
+// وكل قيدٍ في سجل القرارات باسم كاتبه، كما تكتبه الواجهة (الخادم يرفض قيدًا بلا اسمه)
+const mk = (kind, status) => ({ id: 'vs_2', userId: 'u_a', status, org: 'جهة', kind, ...(status === 'draft' ? {} : { reqAt: '2026-11-01T09:00:00Z' }), decisions: [{ action: 'submit', by: 'u_a', at: '2026-11-01T09:00:00Z' }] });
 ok(authorize(emp('u_a'), 'visits', null, mk('org', 'pending_lm'), false, ctx) === true, 'إرسال «زيارة جهة» مقبول');
 ok(authorize(emp('u_a'), 'visits', null, mk('expert', 'pending_lm'), false, ctx) === true, 'إرسال «زيارة خبير» مقبول');
 ok(authorize(emp('u_a'), 'visits', null, mk(undefined, 'pending_lm'), false, ctx) !== true, 'الإرسال بلا نوع مرفوض');
 ok(authorize(emp('u_a'), 'visits', null, mk('trip', 'pending_lm'), false, ctx) !== true, 'نوعٌ غير معروف مرفوض');
 ok(authorize(emp('u_a'), 'visits', null, mk(undefined, 'draft'), false, ctx) === true, 'المسوّدة تُحفظ بلا نوع');
 ok(authorize(emp('u_a'), 'visits', mk(undefined, 'returned'), mk(undefined, 'pending_lm'), false, ctx) !== true, 'إعادة الإرسال بلا نوع مرفوضة');
+
+// ٦) الطلب لا يحمل بيانات تنفيذ، ولا يُرسل بلا ختم إرساله
+const noReq = o => { const x = { ...o }; delete x.reqAt; return x };
+ok(authorize(emp('u_a'), 'visits', null, noReq(mk('org', 'pending_lm')), false, ctx) !== true, 'إرسال طلبٍ بلا ختم الإرسال مرفوض');
+ok(authorize(emp('u_a'), 'visits', mk('org', 'returned'), noReq(mk('org', 'pending_lm')), false, ctx) !== true, 'إعادة الإرسال مع حذف ختم الإرسال مرفوضة');
+ok(authorize(emp('u_a'), 'visits', mk('org', 'draft'), { ...mk('org', 'pending_lm'), durMin: 840 }, false, ctx) !== true, 'إرسال مسوّدةٍ بمدة تنفيذ مرفوض');
+ok(authorize(emp('u_a'), 'visits', mk('org', 'returned'), { ...mk('org', 'pending_lm'), attach: ['f_1'] }, false, ctx) !== true, 'إعادة الإرسال بشاهدٍ مرفوضة');
+ok(authorize(emp('u_a'), 'visits', mk('org', 'draft'), mk('org', 'pending_lm'), false, ctx) === true, 'إرسال المسوّدة كما ترسلها الواجهة مقبول');
+{ // تقريرٌ أُعيد للتعديل يبقى بمدته وشاهده، ويُعاد إرساله دون أن يمسّهما
+  const ret = { ...mk('org', 'returned'), durMin: 90, attach: ['f_1'] };
+  ok(authorize(emp('u_a'), 'visits', ret, { ...ret, status: 'pending_lm', org: 'جهة معدّلة' }, false, ctx) === true, 'إعادة إرسال طلبٍ معادٍ ببيانات تنفيذه كما هي مقبولة');
+}
+{ // القرار لا يحذف ختم الإرسال
+  const lm = { user: { id: 'u_m', roles: ['linemgr'] }, role: 'linemgr' }, c2 = { ...ctx, team: () => ['u_a'] };
+  const pend = mk('org', 'pending_lm'), dec = [...pend.decisions, { action: 'approve', by: 'u_m' }];
+  ok(authorize(lm, 'visits', pend, { ...pend, status: 'approved', decisions: dec }, false, c2) === true, 'اعتماد الرئيس مقبول');
+  ok(authorize(lm, 'visits', pend, { ...noReq(pend), status: 'approved', decisions: dec }, false, c2) !== true, 'اعتماد الرئيس مع حذف ختم الإرسال مرفوض');
+}
 
 console.log(bad ? `\n${bad} فشل` : '\nكلها سليمة');
 process.exit(bad ? 1 : 0);
