@@ -129,6 +129,7 @@ Object.assign(ACT, {
 /* ---------- التصميم الجاهز للنشر ----------
    dpPoster(o): مربّعٌ بهوية الجمعية (يُصدَّر 1080×1080). كل النصوص تُمرَّر مهرَّبة بـ esc:
      paper   فاتح بدل الكحلي
+     tall    طوليٌّ لحالة الواتساب (1080×1920) بدل المربّع
      kick    كلمةٌ صغيرة ذهبية فوق العنوان (مثل «من منجم الأفكار»)
      title   عنوانٌ بخط زنبرك
      quote   نصٌّ أطول (فكرة، اقتباس)
@@ -144,8 +145,8 @@ Object.assign(ACT, {
      text(st)           نص المشاركة (يُنسخ ويُرسل مع الصورة)
      file               اسم ملف الصورة بلا امتداد
      audit              [kind, id, label] اختياري: يُسجَّل عند التنزيل والإرسال */
-function dpPoster({ paper = false, kick = '', title = '', quote = '', who = '', mid = '', foot = 'منصة دال · تحفيظ بريدة', url = '' } = {}) {
-  return `<div class="dp-poster${paper ? ' paper' : ''}" dir="rtl"><div class="dp-pt"></div>
+function dpPoster({ paper = false, tall = false, kick = '', title = '', quote = '', who = '', mid = '', foot = 'منصة دال · تحفيظ بريدة', url = '' } = {}) {
+  return `<div class="dp-poster${paper ? ' paper' : ''}${tall ? ' tall' : ''}" dir="rtl"><div class="dp-pt"></div>
 <div class="dp-top"><img src="${paper ? '/dal-navy.svg' : '/dal-white.svg'}" alt=""><span>جمعية تحفيظ القرآن الكريم ببريدة</span></div>
 <div class="dp-mid">${kick ? `<div class="dp-kick">${kick}</div>` : ''}${title ? `<h4>${title}</h4>` : ''}${quote ? `<div class="dp-q">${quote}</div>` : ''}${who ? `<div class="dp-who">${who}</div>` : ''}${mid}</div>
 <div class="dp-foot"><span>${foot}</span><bdi class="num">${esc(url || location.host)}</bdi></div><div class="dp-band"></div></div>`;
@@ -156,15 +157,21 @@ function posterModal(o) {
   DP.o = o; DP.st = Object.assign({}, o.st || {});
   const chips = (o.chips || []).map(g => `<div class="dp-chips" role="group">${g.items.map(([v, l]) => `<button class="dp-chip${DP.st[g.k] === v ? ' on' : ''}" data-act="dp-opt" data-k="${esc(g.k)}" data-v="${esc(v)}" aria-pressed="${DP.st[g.k] === v}">${esc(l)}</button>`).join('')}</div>`).join('');
   mask(`${mHead(esc(o.title || 'تصميم للنشر'), o.sub ? esc(o.sub) : '')}<div class="m-b dp-b">${chips ? `<div class="dp-opts">${chips}</div>` : ''}<div class="dp-stage" id="dp_stage">${o.render(DP.st)}</div></div>
-<div class="m-f"><button class="btn" data-act="dp-save">${ico('download')}نزّل الصورة</button><button class="btn sec" data-act="dp-send">${ico('msg')}أرسلها بالواتساب</button><button class="btn sec" data-act="dp-copy">${ico('copy')}انسخ النص</button></div>`, 'dp-modal');
+<div class="m-f"><button class="btn" data-act="dp-save">${ico('download')}نزّل الصورة</button><button class="btn sec" data-act="dp-send">${ico('msg')}<span class="dp-l">أرسلها بالواتساب</span><span class="dp-s">واتساب</span></button><button class="btn sec" data-act="dp-copy">${ico('copy')}انسخ النص</button></div>`, 'dp-modal');
   dpAfter();
 }
 /* التصميم مرسومٌ بمقاسه الحقيقي (420) ويُصغَّر كله في الشاشة الضيقة، فما يُرى هو ما يُنزَّل */
 function dpFit() {
   const s = $('#dp_stage'), p = s && s.querySelector('.dp-poster'); if (!p) return;
-  const k = Math.min(1, s.clientWidth / 420);
-  p.style.transformOrigin = 'top center'; p.style.transform = k < 1 ? `scale(${k})` : '';
-  s.style.height = Math.round(420 * k) + 'px';
+  const h = p.offsetHeight, set = k => { p.style.transformOrigin = 'top center'; p.style.transform = k < 1 ? `scale(${k})` : ''; s.style.height = Math.round(h * k) + 'px' };
+  let k = Math.min(1, s.clientWidth / 420); set(k);
+  // الطولي يُصغَّر أيضًا حتى تتّسع النافذة كلها في الشاشة بلا تمرير
+  const m = s.closest('.modal');
+  if (m && h > 420) {
+    const q = c => { const e = m.querySelector(c); return e ? e : null }, mb = q('.m-b');
+    const extra = (q('.m-h') || {}).offsetHeight + (q('.m-f') || {}).offsetHeight + (mb ? mb.scrollHeight - s.offsetHeight : 0);
+    const avail = innerHeight * .9 - extra; if (h * k > avail) set(Math.max(.4, avail / h));
+  }
 }
 addEventListener('resize', () => { if (DP.o && $('#dp_stage')) dpFit() });
 async function dpAfter() {
@@ -266,6 +273,8 @@ Object.assign(ACT, {
 .dp-poster{position:relative;width:420px;height:420px;flex:none;border-radius:18px;overflow:hidden;color:#fff;box-sizing:border-box;
  background:radial-gradient(120% 70% at 85% 0%,rgba(157,218,229,.22),rgba(157,218,229,0) 60%),linear-gradient(170deg,#0C3A5E,#072C49);
  display:flex;flex-direction:column;padding:30px 30px 22px;box-shadow:0 18px 40px rgba(7,44,73,.28);word-spacing:.08em;text-align:right}
+.dp-poster.tall{height:747px;padding:58px 34px 34px}
+.dp-poster.tall .dp-mid{justify-content:center;gap:4px}
 .dp-poster.paper{background:radial-gradient(110% 60% at 15% 0%,rgba(222,164,112,.20),rgba(222,164,112,0) 60%),#F6F3EE;color:#072C49}
 .dp-poster .dp-pt{position:absolute;inset:0;background:url(/brand-pattern.svg) center/120px;opacity:.06;pointer-events:none}
 .dp-poster.paper .dp-pt{background-image:url(/brand-mesh-l.svg);opacity:.05}
@@ -293,9 +302,13 @@ Object.assign(ACT, {
 .dp-shot{position:fixed;left:-10000px;top:0;width:420px;direction:rtl}
 .dp-shot .dp-poster{transform:none!important;box-shadow:none;border-radius:0}
 .dp-modal .m-f{flex-wrap:wrap}
+.dp-modal .dp-s{display:none}
 .dp-modal .m-f .btn.busy{opacity:.6;pointer-events:none}
 @media (max-width:600px){
- .dp-modal .m-f .btn{flex:1 1 calc(50% - 10px);min-height:46px}
+ .dp-modal .m-f .btn{flex:1 1 calc(50% - 10px)!important;width:auto;min-height:46px;justify-content:center}
+ .dp-modal .m-f .btn:first-child{flex-basis:100%!important}
+ .dp-modal .dp-l{display:none}
+ .dp-modal .dp-s{display:inline}
  .dl-share{padding:14px}
  .dl-share-b{width:100%}
  .dl-share-b .btn{flex:1 1 0;min-height:44px;justify-content:center}
