@@ -170,7 +170,7 @@ Object.assign(ACT,{
   async logout(){audit('logout','session','');detachPlayer();markIn(0);await flush();try{await api('/api/logout')}catch(e){}S.me=null;S.role=null;S.um=false;S.dd=false;S.umenu=null;P.loaded=false;COLS.forEach(c=>DB[c]=[]);draw()},
 });
 document.addEventListener('submit',e=>{if(e.target&&e.target.id==='lg_form'){e.preventDefault();ACT['login-email']()}});
-"""+"".join(open(os.path.join(os.path.dirname(__file__),n),encoding="utf-8").read()+"\n" for n in ("client-extra.js","reports.js","employee.js","guides.js","quran.js","tracks.js","nav.js","navpill.js","admplus.js","tour.js","mine.js","selfcard.js","design.js","login.js","share.js","tmposter.js","badge.js","install.js","sanad.js","feel.js"))+r"""
+"""+"".join(open(os.path.join(os.path.dirname(__file__),n),encoding="utf-8").read()+"\n" for n in ("client-extra.js","reports.js","employee.js","guides.js","quran.js","tracks.js","nav.js","navpill.js","admplus.js","tour.js","mine.js","selfcard.js","design.js","login.js","share.js","tmposter.js","badge.js","install.js","sanad.js","cert.js","feel.js"))+r"""
 """
 boot_a = h.index('(async function boot(){')
 boot_b = h.index('})();', boot_a) + len('})();')
@@ -312,7 +312,8 @@ _CERT = r"""  const line=[`بواقع <b style="color:var(--navy);font-weight:60
               `بتاريخ <b style="color:var(--navy);font-weight:600">${fmt(x.date)}</b>`]
              .concat(t?[`بإشراف <b style="color:var(--navy);font-weight:600">${esc(t.name)}</b>`]:[]).join('<span style="color:var(--sand);margin:0 9px">◆</span>');
   mask(`${mHead('شهادة إتمام تدريبي')}<div class="m-b" style="background:var(--sand)">
-   <div id="certbox" style="width:100%;max-width:780px;margin:0 auto;aspect-ratio:297/210;display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--sand);border-radius:12px;overflow:hidden">
+   <div class="cert-fit" style="max-width:780px;margin:0 auto;overflow:hidden">
+   <div id="certbox" style="width:780px;flex:none;transform-origin:100% 0;aspect-ratio:297/210;display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--sand);border-radius:12px;overflow:hidden">
     <div style="height:13px;flex:none;background:var(--navy);background-image:url('/brand-pattern.svg');background-size:48px"></div>
     <div style="position:relative;flex:1;min-height:0;overflow:hidden;padding:20px 38px 18px;display:flex;flex-direction:column">
      <div style="position:absolute;inset:0;background-image:url('/brand-pattern.svg');background-size:180px;opacity:.05"></div>
@@ -343,9 +344,9 @@ _CERT = r"""  const line=[`بواقع <b style="color:var(--navy);font-weight:60
      ${x.demo?`<div style="position:absolute;top:22px;inset-inline-end:30px;font-size:10px;color:#7A5410;background:#FBEFD9;border-radius:99px;padding:3px 11px">شهادة تجريبية</div>`:''}
     </div>
     <div style="height:13px;flex:none;background:var(--navy);background-image:url('/brand-pattern.svg');background-size:48px"></div>
-   </div></div>
+   </div></div></div>
    <div class="m-f"><button class="btn sec" data-act="close">إغلاق</button><button class="btn" data-act="cert-pdf" data-id="${x.id}">تنزيل PDF</button></div>`,'wide');
-  certQr(x.id);"""
+  certQr(x.id);certFit();"""
 h = h[:_cert_old.start()] + _CERT + h[_cert_old.end():]
 _qa = "pdfjs:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'"
 assert _qa in h, 'CDN list not found'

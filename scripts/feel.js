@@ -1,7 +1,8 @@
 /* ================= سلاسة الجوال: الانتقال والنوافذ والرجوع والضغط ================= */
 // منقولةٌ من محرّك الحركة في مسبار+، وعلى الجوال وحده (حتى 900px). يُضمّ آخر الملفات لأنه
 // يلفّ draw والنوافذ بعد أن يلفّها غيره.
-//   1) تبديل الصفحة: القديمة تختفي بهدوء، والجديدة تطلع من أعلاها، بلا تمريرٍ يُرى.
+//   1) تبديل القسم من الشريط السفلي: القديمة تختفي سريعًا والجديدة تظهر في إثرها بلا فراغٍ أبيض،
+//      وبلا تمريرٍ يُرى. والتبويب داخل القسم نفسه (سجلي، تعلّم، حسابي) يتبدّل فورًا، والعنوان ثابت.
 //   2) النوافذ تطلع من الأسفل وتُسحب للأسفل فتُغلق وتنزل بهدوء، والصفحة خلفها ثابتة.
 //   3) زر الرجوع في الجوال يغلق النافذة أو يرجع للصفحة السابقة، بدل الخروج من دال.
 //   4) إحساسٌ بالضغط على الأزرار، بدل الوميض الأزرق.
@@ -38,7 +39,7 @@
   .mask.fs-keep,.mask.fs-keep>.modal{animation:none!important}
   #layer .modal.fs-drag{transition:none}
   #layer .modal.fs-back{transition:transform .2s ease-out}
-  #view.fs-after .in-up{animation-delay:calc(min(var(--d,0ms),315ms) + 140ms)}
+  #view.fs-after .in-up{animation-delay:calc(min(var(--d,0ms),315ms) + 80ms)}
   .fs-gone,.fs-gone *{animation:none!important;transition:none!important}
   #fs-ghost,#fs-ghost *{pointer-events:none!important}
 }
@@ -52,11 +53,17 @@
   const sig = () => (S.role || '') + '|' + (S.view || '');
   let lastSig = null, fromPop = false, pUm = false, pDd = false, pNav = false;
 
-  function pageHistory(changed, y0) {
+  // تبويبات القسم في رأس الصفحة (empGroupBar وtmGroupBar): إن كانت الصفحة الجديدة إحداها
+  // فالتبديل تبويبٌ داخل القسم. ولا يدخل فيه فتح دورةٍ من «تعلّم»: تلك صفحةٌ لها رجوعها.
+  const subTabs = () => { const v = document.getElementById('view'); return v ? [...v.querySelectorAll('.emp-sub[role=tablist] button[data-v]')].map(b => b.dataset.v) : [] };
+
+  function pageHistory(changed, y0, sub) {
     if (fromPop) return;
     const s = { dalView: S.view, role: S.role };
     try {
       if (lastSig === null) history.replaceState(s, '');
+      // التبويب داخل القسم لا يُضاف للرجوع: الرجوع يعود للقسم السابق كما في تطبيقات الجوال
+      else if (changed && sub && !(history.state && history.state.fsSheet)) history.replaceState(s, '');
       else if (changed) {
         // نافذةٌ أُغلقت ثم تبدّلت الصفحة في الضغطة نفسها: سطرها يصير سطر الصفحة الجديدة
         if (history.state && history.state.fsSheet && !L.firstElementChild) history.replaceState(s, '');
@@ -65,7 +72,7 @@
     } catch (e) { }
   }
 
-  // الصفحة القديمة تبقى في مكانها لحظةً فوق الجديدة وتختفي، والجديدة تطلع بعدها
+  // الصفحة القديمة تبقى في مكانها لحظةً وتختفي سريعًا، والجديدة تظهر في إثرها قبل أن يفرغ المكان
   function leave(v, r) {
     const nv = document.getElementById('view');
     if (!nv || nv === v) return;
@@ -75,10 +82,10 @@
     nv.after(v);
     nv.classList.add('fs-after');
     // العنوان وما ليس بطاقةً لا تحرّكه navpill، فتظهر الصفحة الجديدة كلها بعد أن تخلي القديمة مكانها
-    nv.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 140, easing: 'ease-out', fill: 'backwards' });
+    nv.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: 80, easing: 'cubic-bezier(0,0,.2,1)', fill: 'backwards' });
     let gone = false;
     const done = () => { if (!gone) { gone = true; v.remove() } };
-    const a = v.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-8px)' }], { duration: 150, easing: 'ease-in', fill: 'forwards' });
+    const a = v.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-6px)' }], { duration: 100, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
     a.finished.then(done, done); setTimeout(done, 450);
   }
 
@@ -95,7 +102,8 @@
   const _draw = draw;
   draw = function () {
     const now = S.me ? sig() : null, changed = lastSig !== null && now !== null && now !== lastSig;
-    const y0 = window.scrollY;
+    // الصفة التي رُسمت بها الصفحة السابقة (S.role تكون قد تغيّرت قبل الرسم إن بُدّلت الصفة)
+    const y0 = window.scrollY, r0 = lastSig ? lastSig.split('|')[0] : '', subs0 = changed ? subTabs() : [];
     let old = null;
     if (changed && mob() && !calm()) {
       const v = document.getElementById('view');
@@ -108,9 +116,10 @@
     const um = pUm, dd = pDd, nav = pNav;
     const out = _draw.apply(this, arguments);
     pUm = !!S.um; pDd = !!S.dd; pNav = !!S.nav;
-    if (S.me && mob()) pageHistory(changed, y0);
+    const sub = changed && S.role === r0 && subs0.includes(S.view);
+    if (S.me && mob()) pageHistory(changed, y0, sub);
     lastSig = S.me ? sig() : null;
-    if (old) leave(old.v, old.r);
+    if (old && !sub) leave(old.v, old.r);
     if (mob() && !calm()) {
       if ((S.um && !um) || (S.dd && !dd)) document.querySelectorAll('.dd').forEach(pop);
       if (S.nav && !nav) openSide();

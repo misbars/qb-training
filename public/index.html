@@ -2668,7 +2668,8 @@ function certModal(id){
               `بتاريخ <b style="color:var(--navy);font-weight:600">${fmt(x.date)}</b>`]
              .concat(t?[`بإشراف <b style="color:var(--navy);font-weight:600">${esc(t.name)}</b>`]:[]).join('<span style="color:var(--sand);margin:0 9px">◆</span>');
   mask(`${mHead('شهادة إتمام تدريبي')}<div class="m-b" style="background:var(--sand)">
-   <div id="certbox" style="width:100%;max-width:780px;margin:0 auto;aspect-ratio:297/210;display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--sand);border-radius:12px;overflow:hidden">
+   <div class="cert-fit" style="max-width:780px;margin:0 auto;overflow:hidden">
+   <div id="certbox" style="width:780px;flex:none;transform-origin:100% 0;aspect-ratio:297/210;display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--sand);border-radius:12px;overflow:hidden">
     <div style="height:13px;flex:none;background:var(--navy);background-image:url('/brand-pattern.svg');background-size:48px"></div>
     <div style="position:relative;flex:1;min-height:0;overflow:hidden;padding:20px 38px 18px;display:flex;flex-direction:column">
      <div style="position:absolute;inset:0;background-image:url('/brand-pattern.svg');background-size:180px;opacity:.05"></div>
@@ -2699,9 +2700,9 @@ function certModal(id){
      ${x.demo?`<div style="position:absolute;top:22px;inset-inline-end:30px;font-size:10px;color:#7A5410;background:#FBEFD9;border-radius:99px;padding:3px 11px">شهادة تجريبية</div>`:''}
     </div>
     <div style="height:13px;flex:none;background:var(--navy);background-image:url('/brand-pattern.svg');background-size:48px"></div>
-   </div></div>
+   </div></div></div>
    <div class="m-f"><button class="btn sec" data-act="close">إغلاق</button><button class="btn" data-act="cert-pdf" data-id="${x.id}">تنزيل PDF</button></div>`,'wide');
-  certQr(x.id);
+  certQr(x.id);certFit();
 }
 /* استبيان الرضا (المستوى 1) — منفصل تمامًا عن اختبار التعلّم */
 function rateRows(){return SURVEY_ITEMS.map(([k,l])=>`<div class="rate-row"><span>${l}</span><div class="st" role="radiogroup" aria-label="${l}">${[1,2,3,4,5].map(i=>`<button class="${S._rate.v[k]>=i?'on':''}" data-act="star" data-k="${k}" data-i="${i}" aria-label="${i} من 5">${starSvg}</button>`).join('')}</div></div>`).join('')}
@@ -10883,10 +10884,61 @@ body.has-sanad .content{padding-bottom:108px}
 @media print{#sanad{display:none}}
 `; document.head.appendChild(st) })();
 
+/* ================= الشهادة: تصغيرٌ كامل في الجوال، وPDF بمقاسها الحقيقي ================= */
+// الشهادة مصمَّمة بعرض 780px ونسبة A4 أفقية، وخطوطها ثابتة (الاسم 42px).
+// كانت تأخذ عرض النافذة، فتضيق في الجوال إلى 350px والخطوط على حالها،
+// فيركب الاسمُ الشعار ويخرج سطر التاريخ من الإطار. وكان ملف PDF يُلتقط
+// من الشاشة كما هي، فيخرج من الجوال متداخلًا مثلها.
+// الآن: تُرسم دائمًا بعرضها الحقيقي، وتُصغَّر صورةً واحدة لتسع النافذة،
+// وتُلتقط للـPDF بلا تصغير وتُوضع في صفحة A4 أفقية واحدة.
+const CERT_W = 780;
+
+function certFit() {
+  const w = document.querySelector('#layer .cert-fit'), b = w && w.querySelector('#certbox');
+  if (!b) return;
+  const fit = () => {
+    if (!b.isConnected) { removeEventListener('resize', fit); return }
+    const k = Math.min(1, w.clientWidth / CERT_W);
+    b.style.transform = k < 1 ? `scale(${k})` : '';
+    w.style.height = k < 1 ? Math.ceil(b.offsetHeight * k) + 'px' : '';
+  };
+  fit();
+  addEventListener('resize', fit);
+}
+
+async function certPdf(id) {
+  const el = document.querySelector('#certbox');
+  if (!el) { toast('لا محتوى للتصدير'); return }
+  const name = 'شهادة-' + id + '.pdf';
+  audit('export', 'report', name, 'pdf');
+  try {
+    await Promise.all([loadScript(CDN.h2c), loadScript(CDN.pdf)]);
+    const canvas = await html2canvas(el, {
+      scale: 3, backgroundColor: '#ffffff', useCORS: true,
+      // النسخة الملتقطة وحدها تعود لمقاسها؛ الشاشة لا تتحرك
+      onclone: d => {
+        const b = d.getElementById('certbox'); if (!b) return;
+        b.style.transform = 'none';
+        const w = b.parentElement; if (w) { w.style.height = ''; w.style.overflow = 'visible' }
+      }
+    });
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ orientation: 'l', unit: 'pt', format: 'a4' });
+    const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight(), m = 18;
+    let iw = pw - 2 * m, ih = canvas.height * iw / canvas.width;
+    if (ih > ph - 2 * m) { ih = ph - 2 * m; iw = canvas.width * ih / canvas.height }
+    pdf.addImage(canvas.toDataURL('image/jpeg', .95), 'JPEG', (pw - iw) / 2, (ph - ih) / 2, iw, ih);
+    await saveFile(name, pdf.output('blob'));
+  } catch (e) { toast('تعذّر إنشاء PDF', 'استخدم الطباعة من المتصفح (Ctrl+P) كبديل') }
+}
+
+if (typeof ACT !== 'undefined') ACT['cert-pdf'] = t => certPdf(t.dataset.id);
+
 /* ================= سلاسة الجوال: الانتقال والنوافذ والرجوع والضغط ================= */
 // منقولةٌ من محرّك الحركة في مسبار+، وعلى الجوال وحده (حتى 900px). يُضمّ آخر الملفات لأنه
 // يلفّ draw والنوافذ بعد أن يلفّها غيره.
-//   1) تبديل الصفحة: القديمة تختفي بهدوء، والجديدة تطلع من أعلاها، بلا تمريرٍ يُرى.
+//   1) تبديل القسم من الشريط السفلي: القديمة تختفي سريعًا والجديدة تظهر في إثرها بلا فراغٍ أبيض،
+//      وبلا تمريرٍ يُرى. والتبويب داخل القسم نفسه (سجلي، تعلّم، حسابي) يتبدّل فورًا، والعنوان ثابت.
 //   2) النوافذ تطلع من الأسفل وتُسحب للأسفل فتُغلق وتنزل بهدوء، والصفحة خلفها ثابتة.
 //   3) زر الرجوع في الجوال يغلق النافذة أو يرجع للصفحة السابقة، بدل الخروج من دال.
 //   4) إحساسٌ بالضغط على الأزرار، بدل الوميض الأزرق.
@@ -10923,7 +10975,7 @@ body.has-sanad .content{padding-bottom:108px}
   .mask.fs-keep,.mask.fs-keep>.modal{animation:none!important}
   #layer .modal.fs-drag{transition:none}
   #layer .modal.fs-back{transition:transform .2s ease-out}
-  #view.fs-after .in-up{animation-delay:calc(min(var(--d,0ms),315ms) + 140ms)}
+  #view.fs-after .in-up{animation-delay:calc(min(var(--d,0ms),315ms) + 80ms)}
   .fs-gone,.fs-gone *{animation:none!important;transition:none!important}
   #fs-ghost,#fs-ghost *{pointer-events:none!important}
 }
@@ -10937,11 +10989,17 @@ body.has-sanad .content{padding-bottom:108px}
   const sig = () => (S.role || '') + '|' + (S.view || '');
   let lastSig = null, fromPop = false, pUm = false, pDd = false, pNav = false;
 
-  function pageHistory(changed, y0) {
+  // تبويبات القسم في رأس الصفحة (empGroupBar وtmGroupBar): إن كانت الصفحة الجديدة إحداها
+  // فالتبديل تبويبٌ داخل القسم. ولا يدخل فيه فتح دورةٍ من «تعلّم»: تلك صفحةٌ لها رجوعها.
+  const subTabs = () => { const v = document.getElementById('view'); return v ? [...v.querySelectorAll('.emp-sub[role=tablist] button[data-v]')].map(b => b.dataset.v) : [] };
+
+  function pageHistory(changed, y0, sub) {
     if (fromPop) return;
     const s = { dalView: S.view, role: S.role };
     try {
       if (lastSig === null) history.replaceState(s, '');
+      // التبويب داخل القسم لا يُضاف للرجوع: الرجوع يعود للقسم السابق كما في تطبيقات الجوال
+      else if (changed && sub && !(history.state && history.state.fsSheet)) history.replaceState(s, '');
       else if (changed) {
         // نافذةٌ أُغلقت ثم تبدّلت الصفحة في الضغطة نفسها: سطرها يصير سطر الصفحة الجديدة
         if (history.state && history.state.fsSheet && !L.firstElementChild) history.replaceState(s, '');
@@ -10950,7 +11008,7 @@ body.has-sanad .content{padding-bottom:108px}
     } catch (e) { }
   }
 
-  // الصفحة القديمة تبقى في مكانها لحظةً فوق الجديدة وتختفي، والجديدة تطلع بعدها
+  // الصفحة القديمة تبقى في مكانها لحظةً وتختفي سريعًا، والجديدة تظهر في إثرها قبل أن يفرغ المكان
   function leave(v, r) {
     const nv = document.getElementById('view');
     if (!nv || nv === v) return;
@@ -10960,10 +11018,10 @@ body.has-sanad .content{padding-bottom:108px}
     nv.after(v);
     nv.classList.add('fs-after');
     // العنوان وما ليس بطاقةً لا تحرّكه navpill، فتظهر الصفحة الجديدة كلها بعد أن تخلي القديمة مكانها
-    nv.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 140, easing: 'ease-out', fill: 'backwards' });
+    nv.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: 80, easing: 'cubic-bezier(0,0,.2,1)', fill: 'backwards' });
     let gone = false;
     const done = () => { if (!gone) { gone = true; v.remove() } };
-    const a = v.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-8px)' }], { duration: 150, easing: 'ease-in', fill: 'forwards' });
+    const a = v.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-6px)' }], { duration: 100, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
     a.finished.then(done, done); setTimeout(done, 450);
   }
 
@@ -10980,7 +11038,8 @@ body.has-sanad .content{padding-bottom:108px}
   const _draw = draw;
   draw = function () {
     const now = S.me ? sig() : null, changed = lastSig !== null && now !== null && now !== lastSig;
-    const y0 = window.scrollY;
+    // الصفة التي رُسمت بها الصفحة السابقة (S.role تكون قد تغيّرت قبل الرسم إن بُدّلت الصفة)
+    const y0 = window.scrollY, r0 = lastSig ? lastSig.split('|')[0] : '', subs0 = changed ? subTabs() : [];
     let old = null;
     if (changed && mob() && !calm()) {
       const v = document.getElementById('view');
@@ -10993,9 +11052,10 @@ body.has-sanad .content{padding-bottom:108px}
     const um = pUm, dd = pDd, nav = pNav;
     const out = _draw.apply(this, arguments);
     pUm = !!S.um; pDd = !!S.dd; pNav = !!S.nav;
-    if (S.me && mob()) pageHistory(changed, y0);
+    const sub = changed && S.role === r0 && subs0.includes(S.view);
+    if (S.me && mob()) pageHistory(changed, y0, sub);
     lastSig = S.me ? sig() : null;
-    if (old) leave(old.v, old.r);
+    if (old && !sub) leave(old.v, old.r);
     if (mob() && !calm()) {
       if ((S.um && !um) || (S.dd && !dd)) document.querySelectorAll('.dd').forEach(pop);
       if (S.nav && !nav) openSide();
