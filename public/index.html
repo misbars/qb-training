@@ -2660,7 +2660,7 @@ function vRecord(){
   <div class="card pad"><h3 style="margin-bottom:16px">الإنجازات والشهادات</h3>${L.length?`<div class="tl">${L.map(x=>{const sv=surveyOf(u.id,x.kind,x.refId);const t=x.kind==='l'?trainerById((libById(x.refId)||{}).trainerId):trainerById((courseById(x.refId)||{}).trainerId);
    return `<div class="tl-i"><div class="row between wrap" style="gap:10px"><div><b style="color:var(--navy);font-weight:600;font-size:16px">${esc(titleOf(x.kind,x.refId))}</b> ${demoTag(x)}<div class="small muted">${esc((t||{}).name||'')} · ${fmt(x.date)} · <span class="num">${num(x.hours)}</span> ساعات · ${x.kind==='l'?'مكتبة إلكترونية':'دورة'}</div></div>
    <div class="row center" style="gap:10px">${sv?`<span class="small muted">تقييمك</span>${stars(surveyPct(sv)/20)}`:`<button class="btn gold sm" data-act="rate" data-kind="${x.kind}" data-id="${x.refId}">${ico('smile')}قيّم</button>`}</div></div>
-   <div class="cert" style="margin-top:10px"><span class="seal">${ico('award')}</span><div style="flex:1"><b style="color:var(--navy);font-weight:600">شهادة إتمام</b><div class="small muted">رقم الشهادة: <span class="num">${esc(x.cert)}</span></div></div><button class="btn ghost sm" data-act="cert" data-id="${x.id}">عرض</button></div></div>`}).join('')}</div>`:teachBox('award','ما عندك إنجاز مسجّل بعد','أول ما تُعتمد لك دورة أو شهادة بتظهر هنا برقمها وتاريخها، وتُحتسب ساعاتها في رصيدك.','track','افتح مساري التدريبي')}</div>`;
+   <div class="cert" style="margin-top:10px"><span class="seal">${ico('award')}</span><div style="flex:1"><b style="color:var(--navy);font-weight:600">شهادة إتمام</b><div class="small muted">رقم الشهادة: <span class="num">${esc(x.cert)}</span></div></div><div class="bd-acts"><button class="btn ghost sm" data-act="cert" data-id="${x.id}">عرض</button>${!x.pending&&x.cert&&typeof bdBtn==='function'?bdBtn(x.id):''}</div></div></div>`}).join('')}${typeof bdTrackRows==='function'?bdTrackRows(u.id):''}</div>`:typeof bdTrackRows==='function'&&bdTrackRows(u.id)?`<div class="tl">${bdTrackRows(u.id)}</div>`:teachBox('award','ما عندك إنجاز مسجّل بعد','أول ما تُعتمد لك دورة أو شهادة بتظهر هنا برقمها وتاريخها، وتُحتسب ساعاتها في رصيدك.','track','افتح مساري التدريبي')}</div>`;
 }
 function certModal(id){
   const x=DB.completions.find(c=>c.id===id);if(!x)return;const u=U(x.userId);const t=x.kind==='l'?trainerById((libById(x.refId)||{}).trainerId):trainerById((courseById(x.refId)||{}).trainerId);
@@ -2771,7 +2771,7 @@ function vLibrary(){
    <div class="meta"><span>${ico('user')}${esc(t?t.name:'—')}</span><span>${ico('layers')}<b class="num" style="font-weight:500">${allLessons(l).length}</b> دروس</span><span>${ico('clock')}${mmss(libDuration(l))} د</span><span>${ico('award')}<b class="num" style="font-weight:500">${num(l.creditHours)}</b> س معتمدة</span></div>
    <div class="small muted" style="line-height:1.8">${esc(l.desc)}</div>
    <div><div class="pbar ${done?'ok':''}"><i style="width:${done?100:pc}%"></i></div><div class="small muted" style="margin-top:4px">${done?'أنجزتها واجتزت الاختبار':started?`<span class="num">${pc}%</span> من الدروس الإلزامية`:'لم تبدأ بعد'}</div></div>
-   <div class="foot"><span class="tag ${done?'ok':''}">${SRC_AR[l.source]}</span>${libEnrOf(u.id,l.id)||done||started?`<button class="btn sm" data-act="openlib" data-id="${l.id}">${done?'مراجعة':started?'متابعة':'ابدأ'}</button>`:`<button class="btn sm gold" data-act="libreg" data-id="${l.id}">سجّل في الدورة</button>`}</div></div></article>`}).join('')}</div>`:`<div class="card empty">${ico('video')}<div>لا توجد دورات منشورة بعد.</div></div>`}`;
+   <div class="foot"><span class="tag ${done?'ok':''}">${SRC_AR[l.source]}</span>${libEnrOf(u.id,l.id)||done||started?`<button class="btn sm" data-act="openlib" data-id="${l.id}">${done?'مراجعة':started?'متابعة':'ابدأ'}</button>`:`<button class="btn sm gold" data-act="libreg" data-id="${l.id}">سجّل في الدورة</button>`}<button class="btn ghost sm dl-sh" data-act="dl-share-lib" data-id="${l.id}" aria-label="شارك رابط الدورة" title="شارك رابط الدورة">${ico('share')}</button></div></div></article>`}).join('')}</div>`:`<div class="card empty">${ico('video')}<div>لا توجد دورات منشورة بعد.</div></div>`}`;
 }
 function openLib(id){
   const lib=libById(id);if(!lib||!libVisible(lib)){toast('الدورة غير متاحة');return}
@@ -2957,7 +2957,7 @@ async function doSubmitExam(){
   catch(e){toast('تعذّر الإرسال',errMsg(e,'تحقّق من اتصالك ثم أعد المحاولة'));closeLayer();draw();return}
   await poll();
   S._exam=null;const st=examState(S.me,lib);
-  mask(`${mHead(r.passed?'اجتزت الاختبار':'لم تبلغ درجة النجاح',esc(lib.title))}<div class="m-b" style="text-align:center"><div style="font-size:54px;font-weight:600;color:${r.passed?'var(--ok)':'var(--clay)'}" class="num">${r.score}%</div><p class="muted">الدرجة المطلوبة <span class="num">${st.passScore}%</span></p>${r.passed?`<p style="margin-top:10px">أُصدرت شهادتك رقم <b class="num">${r.completion.cert}</b> وأُضيفت <b class="num">${num(r.completion.hours)}</b> ساعات إلى سجلك.</p>`:`<p style="margin-top:10px">${st.open?`يمكنك إعادة المحاولة (متبقي <b class="num">${st.maxA-st.attempts}</b>).`:esc(st.reason)}</p>`}</div><div class="m-f"><button class="btn sec" data-act="close-draw">إغلاق</button>${r.passed?`<button class="btn gold" data-act="rate" data-kind="l" data-id="${lib.id}">قيّم الدورة</button><button class="btn" data-act="cert" data-id="${r.completion.id}">عرض الشهادة</button>`:''}</div>`);
+  mask(`${mHead(r.passed?'اجتزت الاختبار':'لم تبلغ درجة النجاح',esc(lib.title))}<div class="m-b" style="text-align:center"><div style="font-size:54px;font-weight:600;color:${r.passed?'var(--ok)':'var(--clay)'}" class="num">${r.score}%</div><p class="muted">الدرجة المطلوبة <span class="num">${st.passScore}%</span></p>${r.passed?`<p style="margin-top:10px">أُصدرت شهادتك رقم <b class="num">${r.completion.cert}</b> وأُضيفت <b class="num">${num(r.completion.hours)}</b> ساعات إلى سجلك.</p>`:`<p style="margin-top:10px">${st.open?`يمكنك إعادة المحاولة (متبقي <b class="num">${st.maxA-st.attempts}</b>).`:esc(st.reason)}</p>`}</div><div class="m-f"><button class="btn sec" data-act="close-draw">إغلاق</button>${r.passed?`<button class="btn gold" data-act="rate" data-kind="l" data-id="${lib.id}">قيّم الدورة</button><button class="btn" data-act="cert" data-id="${r.completion.id}">عرض الشهادة</button>${!r.completion.pending&&r.completion.cert&&typeof bdBtn==='function'?bdBtn(r.completion.id).replace('btn ghost sm','btn sec'):''}`:''}</div>`);
 }
 function preTest(libId){
   const lib=libById(libId);
@@ -9403,6 +9403,750 @@ window.addEventListener('hashchange',()=>{
   else return;
   draw();window.scrollTo({top:0});
 });
+
+/* ================= المشاركة والتصاميم الجاهزة للنشر =================
+   الدفعة الأولى من أفكار «تمثّل» (اعتمدها صاحب المشروع 2026-12-17):
+   - الروابط المباشرة (#19): ‎/c/<دورة> و‎/l/<دورة مسجّلة> و‎/go/<اختصار>.
+     يُقرأ الرابط قبل الإقلاع ويُحفظ حتى يدخل صاحبه، ثم يفتح هدفه نفسه لا الرئيسية.
+     والخادم هو الحَكَم: ما لا يصل المستخدمَ بعد readFilter لا يجده الرابط، فيُقال له ذلك.
+   - شريط المشاركة (shareRow) ونافذتها (shareModal): شارك، انسخ الرابط، واتساب.
+   - نافذة «تصميم للنشر» (posterModal) بقالبٍ واحد (dpPoster) تستعمله الصفات:
+     فكرة المنجم (#5)، إعلان الدورة برمز (#6)، بطاقة الإنجاز (#9).
+   الاستعمال من الصفات: انظر posterModal وdpPoster وdpQr أدناه، ولا تكرّر القالب. */
+
+Object.assign(IC, {
+  link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+  share: '<path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>',
+  copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>'
+});
+
+/* ---------- الروابط المباشرة ---------- */
+const DL_RE = /^\/(c|l|go)\/([A-Za-z0-9_-]{1,80})\/?$/;
+const DL_WHAT = { c: 'الدورة', l: 'الدورة المسجّلة' };
+function dalLink(k, id) { return location.origin + '/' + k + '/' + encodeURIComponent(id) }
+function dlStored() { try { return JSON.parse(sessionStorage.getItem('dal.deep') || 'null') } catch (e) { return null } }
+function dlClear() { S.deep = null; try { sessionStorage.removeItem('dal.deep') } catch (e) { } }
+
+/* يُقرأ مرةً عند التحميل، قبل الإقلاع: يُحفظ الهدف ويُعاد العنوان إلى «/» حتى لا يُفتح
+   ثانيةً بالتحديث، ويُذهب بالزائر إلى الدخول مباشرةً بدل الواجهة التعريفية. */
+(function dlRead() {
+  const m = location.pathname.match(DL_RE); if (!m) return;
+  const d = { k: m[1], id: m[2] };
+  S.deep = d;
+  try { sessionStorage.setItem('dal.deep', JSON.stringify(d)) } catch (e) { }
+  try { history.replaceState(null, '', '/' + location.search + location.hash) } catch (e) { }
+  S.gate = 'login';
+})();
+
+/* بعد الدخول (ومنه الإقلاع بجلسةٍ قائمة) يُفتح الهدف */
+{
+  const _dlLogin = doLogin;
+  doLogin = function (id) { _dlLogin(id); if (S.me && (S.deep || dlStored())) setTimeout(dlOpen, 30) };
+}
+/* سطرٌ في بطاقة الدخول يطمئن صاحب الرابط أن ما أُرسل له سيفتح */
+{
+  const _dlLogView = loginView;
+  loginView = function () {
+    const h = _dlLogView(), d = S.deep;
+    if (!d || S.booting || !DL_WHAT[d.k]) return h;
+    return h.replace('<p class="lg-err"', `<p class="dl-lg-deep">${ico('link')}<span>سجّل دخولك، وتنفتح لك ${DL_WHAT[d.k]} اللي وصلك رابطها.</span></p><p class="lg-err"`);
+  };
+}
+
+function dlOpen() {
+  const d = S.deep || dlStored(); dlClear();
+  if (!d || !S.me) return;
+  const miss = t => toast(t, 'قد تكون انتهت أو حُذفت، أو ما هي ضمن ما يظهر لحسابك');
+  if (d.k === 'c') {
+    const c = courseById(d.id);
+    if (!c || !inc(c)) return miss('ما لقينا الدورة اللي في الرابط');
+    if (canView('opportunities')) go('opportunities');
+    detailModal(c.id);
+  } else if (d.k === 'l') {
+    const l = libById(d.id);
+    if (!l || !libVisible(l)) return miss('ما لقينا الدورة المسجّلة اللي في الرابط');
+    const u = ME();
+    // الموظف لا يدخل المشغّل قبل التسجيل: نوصله لبطاقتها في المكتبة ونبرزها
+    if (u.roles.includes('employee') && !libEnrOf(u.id, l.id) && !libPassed(u.id, l.id)) {
+      go('library');
+      setTimeout(() => {
+        const b = document.querySelector(`.lib-grid [data-id="${CSS.escape(l.id)}"]`), a = b && b.closest('article');
+        if (a) { a.scrollIntoView({ block: 'center', behavior: 'smooth' }); a.classList.add('dl-hit') }
+        toast('هذي الدورة اللي وصلك رابطها', 'سجّل فيها، ثم ابدأ المشاهدة');
+      }, 80);
+    } else openLib(l.id);
+  } else if (d.k === 'go') dlShortcut(d.id);
+}
+
+/* اختصارات الضغط المطوّل على أيقونة التطبيق (#3): ‎/go/<اسم> في manifest.webmanifest */
+function dlShortcut(v) {
+  if (v === 'inbox' && canView('inbox')) return go('inbox');
+  if (v === 'record' && canView('record')) return go('record');
+  if (v === 'add' && canView('devp') && ACT['emp-add-go']) return ACT['emp-add-go']({ dataset: { k: 'ext' } });
+  if (v === 'sanad') {
+    if (ACT['sanad-open'] && document.querySelector('.ai-fab')) return ACT['sanad-open']();
+    return toast('سَنَد غير متاح لحسابك الآن');
+  }
+}
+
+/* ---------- المشاركة ---------- */
+const DLS = {};
+function dlKey(o) { const k = 's' + Math.random().toString(36).slice(2, 9); DLS[k] = o; return k }
+function dlText(o) { return (o.text || o.title || '') + '\n' + o.url }
+/* شريطٌ يوضع في آخر نافذةٍ أو بطاقة: o = { url, title, text, label } */
+function shareRow(o) {
+  const k = dlKey(o);
+  return `<div class="dl-share"><b>${ico('link')}${esc(o.label || 'شاركها')}</b><div class="dl-share-b">${navigator.share ? `<button class="btn sm" data-act="dl-native" data-s="${k}">${ico('share')}شارك</button>` : ''}<button class="btn sm sec" data-act="dl-copy" data-s="${k}">${ico('copy')}انسخ الرابط</button><button class="btn sm sec" data-act="dl-wa" data-s="${k}">${ico('msg')}واتساب</button></div></div>`;
+}
+/* نافذةٌ للمشاركة حين لا تكون نافذةٌ مفتوحة (بطاقات المكتبة) */
+function shareModal(o) {
+  mask(`${mHead(esc(o.label || 'شاركها'), esc(o.title || ''))}<div class="m-b"><p class="dl-share-p">أرسل الرابط لزملائك، ولما يضغطونه تنفتح لهم ${esc(o.what || 'الصفحة')} نفسها في دال بعد الدخول.</p><div class="dl-url"><bdi>${esc(o.url)}</bdi></div>${shareRow(o).replace('<div class="dl-share">', '<div class="dl-share flat">')}</div>`, 'dl-share-m');
+}
+async function dlCopy(text, done) {
+  try { await navigator.clipboard.writeText(text); toast(done || 'نُسخ الرابط') }
+  catch (e) {
+    const t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(t); t.select(); let ok = false; try { ok = document.execCommand('copy') } catch (e2) { } t.remove();
+    toast(ok ? (done || 'نُسخ الرابط') : 'تعذّر النسخ', ok ? '' : text);
+  }
+}
+function dlWa(text) { window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener') }
+Object.assign(ACT, {
+  'dl-native'(t) { const o = DLS[t.dataset.s]; if (!o) return; navigator.share({ title: o.title, text: o.text || o.title, url: o.url }).catch(() => { }) },
+  'dl-copy'(t) { const o = DLS[t.dataset.s]; if (o) dlCopy(o.url) },
+  'dl-wa'(t) { const o = DLS[t.dataset.s]; if (o) dlWa(dlText(o)) },
+  'dl-share-lib'(t) {
+    const l = libById(t.dataset.id); if (!l) return;
+    shareModal({ url: dalLink('l', l.id), title: l.title, text: `دورة «${l.title}» المسجّلة في منصة دال`, label: 'شارك الدورة', what: 'الدورة' });
+  }
+});
+
+/* نافذة الدورة: شريط «شارك الدورة» في آخرها */
+{
+  const _dlDetail = detailModal;
+  detailModal = function (id) {
+    _dlDetail(id);
+    const c = courseById(id), b = document.querySelector('#layer .modal .m-b');
+    if (c && b && !b.querySelector('.dl-share')) b.insertAdjacentHTML('beforeend', shareRow({ url: dalLink('c', c.id), title: c.title, text: `دورة «${c.title}» في منصة دال`, label: 'شارك الدورة' }));
+  };
+}
+
+/* ---------- التصميم الجاهز للنشر ----------
+   dpPoster(o): مربّعٌ بهوية الجمعية (يُصدَّر 1080×1080). كل النصوص تُمرَّر مهرَّبة بـ esc:
+     paper   فاتح بدل الكحلي
+     tall    طوليٌّ لحالة الواتساب (1080×1920) بدل المربّع
+     kick    كلمةٌ صغيرة ذهبية فوق العنوان (مثل «من منجم الأفكار»)
+     title   عنوانٌ بخط زنبرك
+     quote   نصٌّ أطول (فكرة، اقتباس)
+     who     سطرٌ تحت النص (الاسم والصفة)
+     mid     HTML إضافي داخل الوسط (أرقام، dpQr، صفوف)
+     foot    يمين التذييل، والعنوان يسارُه (أو url بدل النطاق)
+   dpQr(url, size): رمزٌ يُرسم بعد فتح النافذة (يُحمَّل qrcodejs عند الحاجة).
+   posterModal(o): النافذة كلها:
+     title, sub         رأس النافذة
+     chips              [{ k, items: [[قيمة, نص], …] }] خيارات تعيد رسم التصميم
+     st                 القيم الأولى للخيارات { k: قيمة }
+     render(st)         يعيد dpPoster(...) حسب الخيارات
+     text(st)           نص المشاركة (يُنسخ ويُرسل مع الصورة)
+     file               اسم ملف الصورة بلا امتداد
+     audit              [kind, id, label] اختياري: يُسجَّل عند التنزيل والإرسال */
+function dpPoster({ paper = false, tall = false, kick = '', title = '', quote = '', who = '', mid = '', foot = 'منصة دال · تحفيظ بريدة', url = '' } = {}) {
+  return `<div class="dp-poster${paper ? ' paper' : ''}${tall ? ' tall' : ''}" dir="rtl"><div class="dp-pt"></div>
+<div class="dp-top"><img src="${paper ? '/dal-navy.svg' : '/dal-white.svg'}" alt=""><span>جمعية تحفيظ القرآن الكريم ببريدة</span></div>
+<div class="dp-mid">${kick ? `<div class="dp-kick">${kick}</div>` : ''}${title ? `<h4>${title}</h4>` : ''}${quote ? `<div class="dp-q">${quote}</div>` : ''}${who ? `<div class="dp-who">${who}</div>` : ''}${mid}</div>
+<div class="dp-foot"><span>${foot}</span><bdi class="num">${esc(url || location.host)}</bdi></div><div class="dp-band"></div></div>`;
+}
+function dpQr(url, size = 92) { return `<span class="dp-qr" data-url="${esc(url)}" data-s="${+size || 92}" style="width:${+size || 92}px;height:${+size || 92}px"></span>` }
+const DP = { o: null, st: {} };
+function posterModal(o) {
+  DP.o = o; DP.st = Object.assign({}, o.st || {});
+  const chips = (o.chips || []).map(g => `<div class="dp-chips" role="group">${g.items.map(([v, l]) => `<button class="dp-chip${DP.st[g.k] === v ? ' on' : ''}" data-act="dp-opt" data-k="${esc(g.k)}" data-v="${esc(v)}" aria-pressed="${DP.st[g.k] === v}">${esc(l)}</button>`).join('')}</div>`).join('');
+  mask(`${mHead(esc(o.title || 'تصميم للنشر'), o.sub ? esc(o.sub) : '')}<div class="m-b dp-b">${chips ? `<div class="dp-opts">${chips}</div>` : ''}<div class="dp-stage" id="dp_stage">${o.render(DP.st)}</div></div>
+<div class="m-f"><button class="btn" data-act="dp-save">${ico('download')}نزّل الصورة</button><button class="btn sec" data-act="dp-send">${ico('msg')}<span class="dp-l">أرسلها بالواتساب</span><span class="dp-s">واتساب</span></button><button class="btn sec" data-act="dp-copy">${ico('copy')}انسخ النص</button></div>`, 'dp-modal');
+  dpAfter();
+}
+/* التصميم مرسومٌ بمقاسه الحقيقي (420) ويُصغَّر كله في الشاشة الضيقة، فما يُرى هو ما يُنزَّل */
+function dpFit() {
+  const s = $('#dp_stage'), p = s && s.querySelector('.dp-poster'); if (!p) return;
+  const h = p.offsetHeight, set = k => { p.style.transformOrigin = 'top center'; p.style.transform = k < 1 ? `scale(${k})` : ''; s.style.height = Math.round(h * k) + 'px' };
+  let k = Math.min(1, s.clientWidth / 420); set(k);
+  // الطولي يُصغَّر أيضًا حتى تتّسع النافذة كلها في الشاشة بلا تمرير
+  const m = s.closest('.modal');
+  if (m && h > 420) {
+    const q = c => { const e = m.querySelector(c); return e ? e : null }, mb = q('.m-b');
+    const extra = (q('.m-h') || {}).offsetHeight + (q('.m-f') || {}).offsetHeight + (mb ? mb.scrollHeight - s.offsetHeight : 0);
+    const avail = innerHeight * .9 - extra; if (h * k > avail) set(Math.max(.4, avail / h));
+  }
+}
+addEventListener('resize', () => { if (DP.o && $('#dp_stage')) dpFit() });
+async function dpAfter() {
+  dpFit();
+  const q = [...document.querySelectorAll('#dp_stage .dp-qr[data-url]')]; if (!q.length) return;
+  try {
+    await loadScript(CDN.qr);
+    q.forEach(el => { if (!el.isConnected) return; el.innerHTML = ''; const s = +el.dataset.s || 92; new QRCode(el, { text: el.dataset.url, width: s * 3, height: s * 3, colorDark: '#072C49', colorLight: '#FFFFFF', correctLevel: QRCode.CorrectLevel.M }) });
+  } catch (e) { q.forEach(el => { el.classList.add('off') }) }
+}
+/* يُصوَّر نسخةً بمقاسٍ ثابت (420) خارج الشاشة، فتخرج الصورة واحدةً من الجوال والكمبيوتر */
+async function dpCanvas() {
+  const src = document.querySelector('#dp_stage .dp-poster'); if (!src) throw new Error('no poster');
+  await loadScript(CDN.h2c); if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  const wrap = document.createElement('div'); wrap.className = 'dp-shot';
+  const cl = src.cloneNode(true); wrap.appendChild(cl); document.body.appendChild(wrap);
+  const sc = src.querySelectorAll('canvas'), dc = cl.querySelectorAll('canvas');
+  sc.forEach((c, i) => { if (dc[i]) { dc[i].width = c.width; dc[i].height = c.height; dc[i].getContext('2d').drawImage(c, 0, 0) } });
+  // شعارٌ SVG بلا عرضٍ وارتفاع يرسمه html2canvas بمقاسٍ افتراضي فينقصّ: نعطيه مقاسه من viewBox
+  for (const im of cl.querySelectorAll('img[src$=".svg"]')) {
+    try {
+      let t = await (await fetch(im.getAttribute('src'))).text();
+      const vb = t.match(/viewBox="[\d.]+ [\d.]+ ([\d.]+) ([\d.]+)"/);
+      if (vb && !/<svg[^>]*\swidth=/.test(t)) t = t.replace('<svg', `<svg width="${vb[1]}" height="${vb[2]}"`);
+      im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(t);
+      await im.decode().catch(() => { });
+    } catch (e) { }
+  }
+  try { return await html2canvas(cl, { scale: 1080 / cl.offsetWidth, backgroundColor: null, useCORS: true, logging: false }) }
+  finally { wrap.remove() }
+}
+async function dpFile() {
+  const cv = await dpCanvas();
+  const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+  return new File([blob], (DP.o.file || 'dal') + '.png', { type: 'image/png' });
+}
+const dpTouch = () => matchMedia('(pointer:coarse)').matches;
+function dpAudit(how) { const a = DP.o && DP.o.audit; if (a) audit('poster.' + how, a[0], a[1], a[2] || '') }
+function dpBusy(t, on) { if (!t) return; t.disabled = on; t.classList.toggle('busy', on) }
+Object.assign(ACT, {
+  'dp-opt'(t) {
+    if (!DP.o) return; DP.st[t.dataset.k] = t.dataset.v;
+    t.parentElement.querySelectorAll('.dp-chip').forEach(b => { const on = b === t; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on) });
+    const s = $('#dp_stage'); if (s) { s.innerHTML = DP.o.render(DP.st); dpAfter() }
+  },
+  async 'dp-save'(t) {
+    dpBusy(t, true);
+    try {
+      const f = await dpFile();
+      // في الجوال تُفتح لوحة المشاركة («احفظ الصورة» أو أي تطبيق)، وفي الكمبيوتر تنزل الصورة
+      if (dpTouch() && navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f] }).catch(() => { });
+      else await saveFile(f.name, f);
+      dpAudit('save');
+    } catch (e) { toast('تعذّر تجهيز الصورة', 'تحقّق من اتصالك ثم أعد المحاولة') }
+    dpBusy(t, false);
+  },
+  async 'dp-send'(t) {
+    if (!DP.o) return; const text = DP.o.text ? DP.o.text(DP.st) : '';
+    dpBusy(t, true);
+    try {
+      const f = await dpFile();
+      if (dpTouch() && navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], text }).catch(() => { });
+      else { await saveFile(f.name, f); dlWa(text); toast('نزلت الصورة', 'أرفقها في محادثة الواتساب اللي انفتحت') }
+      dpAudit('send');
+    } catch (e) { if (text) dlWa(text); toast('تعذّر تجهيز الصورة', 'أرسلنا النص وحده') }
+    dpBusy(t, false);
+  },
+  'dp-copy'() { if (DP.o && DP.o.text) dlCopy(DP.o.text(DP.st), 'نُسخ النص') }
+});
+
+(() => {
+  const st = document.createElement('style'); st.textContent = `
+/* الروابط المباشرة والمشاركة */
+.dl-lg-deep{display:flex;align-items:flex-start;gap:8px;margin:2px 0 12px;padding:11px 14px;border-radius:12px;background:#EAF6F9;color:#0B3A5E;font-size:14.5px;line-height:1.7;font-weight:600}
+.dl-lg-deep .i{width:18px;height:18px;color:#007497;margin-top:3px}
+.dl-share{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;margin-top:18px;padding:14px 16px;border-radius:16px;background:#F6F3EE;border:1px solid #ECE6DD}
+.dl-share.flat{margin-top:14px;justify-content:center}
+.dl-share.flat>b{display:none}
+.dl-share>b{display:inline-flex;align-items:center;gap:8px;color:#072C49;font-weight:700;font-size:15px;word-spacing:.12em}
+.dl-share>b .i{width:18px;height:18px;color:#007497}
+.dl-share-b{display:flex;gap:8px;flex-wrap:wrap}
+.dl-share-b .btn .i{width:17px;height:17px}
+.dl-share .btn.sec{background:#fff;border:1px solid #E3DCCF;color:#072C49}
+.dl-share .btn.sec:hover{border-color:#007497;color:#007497}
+.dl-share-p{color:#47596A;line-height:1.9;margin:0 0 12px}
+.dl-url{direction:ltr;text-align:left;font-size:14px;color:#0B3A5E;background:#fff;border:1px solid #E3DCCF;border-radius:12px;padding:10px 14px;overflow-wrap:anywhere}
+.lib-grid article.dl-hit{box-shadow:0 0 0 3px #DEA470,0 14px 34px rgba(7,44,73,.12);transition:box-shadow .3s}
+.opp .foot:has(.dl-sh){justify-content:flex-start}
+.opp .foot:has(.dl-sh)>.tag{margin-inline-end:auto}
+.opp .foot .dl-sh{padding-inline:10px}
+.opp .foot .dl-sh .i{width:18px;height:18px;margin:0}
+
+/* التصميم الجاهز للنشر */
+.dp-opts{display:flex;flex-wrap:wrap;gap:10px 16px;justify-content:center;margin-bottom:16px}
+.dp-chips{display:inline-flex;gap:6px;padding:4px;border-radius:99px;background:#F6F3EE}
+.dp-chip{border:0;background:transparent;color:#072C49;font:inherit;font-weight:600;font-size:14.5px;padding:8px 16px;border-radius:99px;cursor:pointer;white-space:nowrap;min-height:38px}
+.dp-chip.on{background:#072C49;color:#fff}
+.dp-stage{display:flex;justify-content:center;overflow:visible}
+.dp-poster{position:relative;width:420px;height:420px;flex:none;border-radius:18px;overflow:hidden;color:#fff;box-sizing:border-box;
+ background:radial-gradient(120% 70% at 85% 0%,rgba(157,218,229,.22),rgba(157,218,229,0) 60%),linear-gradient(170deg,#0C3A5E,#072C49);
+ display:flex;flex-direction:column;padding:30px 30px 22px;box-shadow:0 18px 40px rgba(7,44,73,.28);word-spacing:.08em;text-align:right}
+.dp-poster.tall{height:747px;padding:58px 34px 34px}
+.dp-poster.tall .dp-mid{justify-content:center;gap:4px}
+.dp-poster.paper{background:radial-gradient(110% 60% at 15% 0%,rgba(222,164,112,.20),rgba(222,164,112,0) 60%),#F6F3EE;color:#072C49}
+.dp-poster .dp-pt{position:absolute;inset:0;background:url(/brand-pattern.svg) center/120px;opacity:.06;pointer-events:none}
+.dp-poster.paper .dp-pt{background-image:url(/brand-mesh-l.svg);opacity:.05}
+.dp-top{display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative}
+.dp-top img{height:34px;width:auto}
+.dp-top span{font-size:12.5px;font-weight:700;color:#9DDAE5}
+.dp-poster.paper .dp-top span{color:#007497}
+.dp-mid{flex:1;display:flex;flex-direction:column;justify-content:center;position:relative;min-height:0}
+.dp-kick{color:#DEA470;font-weight:800;font-size:14px;margin-bottom:10px}
+.dp-poster.paper .dp-kick{color:#B9773F}
+.dp-poster h4{font-family:Zunburk,Huwiya;font-weight:900;font-size:30px;line-height:1.35;margin:0;color:#fff;word-spacing:.05em}
+.dp-poster.paper h4{color:#072C49}
+.dp-q{font-size:21px;line-height:1.75;font-weight:700;color:#fff}
+.dp-poster.paper .dp-q{color:#072C49}
+.dp-who{margin-top:14px;font-size:14px;color:#9DDAE5;font-weight:600}
+.dp-poster.paper .dp-who{color:#47596A}
+.dp-foot{position:relative;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;color:rgba(255,255,255,.65);border-top:1px solid rgba(255,255,255,.14);padding-top:12px}
+.dp-poster.paper .dp-foot{color:#78889A;border-color:#E3DCCF}
+.dp-band{position:absolute;inset-inline:0;bottom:0;height:6px;background:linear-gradient(90deg,#DEA470,#9DDAE5,#007497)}
+.dp-big{font-family:Zunburk,Huwiya;font-weight:900;color:#DEA470;line-height:1}
+.dp-qr{display:inline-block;background:#fff;border-radius:10px;padding:6px;box-sizing:content-box;flex:none}
+.dp-qr canvas,.dp-qr img{width:100%!important;height:100%!important;display:block}
+.dp-qr canvas{display:none!important}
+.dp-qr.off{display:none}
+.dp-shot{position:fixed;left:-10000px;top:0;width:420px;direction:rtl}
+.dp-shot .dp-poster{transform:none!important;box-shadow:none;border-radius:0}
+.dp-modal .m-f{flex-wrap:wrap}
+.dp-modal .dp-s{display:none}
+.dp-modal .m-f .btn.busy{opacity:.6;pointer-events:none}
+@media (max-width:600px){
+ .dp-modal .dp-chip{min-height:44px}
+ .dp-modal .m-f .btn{flex:1 1 calc(50% - 10px)!important;width:auto;min-height:46px;justify-content:center}
+ .dp-modal .m-f .btn:first-child{flex-basis:100%!important}
+ .dp-modal .dp-l{display:none}
+ .dp-modal .dp-s{display:inline}
+ .dl-share{padding:14px}
+ .dl-share-b{width:100%}
+ .dl-share-b .btn{flex:1 1 0;min-height:44px;justify-content:center}
+}`;
+  document.head.appendChild(st);
+})();
+
+/* ================= تصاميم إدارة التدريب للنشر =================
+   الدفعة الأولى من أفكار «تمثّل» (اعتمدها صاحب المشروع 2026-12-17)، نصيب إدارة التدريب:
+   - #5 فكرة من المنجم تصير تصميمًا للنشر: زرّ «صمّمها للنشر» على الفكرة المضيئة
+     (التي ردّت عليها إدارة التدريب)، لإدارة التدريب وحدها.
+   - #6 إعلان دورة بتصميمٍ جاهز ورمزٍ يفتحها: زرّ «تصميم إعلان» في صفّ كل دورة متاحة.
+   القالب والنافذة من share.js (posterModal وdpPoster وdpQr وdalLink)، ولا كتابة في الخادم:
+   ما يُكتب سطرٌ في سجل التدقيق عند التنزيل والإرسال، يكتبه posterModal نفسه.
+
+   الخصوصية: الفكرة المرسلة «بدون اسم» لا يظهر فيها اسمٌ ولا مسمّى أبدًا، ولا يُعرض
+   خيار «باسمه». والحكم بـ c.anon لا بغياب userId: صاحب الفكرة المجهولة يرى معرّفه
+   في صفّه، فلو كان هو من في إدارة التدريب لظهر اسمه لو حُكم بالمعرّف. */
+(function () {
+  const isTM = () => ((ME() || {}).roles || []).includes('trainmgr');
+
+  /* ---------- ملاءمة النص: يصغر درجةً درجة حتى يتّسع، ولا يُقصّ بنقاط ----------
+     تعمل على ما يُرسم في النافذة قبل أن يُصغَّر كله للجوال، فما يُرى هو ما يُنزَّل
+     (dpCanvas ينسخ العنصر بمقاساته). وتخصّ تصاميم هذا الملف وحدها (o.fit). */
+  const FIT = { q: [21, 20, 19, 18, 17, 16, 15, 14, 13], qt: [21, 20, 19, 18, 17, 16, 15, 14, 13, 12], h: [30, 28, 26, 24, 22, 20] };
+  const over = p => { const m = p.querySelector('.dp-mid'); return m && m.scrollHeight > m.clientHeight + 1 };
+  function fitPoster(p, kind) {
+    const el = p.querySelector(kind === 'h' ? 'h4' : '.dp-q'); if (!el) return true;
+    const steps = kind === 'q' && p.classList.contains('tall') ? FIT.qt : FIT[kind];
+    for (const s of steps) { el.style.fontSize = s + 'px'; if (!over(p)) return true }
+    return false;
+  }
+  // هل يتّسع النص في المربّع بأصغر درجة؟ يُقاس على نسخةٍ خارج الشاشة بمقاسها الحقيقي
+  function fitsSquare(html, kind) {
+    const w = document.createElement('div'); w.className = 'dp-shot'; w.innerHTML = html; document.body.appendChild(w);
+    try { return fitPoster(w.querySelector('.dp-poster'), kind) } finally { w.remove() }
+  }
+  if (typeof dpAfter === 'function') {
+    const _after = dpAfter;
+    dpAfter = function () {
+      const o = DP.o, p = o && o.fit && document.querySelector('#dp_stage .dp-poster');
+      if (p) {
+        const ok = fitPoster(p, o.fit), n = $('#tm_fitnote');
+        if (n) { n.textContent = ok ? (o.fitOk || '') : 'النص أطول من أن يتّسع في التصميم كاملًا، فبعضه لن يظهر. انشره نصًّا بزر «انسخ النص».'; n.className = ok ? 'small muted tm-dp-note' : 'note warn tm-dp-note'; n.hidden = !n.textContent }
+      }
+      return _after.apply(this, arguments);
+    };
+  }
+  // سطرٌ تحت التصميم: يُضاف بعد فتح النافذة، ولا يمسّه إعادة الرسم (dp-opt يرسم المسرح وحده)
+  function noteBelow(html) {
+    const s = $('#dp_stage'); if (!s) return;
+    s.insertAdjacentHTML('afterend', html);
+    dpAfter();
+  }
+
+  /* ---------- #5 فكرة من المنجم ---------- */
+  const shortName = n => { const w = String(n || '').trim().split(/\s+/).filter(Boolean); return w.length > 1 ? w[0] + ' ' + w[w.length - 1] : (w[0] || '') };
+  function ideaAuthor(c) {
+    if (!c || c.anon) return null;
+    const u = c.userId && U(c.userId); if (!u || !u.name) return null;
+    return { name: shortName(u.name), title: String(u.title || '').trim() };
+  }
+  function ideaPoster(id) {
+    if (!isTM()) return;
+    const c = (DB.comments || []).find(x => x.id === id); if (!c) return;
+    const a = ideaAuthor(c), text = String(c.text || '').trim();
+    const who = st => a && st.sign === 'name' ? esc(a.name) + (a.title ? ' · ' + esc(a.title) : '') : 'من أحد منسوبي الجمعية';
+    const html = st => dpPoster({ paper: st.theme === 'paper', tall: st.size === 'tall', kick: '<span class="tmp-ws">من منجم الأفكار</span>', quote: '<span class="tmp-ws">«' + esc(text) + '»</span>', who: '<span class="tmp-ws">' + who(st) + '</span>' });
+    const chips = [{ k: 'theme', items: [['dark', 'داكن'], ['paper', 'فاتح']] }];
+    const st = { theme: 'dark', sign: a ? 'name' : 'anon', size: 'sq' };
+    if (a) chips.push({ k: 'sign', items: [['name', 'باسمه'], ['anon', 'بدون اسم']] });
+    /* النص الذي لا يتّسع في المربّع حتى بأصغر درجة يصير طوليًّا للحالة. ولا يُعرض المربّع
+       حينها: لو اختير لغطّى النصُّ الشعار والتذييل، فصورةٌ مكسورة لا تُنشر */
+    const long = !fitsSquare(html(st), 'q');
+    if (long) st.size = 'tall';
+    posterModal({
+      title: 'تصميم للنشر', sub: 'فكرة من منجم الأفكار', chips, st, fit: 'q',
+      fitOk: long ? 'النص طويل على المربّع، فصار التصميم طوليًّا للحالة.' : '',
+      render: html,
+      text: s => `من منجم الأفكار في منصة دال${a && s.sign === 'name' ? ' — ' + a.name : ''}: «${text}»\n${location.origin}`,
+      // اسمٌ لاتيني: الاسم العربي ينزل «download» في متصفح لينكس بلا UTF-8 (جُرّب)
+      file: 'dal-idea', audit: ['comment', c.id, 'تصميم فكرة من المنجم']
+    });
+    noteBelow('<p id="tm_fitnote" class="small muted tm-dp-note" hidden></p>');
+  }
+  ACT['tm-idea-poster'] = t => ideaPoster(t.dataset.id);
+  if (typeof mineVein === 'function') {
+    const _vein = mineVein;
+    mineVein = function (c, i) {
+      const h = _vein.apply(this, arguments);
+      if (!isTM() || !(c.replies || []).length) return h;
+      const b = `<button type="button" class="mn-dp" data-act="tm-idea-poster" data-id="${esc(c.id)}">${ico('image')}صمّمها للنشر</button>`;
+      return h.replace(/<\/div><\/div><\/article>\s*$/, b + '</div></div></article>');
+    };
+  }
+
+  /* ---------- #6 إعلان دورة ---------- */
+  // «Power BI» ونحوها لا تنكسر بين سطرين
+  const latinKeep = h => h.replace(/[A-Za-z][A-Za-z0-9.+#&;]*(?:\s+[A-Za-z0-9][A-Za-z0-9.+#&;]*)*/g, m => `<span class="tmp-nw">${m}</span>`);
+  function courseWhen(c) {
+    if (!c.date) return '';
+    return c.fmt === 'ذاتي' ? 'متاحة حتى ' + fmt(c.date) : dow(c.date) + ' ' + fmt(c.date);
+  }
+  function coursePoster(id) {
+    if (!isTM()) return;
+    const c = courseById(id); if (!c) return;
+    const url = dalLink('c', c.id), tr = (trainerById(c.trainerId) || {}).name || '';
+    const loc = c.loc || (c.fmt === 'عن بُعد' ? 'عن بُعد' : '');
+    const rows = [['cal', courseWhen(c)], ['clock', c.time], ['pin', loc], ['user', tr]].filter(r => r[1]);
+    const mid = `<div class="tmp-info"><ul class="tmp-li">${rows.map(([i, t]) => `<li>${ico(i)}<span>${esc(t)}</span></li>`).join('')}</ul>
+      <div class="tmp-qr">${dpQr(url, 84)}<span>امسح وسجّل</span></div></div>`;
+    const html = st => dpPoster({ paper: st.theme === 'paper', tall: st.size === 'tall', kick: `<span class="tmp-ws">دورة تدريبية · ${esc(c.fmt || 'حضوري')} · ${hrsTxt(c.hours)}</span>`, title: `<span class="tmp-ws">${latinKeep(esc(c.title))}</span>`, mid });
+    const past = c.date && c.date < TODAY(), closed = c.status !== 'open';
+    posterModal({
+      title: 'تصميم إعلان', sub: 'من بيانات الدورة', fit: 'h',
+      chips: [{ k: 'size', items: [['sq', 'مربّع للحسابات'], ['tall', 'طولي للحالة']] }, { k: 'theme', items: [['dark', 'داكن'], ['paper', 'فاتح']] }],
+      st: { size: 'sq', theme: 'dark' }, render: html,
+      text: () => `دورة «${c.title}»${courseWhen(c) ? ' — ' + courseWhen(c) : ''}${c.time ? '، ' + c.time : ''}\nسجّل من هنا: ${url}`,
+      file: 'dal-course-' + c.id, audit: ['course', c.id, 'تصميم إعلان دورة']
+    });
+    const warn = closed ? 'التسجيل في هذه الدورة مغلق. من يمسح الرمز يجد الدورة، لكنه لا يستطيع التسجيل فيها.'
+      : past ? `مضى موعد هذه الدورة (${fmt(c.date)}). من يمسح الرمز يجد الدورة، لكن التسجيل فيها لم يعد مفيدًا.` : '';
+    if (warn) { const b = document.querySelector('#layer .dp-b'); if (b) b.insertAdjacentHTML('afterbegin', `<div class="note warn tm-dp-warn">${warn}</div>`) }
+    noteBelow('<p class="small muted tm-dp-note">الرمز يفتح صفحة الدورة في دال مباشرة، فيسجّل الموظف من جواله.</p><p id="tm_fitnote" class="small muted tm-dp-note" hidden></p>');
+  }
+  ACT['tm-course-poster'] = t => coursePoster(t.dataset.id);
+  if (typeof coursesOpen === 'function') {
+    const _open = coursesOpen;
+    coursesOpen = function () {
+      return _open.apply(this, arguments).replace(/(<button class="btn ghost sm" data-act="editcourse" data-id="([^"]+)">[^<]*<\/button>)/g,
+        (m, b, id) => `${b} <button class="btn ghost sm" data-act="tm-course-poster" data-id="${id}">${ico('image')}تصميم إعلان</button>`);
+    };
+  }
+
+  const css = document.createElement('style'); css.textContent = `
+.mn-dp{display:inline-flex;align-items:center;gap:6px;margin-inline-start:auto;min-height:34px;padding:5px 12px;border-radius:999px;border:1px solid rgba(222,164,112,.55);background:transparent;color:#F0C79B;font:inherit;font-size:13px;font-weight:700;cursor:pointer;word-spacing:.12em}
+.mn-dp:hover{background:rgba(222,164,112,.14)}
+.mn-dp .i{width:16px;height:16px}
+.tm-dp-note{text-align:center;margin:12px 0 0;line-height:1.8}
+.tm-dp-note.note{text-align:start}
+.tm-dp-warn{margin-bottom:14px;line-height:1.8}
+/* الراء وأخواتها في الخط العريض تأكل المسافة بعدها («يناير2027»، «فصارالطلاب»)، وفي الصورة المنزّلة أوضح */
+.dp-poster .tmp-ws,.dp-poster .tmp-li li{word-spacing:.2em}
+.dp-poster h4 .tmp-ws{word-spacing:.14em}
+.dp-poster .tmp-nw{white-space:nowrap}
+.dp-poster .tmp-info{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-top:16px}
+.dp-poster .tmp-li{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;min-width:0;flex:1}
+.dp-poster .tmp-li li{display:flex;align-items:flex-start;gap:8px;font-size:14.5px;font-weight:700;line-height:1.5;color:#E9EFF3}
+.dp-poster.paper .tmp-li li{color:#072C49}
+.dp-poster .tmp-li .i{flex:none;width:17px;height:17px;margin-top:2px;color:#9DDAE5}
+.dp-poster.paper .tmp-li .i{color:#007497}
+.dp-poster .tmp-qr{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none}
+.dp-poster .tmp-qr>span:last-child{font-size:13.5px;font-weight:800;color:#DEA470;white-space:nowrap}
+.dp-poster.paper .tmp-qr>span:last-child{color:#B9773F}
+.dp-poster.tall .tmp-info{flex-direction:column;align-items:stretch;gap:26px;margin-top:26px}
+.dp-poster.tall .tmp-li{gap:12px}
+.dp-poster.tall .tmp-li li{font-size:16px}
+.dp-poster.tall .tmp-qr{align-self:center}
+td:has(>[data-act=tm-course-poster]) .btn{vertical-align:middle}
+@media (max-width:600px){.mn-dp{min-height:44px;padding:8px 14px}.app td:has(>[data-act=tm-course-poster]) .btn.sm{min-height:44px}}`;
+  document.head.appendChild(css);
+})();
+
+/* ================= بطاقة إنجازي (فكرة «تمثّل» #9) =================
+   صورةٌ جاهزة للنشر لكل إنجاز: دورةٌ حضورية أو مسجّلة لها شهادة، أو مسارٌ أتمّه
+   صاحبه وأرسل بطاقة إتمامه. تُبنى على posterModal وdpPoster في share.js ولا تكرّرهما.
+   - الأرقام من حسابات «سجلي» نفسها: ساعات الإنجاز كما في سطره، وhoursOf للعام.
+   - رابط التحقق يُطلب من الخادم (‎/api/cert/link) قبل فتح النافذة، كما في certQr.
+   - العنوان والاسم الطويلان يُصغَّر خطهما درجةً درجة حتى يتّسعا، بلا قصٍّ بنقاط. */
+
+const BD_OK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg>';
+
+/* إنجازات الموظف التي لها بطاقة: الشهادات المعتمدة، والمسارات المُتمّة */
+const bdCerts = uid => DB.completions.filter(c => c.userId === uid && inc(c) && !c.pending && c.cert);
+const bdTracks = uid => (DB.trackprog || []).filter(p => p.userId === uid && p.final && p.final.at && inc(p) && typeof trackById === 'function' && trackById(p.track));
+
+function bdBtn(id, kind) {
+  return `<button class="btn ghost sm bd-btn" data-act="bd-open" data-id="${esc(id)}"${kind ? ` data-k="${kind}"` : ''}>${ico('image')}بطاقة إنجازي</button>`;
+}
+
+/* صفوف المسارات المُتمّة في «الإنجازات والشهادات»، بأسلوب صفوف الشهادات نفسه */
+function bdTrackRows(uid) {
+  return bdTracks(uid).sort((a, b) => b.final.at.localeCompare(a.final.at)).map(p => {
+    const t = trackById(p.track), d = p.final.at.slice(0, 10);
+    return `<div class="tl-i"><div><b style="color:var(--navy);font-weight:600;font-size:16px">${esc(t.title)}</b>
+     <div class="small muted">${fmt(d)} · <span class="num">${num(p.final.hours || 0)}</span> ساعات معتمدة · مسار تدريبي</div></div>
+     <div class="cert" style="margin-top:10px"><span class="seal">${ico('flag')}</span><div style="flex:1"><b style="color:var(--navy);font-weight:600">إتمام المسار</b><div class="small muted">أرسلت بطاقة إتمامه لرئيسك وإدارة التدريب</div></div>
+     <div class="bd-acts">${bdBtn(p.id, 't')}</div></div></div>`;
+  }).join('');
+}
+
+/* ما يُرسم في البطاقة لإنجازٍ واحد */
+function bdData(id, kind) {
+  const u = ME(); if (!u) return null;
+  const year = TODAY().slice(0, 4), yh = hoursOf(u.id, year + '-01-01');
+  if (kind === 't') {
+    const p = bdTracks(u.id).find(x => x.id === id); if (!p) return null;
+    const t = trackById(p.track);
+    return { title: t.title, what: 'مسار', date: p.final.at.slice(0, 10), hours: +p.final.hours || 0, yh, year, cert: '', audit: ['trackprog', p.id, t.title] };
+  }
+  const x = bdCerts(u.id).find(c => c.id === id); if (!x) return null;
+  const title = titleOf(x.kind, x.refId);
+  return { title, what: 'دورة', date: x.date, hours: +x.hours || 0, yh, year, cert: x.cert, audit: ['completion', x.id, title] };
+}
+
+function bdRender(d, st) {
+  const u = ME(), tall = st.shape === 'tall';
+  const nums = `<div class="bd-nums"><div><b class="dp-big num">${num(d.hours)}</b><span>${d.what === 'مسار' ? 'ساعات المسار' : 'ساعات الدورة'}</span></div><i></i><div><b class="dp-big num">${num(d.yh)}</b><span>ساعاتي في ${esc(d.year)}</span></div></div>`;
+  return dpPoster({
+    paper: st.tone !== 'dark', tall,
+    kick: `<span class="bd-ok">${BD_OK}</span>إنجاز جديد`,
+    title: esc(d.title),
+    who: `<span class="bd-who">أتمّها <b>${esc(shortName(u.name))}</b></span><span class="bd-dot">·</span><span class="bd-d">${esc(fmt(d.date))}</span>`,
+    mid: nums,
+    foot: d.cert ? `شهادة موثّقة في منصة دال · <bdi class="num">${esc(d.cert)}</bdi>` : 'إنجاز مسجّل في منصة دال'
+  }).replace('class="dp-poster', 'class="dp-poster bd-poster');
+}
+
+/* يُصغَّر العنوان ثم سطر الاسم حتى يتّسع الوسط، ولا يُقصّ شيء */
+function bdFit() {
+  const p = document.querySelector('#dp_stage .bd-poster'); if (!p) return;
+  const mid = p.querySelector('.dp-mid'), h = p.querySelector('h4'), who = p.querySelector('.dp-who');
+  if (!mid || !h) return;
+  const tall = p.classList.contains('tall');
+  let hs = tall ? 34 : 28, ws = 14;
+  const lines = () => Math.round(h.scrollHeight / (hs * 1.35));
+  h.style.fontSize = hs + 'px'; if (who) who.style.fontSize = ws + 'px';
+  // العنوان لا يتجاوز ثلاثة أسطر (أربعة في الطولي)، والوسط كله داخل حدوده
+  for (let i = 0; i < 30 && hs > 15 && (lines() > (tall ? 4 : 3) || mid.scrollHeight > mid.clientHeight + 1); i++) { hs--; h.style.fontSize = hs + 'px' }
+  for (let i = 0; i < 6 && who && ws > 11 && (who.scrollWidth > who.clientWidth + 1 || mid.scrollHeight > mid.clientHeight + 1); i++) { ws--; who.style.fontSize = ws + 'px' }
+}
+{
+  const _bdAfter = dpAfter;
+  dpAfter = async function () {
+    bdFit();
+    const r = _bdAfter.apply(this, arguments);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { bdFit(); dpFit() });
+    return r;
+  };
+}
+
+async function bdOpen(id, kind) {
+  const d = bdData(id, kind); if (!d) { toast('ما لقينا هذا الإنجاز'); return }
+  let url = '';
+  if (d.cert) {
+    try { const r = await fetch('/api/cert/link?id=' + encodeURIComponent(id)); const j = await r.json(); if (j && j.url) url = j.url } catch (e) { }
+  }
+  posterModal({
+    title: 'بطاقة إنجازي', sub: d.title,
+    chips: [{ k: 'tone', items: [['light', 'فاتح'], ['dark', 'داكن']] }, { k: 'shape', items: [['sq', 'مربّع'], ['tall', 'طولي للحالة']] }],
+    st: { tone: 'light', shape: 'sq' },
+    render: st => bdRender(d, st),
+    text: () => `أتممت ${d.what === 'مسار' ? '' : 'دورة '}«${d.title}» في منصة دال${url ? '\n' + url : ''}`,
+    file: 'dal-badge-' + (d.cert || id),
+    audit: d.audit
+  });
+}
+
+Object.assign(ACT, {
+  'bd-open'(t) { closeLayer(); bdOpen(t.dataset.id, t.dataset.k || '') }
+});
+
+(() => {
+  const st = document.createElement('style'); st.textContent = `
+.bd-acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.bd-btn .i{width:16px;height:16px}
+.bd-poster .dp-kick{display:flex;align-items:center;gap:8px}
+.bd-ok{width:22px;height:22px;border-radius:50%;background:#DEA470;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.bd-ok svg{width:14px;height:14px;fill:none;stroke:#072C49;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.bd-poster .dp-who{display:flex;flex-wrap:nowrap;align-items:baseline;gap:6px;white-space:nowrap;overflow:hidden;margin-top:12px}
+.bd-poster .dp-who b{font-weight:800;color:inherit}
+.bd-poster .bd-d{direction:rtl}
+.bd-nums{display:flex;align-items:stretch;gap:20px;margin-top:22px}
+.bd-nums>div{display:flex;flex-direction:column;gap:6px;min-width:0}
+.bd-nums>i{width:1px;background:rgba(255,255,255,.22);flex:none}
+.bd-poster.paper .bd-nums>i{background:#E3DCCF}
+.bd-nums .dp-big{font-size:46px}
+.bd-poster.paper .bd-nums .dp-big{color:#B9773F}
+.bd-nums span{font-size:13px;font-weight:700;color:#9DDAE5;white-space:nowrap}
+.bd-poster.paper .bd-nums span{color:#47596A}
+.bd-poster.tall .bd-nums{margin-top:34px}
+.bd-poster.tall .bd-nums .dp-big{font-size:60px}
+.bd-poster.tall .bd-nums span{font-size:15px}
+.bd-poster .dp-foot>span{white-space:nowrap}
+/* بطاقة الشهادة متدرّجةٌ إلى لون الأزرار الورقي، فتضيع حوافّها: أبيض بحدٍّ رفيع */
+.app .tl-i .cert .btn.ghost{background:#fff;border:1px solid #E3DCCF}
+.app .tl-i .cert .btn.ghost:hover{background:var(--sand)}
+@media (max-width:600px){
+ .app .tl-i .cert .btn.sm,.app .tl-i .row .btn.sm{min-height:44px}
+ .tl-i .cert{flex-wrap:wrap}
+ .tl-i .cert .bd-acts{width:100%;justify-content:stretch}
+ .tl-i .cert .bd-acts .btn{flex:1 1 0;justify-content:center}
+ /* نافذة النجاح: أربعة أزرار لا تتّسع سطرًا واحدًا، فتلتفّ على سطرين */
+ .mask .m-f:has(>.bd-btn){flex-wrap:wrap;gap:8px}
+ .mask .m-f:has(>.bd-btn)>.btn{flex:1 1 calc(50% - 8px);justify-content:center;margin:0}
+}`;
+  document.head.appendChild(st);
+})();
+
+/* ================= دال على شاشتك =================
+   من الدفعة الأولى من أفكار «تمثّل» (اعتمدها صاحب المشروع 2026-12-17):
+   #1 أيقونة دال على الجوال والكمبيوتر: manifest.webmanifest وعامل الخدمة public/sw.js
+      (لا يخزّن شيئًا، يمرّر كل طلب للشبكة، وإن انقطعت عند فتح صفحةٍ أظهر رسالةً بالعربي).
+   #2 بطاقة «اجعل دال على شاشتك» في رئيسية الموظف: ثلاث خطوات لكل جهاز، وزرّ تثبيتٍ مباشر
+      حيث يسمح المتصفح (كروم وإيدج)، وتختفي إذا فُتحت دال من أيقونتها. ونسخةٌ دائمة في «حسابي».
+   #3 الاختصارات في manifest.webmanifest، وتُفتح عبر ‎/go/… في share.js. */
+
+Object.assign(IC, {
+  phone: '<rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  addsq: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/>',
+  dots: '<circle cx="12" cy="5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="19" r="1.3"/>',
+  install: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 7v6M9.5 10.5 12 13l2.5-2.5M8 20h8"/>'
+});
+
+const INST = { evt: null };
+const instStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const instDevice = () => {
+  const u = navigator.userAgent || '';
+  if (/iPhone|iPad|iPod/.test(u) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'iphone';
+  return /Android/.test(u) ? 'android' : 'pc';
+};
+const INST_DEV = [['iphone', 'آيفون'], ['android', 'أندرويد'], ['pc', 'الكمبيوتر']];
+const INST_STEPS = {
+  iphone: [['افتح دال في متصفح سفاري.', 'globe'], ['اضغط زر المشاركة في شريط سفاري.', 'share'], ['اختر «إضافة إلى الشاشة الرئيسية».', 'addsq']],
+  android: [['افتح دال في متصفح كروم.', 'globe'], ['اضغط النقاط الثلاث أعلى الشاشة.', 'dots'], ['اختر «تثبيت التطبيق».', 'install']],
+  pc: [['افتح دال في كروم أو إيدج.', 'globe'], ['اضغط زر التثبيت في شريط العنوان.', 'install'], ['اختر «تثبيت»، وتطلع لك نافذة دال.', 'addsq']]
+};
+
+/* عامل الخدمة: شرطٌ لتثبيت أندرويد، ولا يغيّر شيئًا في طريقة تحميل المنصة */
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
+  addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => { }));
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); INST.evt = e; if (S.me && $('.dl-inst')) draw() });
+addEventListener('appinstalled', () => { INST.evt = null; instSet('done'); if (S.me) { toast('أُضيفت دال لجهازك', 'تلقاها بين تطبيقاتك'); draw() } });
+
+const instKey = () => 'dal.inst.' + (S.me || '');
+function instSet(v) { try { localStorage.setItem(instKey(), v) } catch (e) { } }
+/* تظهر البطاقة ما لم تُفتح دال من أيقونتها، أو يقل «أضفتها»، أو «ذكّرني لاحقًا» قبل أقل من أسبوع */
+function instShow() {
+  if (instStandalone()) return false;
+  const v = lsGet(instKey());
+  if (v === 'done') return false;
+  if (v && /^\d+$/.test(v) && Date.now() - +v < 7 * 864e5) return false;
+  return true;
+}
+function instBody(dev) {
+  const canNow = INST.evt && dev === instDevice() && dev !== 'iphone';
+  return `<div class="dl-inst-dev" role="group" aria-label="جهازك">${INST_DEV.map(([k, l]) => `<button class="dp-chip${k === dev ? ' on' : ''}" data-act="inst-dev" data-k="${k}" aria-pressed="${k === dev}">${l}</button>`).join('')}</div>
+<ol class="dl-inst-steps">${INST_STEPS[dev].map(([t, i], n) => `<li><b>${n + 1}</b><span>${t}</span>${ico(i)}</li>`).join('')}</ol>
+${canNow ? `<p class="dl-inst-now">${ico('check')}متصفحك يسمح بالإضافة مباشرة: اضغط «أضفها الآن».</p>` : ''}`;
+}
+function instCard() {
+  const dev = S.instDev || instDevice(), canNow = INST.evt && dev === instDevice() && dev !== 'iphone';
+  return `<section class="card dl-inst" aria-label="اجعل دال على شاشتك">
+<div class="dl-inst-hd"><span class="dl-inst-ico">${ico('phone')}</span><div><h3>اجعل دال على شاشتك</h3><p>أضفها لشاشتك الرئيسية، فتفتح بضغطة مثل أي تطبيق، بدون متصفح ولا شريط عنوان.</p></div></div>
+${instBody(dev)}
+<div class="dl-inst-f">${canNow ? `<button class="btn" data-act="inst-now">${ico('download')}أضفها الآن</button>` : `<button class="btn" data-act="inst-done">أضفتها</button>`}<button class="btn sec" data-act="inst-later">ذكّرني لاحقًا</button></div>
+</section>`;
+}
+/* في رئيسية الموظف: قبل بطاقة «أكمل من حيث وقفت»، وإلا قبل الأعمدة */
+{
+  const _instHome = VIEWS.home;
+  VIEWS.home = function () {
+    const h = _instHome.apply(this, arguments);
+    if (S.role !== 'employee' || !instShow()) return h;
+    const at = h.indexOf('<button class="eh-next"') >= 0 ? '<button class="eh-next"' : '<div class="emp-cols">';
+    return h.includes(at) ? h.replace(at, instCard() + at) : h;
+  };
+}
+/* في «حسابي» دائمًا (إلا داخل التطبيق نفسه): من أخفى البطاقة يجد الطريقة هنا */
+{
+  const _instProfile = VIEWS.profile;
+  VIEWS.profile = function () {
+    const h = _instProfile.apply(this, arguments);
+    if (instStandalone()) return h;
+    return h + `<div class="card pad" style="margin-top:16px"><h3>دال على جهازك</h3>
+   <p class="small muted" style="margin:6px 0 10px">أضفها لشاشة جوالك أو كمبيوترك، فتفتح بضغطة مثل أي تطبيق.</p>
+   <button class="btn sec dl-inst-p" data-act="inst-how">${ico('phone')} طريقة الإضافة</button></div>`;
+  };
+}
+function instModal() {
+  const dev = S.instDev || instDevice();
+  mask(`${mHead('اجعل دال على شاشتك', 'ثلاث خطوات، مرة وحدة')}<div class="m-b dl-inst-m" id="inst_b">${instBody(dev)}</div>
+<div class="m-f">${INST.evt && dev !== 'iphone' ? `<button class="btn" data-act="inst-now">${ico('download')}أضفها الآن</button>` : ''}<button class="btn sec" data-act="close">تمام</button></div>`, 'dl-inst-modal');
+}
+Object.assign(ACT, {
+  'inst-dev'(t) {
+    S.instDev = t.dataset.k;
+    if ($('#inst_b')) { instModal(); return }
+    /* تُبدَّل البطاقة وحدها، فلا تُعاد حركات الصفحة ولا يقفز التمرير */
+    const c = $('.dl-inst'); if (c) c.outerHTML = instCard(); else draw();
+  },
+  'inst-how'() { instModal() },
+  async 'inst-now'() {
+    const e = INST.evt; if (!e) { toast('اتبع الخطوات الثلاث', 'متصفحك ما يسمح بالإضافة المباشرة'); return }
+    e.prompt();
+    try { const r = await e.userChoice; if (r && r.outcome === 'accepted') { INST.evt = null; instSet('done'); closeLayer(); draw() } } catch (x) { }
+  },
+  'inst-done'() { instSet('done'); toast('تمام', 'تلقى طريقة الإضافة في «حسابي» متى ما احتجتها'); draw() },
+  'inst-later'() { instSet(String(Date.now())); toast('بنذكّرك بعد أسبوع', 'وتلقى الطريقة في «حسابي» متى ما احتجتها'); draw() }
+});
+
+(() => {
+  const st = document.createElement('style'); st.textContent = `
+.dl-inst{background:#F6F3EE;border:1px solid #ECE6DD;border-radius:20px;padding:22px 24px;margin:0 0 22px;box-shadow:none}
+.dl-inst-hd{display:flex;gap:14px;align-items:flex-start;margin-bottom:16px}
+.dl-inst-ico{width:46px;height:46px;border-radius:12px;background:#EAF6F9;color:#007497;display:grid;place-items:center;flex:none}
+.dl-inst-ico .i{width:22px;height:22px}
+.dl-inst h3{font-family:Zunburk,Huwiya;font-weight:900;font-size:20px;color:#072C49;margin:0 0 6px;word-spacing:.05em}
+.dl-inst-hd p{color:#47596A;font-size:15px;line-height:1.9;margin:0}
+.dl-inst-dev{display:inline-flex;gap:6px;padding:4px;border-radius:99px;background:#fff;border:1px solid #ECE6DD}
+.dl-inst-steps{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0 18px;padding:0}
+.dl-inst-steps li{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid #ECE6DD;border-radius:16px;padding:14px 16px;font-size:15px;color:#0E2233;font-weight:500;line-height:1.7}
+/* أرقام الخط تجلس أعلى من وسط سطرها بنحو 4px: تُنزَل بحشوةٍ علوية (قيست بالبكسل) */
+.dl-inst-steps li b{width:30px;height:30px;box-sizing:border-box;padding-top:7px;border-radius:50%;background:#072C49;color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px;line-height:1;flex:none}
+.dl-inst-steps li .i{width:22px;height:22px;color:#007497;flex:none;margin-inline-start:auto}
+.dl-inst-now{display:flex;align-items:center;gap:8px;color:#0B3A5E;font-size:14.5px;font-weight:600;margin:-6px 0 14px}
+.dl-inst-now .i{width:18px;height:18px;color:#007497}
+.dl-inst-f{display:flex;gap:10px;flex-wrap:wrap}
+.app .dl-inst-f .btn.sec{background:#fff;color:var(--navy);border:1px solid #E3DCCF}
+.dl-inst-m .dl-inst-steps{grid-template-columns:1fr;gap:8px;margin-bottom:6px}
+@media (max-width:600px){
+ .dl-inst{padding:18px;border-radius:18px}
+ .dl-inst-dev{display:flex;width:100%}
+ .dl-inst-dev .dp-chip{flex:1;min-height:44px}
+ .dl-inst-steps{grid-template-columns:1fr;gap:8px;margin:14px 0 16px}
+ .dl-inst-steps li{padding:11px 14px}
+ .dl-inst-f .btn{flex:1 1 0;min-height:46px;justify-content:center}
+}`;
+  document.head.appendChild(st);
+})();
 
 /* ================= سَنَد: مساعدك في دال =================
    زرٌّ ثابت في الزاوية يفتح المحادثة: عمودًا جنب الصفحة على الكمبيوتر،
