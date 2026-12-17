@@ -122,7 +122,7 @@ Object.assign(ACT, {
 @media (max-width:600px){
  .dl-inst{padding:18px;border-radius:18px}
  .dl-inst-dev{display:flex;width:100%}
- .dl-inst-dev .dp-chip{flex:1}
+ .dl-inst-dev .dp-chip{flex:1;min-height:44px}
  .dl-inst-steps{grid-template-columns:1fr;gap:8px;margin:14px 0 16px}
  .dl-inst-steps li{padding:11px 14px}
  .dl-inst-f .btn{flex:1 1 0;min-height:46px;justify-content:center}

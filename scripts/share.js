@@ -305,6 +305,7 @@ Object.assign(ACT, {
 .dp-modal .dp-s{display:none}
 .dp-modal .m-f .btn.busy{opacity:.6;pointer-events:none}
 @media (max-width:600px){
+ .dp-modal .dp-chip{min-height:44px}
  .dp-modal .m-f .btn{flex:1 1 calc(50% - 10px)!important;width:auto;min-height:46px;justify-content:center}
  .dp-modal .m-f .btn:first-child{flex-basis:100%!important}
  .dp-modal .dp-l{display:none}
