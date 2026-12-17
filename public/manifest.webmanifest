@@ -1,6 +1,8 @@
 {
+  "id": "/",
   "name": "منصة دال — التطوير والتدريب",
   "short_name": "دال",
+  "description": "منصة التدريب والتطوير لجمعية تحفيظ القرآن الكريم ببريدة",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "/",
@@ -25,6 +27,60 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "categories": [
+    "education",
+    "productivity"
+  ],
+  "shortcuts": [
+    {
+      "name": "سجّل إنجاز",
+      "short_name": "سجّل إنجاز",
+      "url": "/go/add",
+      "icons": [
+        {
+          "src": "/img/app/sc-add.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "الإشعارات",
+      "short_name": "الإشعارات",
+      "url": "/go/inbox",
+      "icons": [
+        {
+          "src": "/img/app/sc-inbox.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "سجلي",
+      "short_name": "سجلي",
+      "url": "/go/record",
+      "icons": [
+        {
+          "src": "/img/app/sc-record.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "اسأل سَنَد",
+      "short_name": "سَنَد",
+      "url": "/go/sanad",
+      "icons": [
+        {
+          "src": "/img/app/sc-sanad.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }
