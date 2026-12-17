@@ -9747,7 +9747,7 @@ const instDevice = () => {
 };
 const INST_DEV = [['iphone', 'آيفون'], ['android', 'أندرويد'], ['pc', 'الكمبيوتر']];
 const INST_STEPS = {
-  iphone: [['افتح دال في متصفح سفاري.', 'globe'], ['اضغط زر المشاركة أسفل الشاشة.', 'share'], ['اختر «إضافة إلى الشاشة الرئيسية».', 'addsq']],
+  iphone: [['افتح دال في متصفح سفاري.', 'globe'], ['اضغط زر المشاركة في شريط سفاري.', 'share'], ['اختر «إضافة إلى الشاشة الرئيسية».', 'addsq']],
   android: [['افتح دال في متصفح كروم.', 'globe'], ['اضغط النقاط الثلاث أعلى الشاشة.', 'dots'], ['اختر «تثبيت التطبيق».', 'install']],
   pc: [['افتح دال في كروم أو إيدج.', 'globe'], ['اضغط زر التثبيت في شريط العنوان.', 'install'], ['اختر «تثبيت»، وتطلع لك نافذة دال.', 'addsq']]
 };
@@ -9779,7 +9779,7 @@ function instCard() {
   return `<section class="card dl-inst" aria-label="اجعل دال على شاشتك">
 <div class="dl-inst-hd"><span class="dl-inst-ico">${ico('phone')}</span><div><h3>اجعل دال على شاشتك</h3><p>أضفها لشاشتك الرئيسية، فتفتح بضغطة مثل أي تطبيق، بدون متصفح ولا شريط عنوان.</p></div></div>
 ${instBody(dev)}
-<div class="dl-inst-f">${canNow ? `<button class="btn" data-act="inst-now">${ico('download')}أضفها الآن</button>` : `<button class="btn" data-act="inst-done">أضفتها</button>`}<button class="btn ghost" data-act="inst-later">ذكّرني لاحقًا</button></div>
+<div class="dl-inst-f">${canNow ? `<button class="btn" data-act="inst-now">${ico('download')}أضفها الآن</button>` : `<button class="btn" data-act="inst-done">أضفتها</button>`}<button class="btn sec" data-act="inst-later">ذكّرني لاحقًا</button></div>
 </section>`;
 }
 /* في رئيسية الموظف: قبل بطاقة «أكمل من حيث وقفت»، وإلا قبل الأعمدة */
@@ -9798,7 +9798,9 @@ ${instBody(dev)}
   VIEWS.profile = function () {
     const h = _instProfile.apply(this, arguments);
     if (instStandalone()) return h;
-    return h + `<div class="card pad dl-inst-p"><div><h3>دال على جهازك</h3><p class="muted small">أضفها لشاشة جوالك أو كمبيوترك، فتفتح بضغطة مثل أي تطبيق.</p></div><button class="btn sec" data-act="inst-how">${ico('phone')}طريقة الإضافة</button></div>`;
+    return h + `<div class="card pad" style="margin-top:16px"><h3>دال على جهازك</h3>
+   <p class="small muted" style="margin:6px 0 10px">أضفها لشاشة جوالك أو كمبيوترك، فتفتح بضغطة مثل أي تطبيق.</p>
+   <button class="btn sec dl-inst-p" data-act="inst-how">${ico('phone')} طريقة الإضافة</button></div>`;
   };
 }
 function instModal() {
@@ -9839,7 +9841,7 @@ Object.assign(ACT, {
 .dl-inst-now{display:flex;align-items:center;gap:8px;color:#0B3A5E;font-size:14.5px;font-weight:600;margin:-6px 0 14px}
 .dl-inst-now .i{width:18px;height:18px;color:#007497}
 .dl-inst-f{display:flex;gap:10px;flex-wrap:wrap}
-.dl-inst-p{margin-top:18px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.app .dl-inst-f .btn.sec{background:#fff;color:var(--navy);border:1px solid #E3DCCF}
 .dl-inst-m .dl-inst-steps{grid-template-columns:1fr;gap:8px;margin-bottom:6px}
 @media (max-width:600px){
  .dl-inst{padding:18px;border-radius:18px}
