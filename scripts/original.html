@@ -3013,7 +3013,7 @@ function cmItem(c,opts={}){
 
 /* ---------- المكتبة: تبويب الدورات المسجلة / المواد المقروءة ---------- */
 function vLibraryHub(){
-  const tabs=[['rec','الدورات المسجلة'],['read','المواد المقروءة']];const t=curTab('libhub',tabs);
+  const tabs=[['rec','الدورات المسجّلة'],['read','المواد المقروءة']];const t=curTab('libhub',tabs);
   return `${tabsHtml('libhub',tabs)}${t==='rec'?vLibrary():vReadList()}`;
 }
 function vReadList(){
