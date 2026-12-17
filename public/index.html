@@ -9795,7 +9795,8 @@ Object.assign(ACT, {
       fitOk: long ? 'النص طويل على المربّع، فصار التصميم طوليًّا للحالة.' : '',
       render: html,
       text: s => `من منجم الأفكار في منصة دال${a && s.sign === 'name' ? ' — ' + a.name : ''}: «${text}»\n${location.origin}`,
-      file: 'فكرة-من-منجم-الأفكار', audit: ['comment', c.id, 'تصميم فكرة من المنجم']
+      // اسمٌ لاتيني: الاسم العربي ينزل «download» في متصفح لينكس بلا UTF-8 (جُرّب)
+      file: 'dal-idea', audit: ['comment', c.id, 'تصميم فكرة من المنجم']
     });
     noteBelow('<p id="tm_fitnote" class="small muted tm-dp-note" hidden></p>');
   }
@@ -9832,7 +9833,7 @@ Object.assign(ACT, {
       chips: [{ k: 'size', items: [['sq', 'مربّع للحسابات'], ['tall', 'طولي للحالة']] }, { k: 'theme', items: [['dark', 'داكن'], ['paper', 'فاتح']] }],
       st: { size: 'sq', theme: 'dark' }, render: html,
       text: () => `دورة «${c.title}»${courseWhen(c) ? ' — ' + courseWhen(c) : ''}${c.time ? '، ' + c.time : ''}\nسجّل من هنا: ${url}`,
-      file: 'إعلان-دورة', audit: ['course', c.id, 'تصميم إعلان دورة']
+      file: 'dal-course-' + c.id, audit: ['course', c.id, 'تصميم إعلان دورة']
     });
     const warn = closed ? 'التسجيل في هذه الدورة مغلق. من يمسح الرمز يجد الدورة، لكنه لا يستطيع التسجيل فيها.'
       : past ? `مضى موعد هذه الدورة (${fmt(c.date)}). من يمسح الرمز يجد الدورة، لكن التسجيل فيها لم يعد مفيدًا.` : '';
