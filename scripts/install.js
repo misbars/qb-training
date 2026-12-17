@@ -79,6 +79,19 @@ ${instBody(dev)}
    <button class="btn sec dl-inst-p" data-act="inst-how">${ico('phone')} طريقة الإضافة</button></div>`;
   };
 }
+/* وفي قائمة الحساب لكل الصفات: من ليست له صفة الموظف (مسؤول النظام،
+   المدير العام، المدرب) لا يرى رئيسية الموظف ولا «ملفي». يأتي مع بنود
+   الحساب بعد «ملفي الشخصي»، لا تحت «الصفة الحالية» فيُظنّ صفة */
+{
+  const _instUm = umenuHtml;
+  umenuHtml = function (u) {
+    const h = _instUm.apply(this, arguments);
+    if (instStandalone()) return h;
+    const it = `<button class="um-i" role="menuitem" data-act="inst-how">${ico('phone')}أضف دال لشاشتك</button>`;
+    const at = h.includes('<div class="um-s">') ? '<div class="um-s">' : '<button class="um-i um-out"';
+    return h.replace(at, it + at);
+  };
+}
 function instModal() {
   const dev = S.instDev || instDevice();
   mask(`${mHead('اجعل دال على شاشتك', 'ثلاث خطوات، مرة وحدة')}<div class="m-b dl-inst-m" id="inst_b">${instBody(dev)}</div>
@@ -91,7 +104,7 @@ Object.assign(ACT, {
     /* تُبدَّل البطاقة وحدها، فلا تُعاد حركات الصفحة ولا يقفز التمرير */
     const c = $('.dl-inst'); if (c) c.outerHTML = instCard(); else draw();
   },
-  'inst-how'() { instModal() },
+  'inst-how'() { if (S.um || S.dd) { S.um = false; S.dd = false; draw() } instModal() },
   async 'inst-now'() {
     const e = INST.evt; if (!e) { toast('اتبع الخطوات الثلاث', 'متصفحك ما يسمح بالإضافة المباشرة'); return }
     e.prompt();
