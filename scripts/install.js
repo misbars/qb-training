@@ -112,7 +112,8 @@ Object.assign(ACT, {
 .dl-inst-dev{display:inline-flex;gap:6px;padding:4px;border-radius:99px;background:#fff;border:1px solid #ECE6DD}
 .dl-inst-steps{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0 18px;padding:0}
 .dl-inst-steps li{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid #ECE6DD;border-radius:16px;padding:14px 16px;font-size:15px;color:#0E2233;font-weight:500;line-height:1.7}
-.dl-inst-steps li b{width:30px;height:30px;border-radius:50%;background:#072C49;color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px;flex:none}
+/* أرقام الخط تجلس أعلى من وسط سطرها بنحو 4px: تُنزَل بحشوةٍ علوية (قيست بالبكسل) */
+.dl-inst-steps li b{width:30px;height:30px;box-sizing:border-box;padding-top:7px;border-radius:50%;background:#072C49;color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px;line-height:1;flex:none}
 .dl-inst-steps li .i{width:22px;height:22px;color:#007497;flex:none;margin-inline-start:auto}
 .dl-inst-now{display:flex;align-items:center;gap:8px;color:#0B3A5E;font-size:14.5px;font-weight:600;margin:-6px 0 14px}
 .dl-inst-now .i{width:18px;height:18px;color:#007497}

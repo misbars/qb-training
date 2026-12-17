@@ -119,6 +119,9 @@ Object.assign(ACT, {
 .bd-poster.tall .bd-nums .dp-big{font-size:60px}
 .bd-poster.tall .bd-nums span{font-size:15px}
 .bd-poster .dp-foot>span{white-space:nowrap}
+/* بطاقة الشهادة متدرّجةٌ إلى لون الأزرار الورقي، فتضيع حوافّها: أبيض بحدٍّ رفيع */
+.app .tl-i .cert .btn.ghost{background:#fff;border:1px solid #E3DCCF}
+.app .tl-i .cert .btn.ghost:hover{background:var(--sand)}
 @media (max-width:600px){
  .app .tl-i .cert .btn.sm,.app .tl-i .row .btn.sm{min-height:44px}
  .tl-i .cert{flex-wrap:wrap}
