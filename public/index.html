@@ -2668,7 +2668,8 @@ function certModal(id){
               `بتاريخ <b style="color:var(--navy);font-weight:600">${fmt(x.date)}</b>`]
              .concat(t?[`بإشراف <b style="color:var(--navy);font-weight:600">${esc(t.name)}</b>`]:[]).join('<span style="color:var(--sand);margin:0 9px">◆</span>');
   mask(`${mHead('شهادة إتمام تدريبي')}<div class="m-b" style="background:var(--sand)">
-   <div id="certbox" style="width:100%;max-width:780px;margin:0 auto;aspect-ratio:297/210;display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--sand);border-radius:12px;overflow:hidden">
+   <div class="cert-fit" style="max-width:780px;margin:0 auto;overflow:hidden">
+   <div id="certbox" style="width:780px;flex:none;transform-origin:100% 0;aspect-ratio:297/210;display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--sand);border-radius:12px;overflow:hidden">
     <div style="height:13px;flex:none;background:var(--navy);background-image:url('/brand-pattern.svg');background-size:48px"></div>
     <div style="position:relative;flex:1;min-height:0;overflow:hidden;padding:20px 38px 18px;display:flex;flex-direction:column">
      <div style="position:absolute;inset:0;background-image:url('/brand-pattern.svg');background-size:180px;opacity:.05"></div>
@@ -2699,9 +2700,9 @@ function certModal(id){
      ${x.demo?`<div style="position:absolute;top:22px;inset-inline-end:30px;font-size:10px;color:#7A5410;background:#FBEFD9;border-radius:99px;padding:3px 11px">شهادة تجريبية</div>`:''}
     </div>
     <div style="height:13px;flex:none;background:var(--navy);background-image:url('/brand-pattern.svg');background-size:48px"></div>
-   </div></div>
+   </div></div></div>
    <div class="m-f"><button class="btn sec" data-act="close">إغلاق</button><button class="btn" data-act="cert-pdf" data-id="${x.id}">تنزيل PDF</button></div>`,'wide');
-  certQr(x.id);
+  certQr(x.id);certFit();
 }
 /* استبيان الرضا (المستوى 1) — منفصل تمامًا عن اختبار التعلّم */
 function rateRows(){return SURVEY_ITEMS.map(([k,l])=>`<div class="rate-row"><span>${l}</span><div class="st" role="radiogroup" aria-label="${l}">${[1,2,3,4,5].map(i=>`<button class="${S._rate.v[k]>=i?'on':''}" data-act="star" data-k="${k}" data-i="${i}" aria-label="${i} من 5">${starSvg}</button>`).join('')}</div></div>`).join('')}
@@ -10777,6 +10778,56 @@ body.has-sanad .content{padding-bottom:108px}
 @media(prefers-reduced-motion:reduce){.ai-panel,.ai-fab.on{animation:none}.ai-typing i{animation:none;opacity:.6}.ai-fab{transition:none}}
 @media print{#sanad{display:none}}
 `; document.head.appendChild(st) })();
+
+/* ================= الشهادة: تصغيرٌ كامل في الجوال، وPDF بمقاسها الحقيقي ================= */
+// الشهادة مصمَّمة بعرض 780px ونسبة A4 أفقية، وخطوطها ثابتة (الاسم 42px).
+// كانت تأخذ عرض النافذة، فتضيق في الجوال إلى 350px والخطوط على حالها،
+// فيركب الاسمُ الشعار ويخرج سطر التاريخ من الإطار. وكان ملف PDF يُلتقط
+// من الشاشة كما هي، فيخرج من الجوال متداخلًا مثلها.
+// الآن: تُرسم دائمًا بعرضها الحقيقي، وتُصغَّر صورةً واحدة لتسع النافذة،
+// وتُلتقط للـPDF بلا تصغير وتُوضع في صفحة A4 أفقية واحدة.
+const CERT_W = 780;
+
+function certFit() {
+  const w = document.querySelector('#layer .cert-fit'), b = w && w.querySelector('#certbox');
+  if (!b) return;
+  const fit = () => {
+    if (!b.isConnected) { removeEventListener('resize', fit); return }
+    const k = Math.min(1, w.clientWidth / CERT_W);
+    b.style.transform = k < 1 ? `scale(${k})` : '';
+    w.style.height = k < 1 ? Math.ceil(b.offsetHeight * k) + 'px' : '';
+  };
+  fit();
+  addEventListener('resize', fit);
+}
+
+async function certPdf(id) {
+  const el = document.querySelector('#certbox');
+  if (!el) { toast('لا محتوى للتصدير'); return }
+  const name = 'شهادة-' + id + '.pdf';
+  audit('export', 'report', name, 'pdf');
+  try {
+    await Promise.all([loadScript(CDN.h2c), loadScript(CDN.pdf)]);
+    const canvas = await html2canvas(el, {
+      scale: 3, backgroundColor: '#ffffff', useCORS: true,
+      // النسخة الملتقطة وحدها تعود لمقاسها؛ الشاشة لا تتحرك
+      onclone: d => {
+        const b = d.getElementById('certbox'); if (!b) return;
+        b.style.transform = 'none';
+        const w = b.parentElement; if (w) { w.style.height = ''; w.style.overflow = 'visible' }
+      }
+    });
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ orientation: 'l', unit: 'pt', format: 'a4' });
+    const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight(), m = 18;
+    let iw = pw - 2 * m, ih = canvas.height * iw / canvas.width;
+    if (ih > ph - 2 * m) { ih = ph - 2 * m; iw = canvas.width * ih / canvas.height }
+    pdf.addImage(canvas.toDataURL('image/jpeg', .95), 'JPEG', (pw - iw) / 2, (ph - ih) / 2, iw, ih);
+    await saveFile(name, pdf.output('blob'));
+  } catch (e) { toast('تعذّر إنشاء PDF', 'استخدم الطباعة من المتصفح (Ctrl+P) كبديل') }
+}
+
+if (typeof ACT !== 'undefined') ACT['cert-pdf'] = t => certPdf(t.dataset.id);
 
 
 (async function boot(){
