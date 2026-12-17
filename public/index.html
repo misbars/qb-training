@@ -4332,7 +4332,7 @@ function cmItem(c,opts={}){
   return `<div class="cm-i" data-cm="${c.id}" style="border-top:1px dashed var(--line);padding:10px 0"><div class="row between wrap" style="gap:8px"><div><b style="color:var(--navy)">${esc(authorLabel(c,S.role))}</b> <span class="tag mini">${CM_KIND[c.kind]}</span> ${stTag(c.status)}${c.anon?' <span class="tag gold mini">دون اسم</span>':''}${demoTag(c)}${opts.showTarget&&t?`<div class="small muted">${t.label}: ${esc(t.title)}</div>`:''}</div><span class="small muted">${dateOf(c.at)}</span></div>
   <p style="margin:6px 0;line-height:1.9">${esc(c.text)}</p>
   ${c.replies.map(r=>`<div style="background:var(--sky-3);border-radius:10px;padding:8px 12px;margin:6px 0"><div class="small muted">${esc((U(r.by)||{}).name||'')} · ${r.role==='trainer'?'المدرب':'مدير التدريب'} · ${dateOf(r.at)}</div><div style="line-height:1.8">${esc(r.text)}</div></div>`).join('')}
-  ${opts.handle&&canHandleComment(c)?`<div class="row wrap" style="gap:8px;margin-top:8px"><input class="inp" id="rp_${c.id}" placeholder="اكتب ردًا…" style="flex:1;min-width:180px"><button class="btn sm" data-act="cm-reply" data-id="${c.id}">رد</button>${c.status!=='inprogress'?`<button class="btn sec sm" data-act="cm-status" data-id="${c.id}" data-s="inprogress">قيد المعالجة</button>`:''}</div>`:''}</div>`;
+  ${opts.handle&&canHandleComment(c)?`<div class="row wrap" style="gap:8px;margin-top:8px"><input class="inp" id="rp_${c.id}" aria-label="ردّك على التعليق" placeholder="اكتب ردًا…" style="flex:1;min-width:180px"><button class="btn sm" data-act="cm-reply" data-id="${c.id}">رد</button>${c.status!=='inprogress'?`<button class="btn sec sm" data-act="cm-status" data-id="${c.id}" data-s="inprogress">قيد المعالجة</button>`:''}</div>`:''}</div>`;
 }
 
 /* ---------- المكتبة: تبويب الدورات المسجلة / المواد المقروءة ---------- */
@@ -6506,7 +6506,7 @@ function ehNextCard(best) {
    <span class="eh-nt">
     <em>${pr ? 'واصل من حيث وقفت' : 'الدرس التالي لك'}</em>
     <b>${esc(les.title || 'الدرس')}</b>
-    <span class="eh-nm">${esc(l.title)} · باقٍ <bdi class="num">${num(left)}</bdi> ${left === 1 ? 'دقيقة' : left === 2 ? 'دقيقتان' : left <= 10 ? 'دقائق' : 'دقيقة'}</span>
+    <span class="eh-nm">${esc(l.title)} · <span class="eh-left">باقٍ <bdi class="num">${num(left)}</bdi> ${left === 1 ? 'دقيقة' : left === 2 ? 'دقيقتان' : left <= 10 ? 'دقائق' : 'دقيقة'}</span></span>
     <span class="pbar"><i style="width:${pct}%"></i></span>
    </span>
    <span class="eh-go" aria-hidden="true">${ico('play')}</span></button>`;
@@ -8822,7 +8822,7 @@ VIEWS.ideas = function () {
 
   <div class="mn-dig">
    <div class="mn-dig-h"><span class="mn-pick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21 12 12"/><path d="M4 9c4-5 12-5 16 0-5-2-11-2-16 0z"/><path d="M11 11l2 2"/></svg></span>احفر في «${cur[1]}»</div>
-   <textarea class="inp" id="mn_t" rows="3" maxlength="1500" placeholder="${esc(cur[2])}"></textarea>
+   <textarea class="inp" id="mn_t" rows="3" maxlength="1500" aria-label="${esc('احفر في ' + cur[1])}" placeholder="${esc(cur[2])}"></textarea>
    <div class="row between wrap" style="gap:10px;margin-top:12px">
     <div class="mn-sign" role="radiogroup" aria-label="التوقيع">
      <button type="button" class="${S._mnAnon ? '' : 'on'}" data-act="mn-sign" data-v="1">باسمي</button>
@@ -12011,6 +12011,56 @@ html.side-off .side-foot::after{display:none}
   .dgt-card.dgt-sheet{left:10px!important;right:10px;top:auto!important;bottom:var(--dg-bot,12px);width:auto;max-width:520px;margin-inline:auto}
 }
 @media(prefers-reduced-motion:reduce){.dg-card,.dgt-in{animation:none}.dgt-spot{transition:none}}
+
+/* ======================================================================
+   جولة مهارتَي impeccable وui-ux-pro-max على الجوال (17 ديسمبر)
+   للجوال وحده، والشكل المعتمد كما هو. كل بندٍ قيس على 390:
+   - أهداف اللمس دون 44px: مساحة ضغطٍ خفية حول الزر، فلا يتغيّر شكله.
+   - نصٌّ صغير تباينه دون 4.5: درجةٌ أغمق من اللون نفسه.
+   - أسماء الشريط السفلي 11.5px ← 12px (لا نصّ تحت 12px).
+   - touch-action: manipulation (لا تكبير بالضغط المزدوج على الأزرار).
+   ====================================================================== */
+@media(max-width:900px){
+  /* اللمس: زرٌّ ارتفاعه 36–38 يأخذ مساحة ضغطٍ 44 حوله، والفجوة بين
+     الأزرار المتجاورة 8px فأكثر، فلا تتداخل مساحتان */
+  .app :is(.pill,.btn.sm,.btn.ghost,.mn-sign button,.linkbtn),
+  .mask :is(.pill,.btn.sm,.btn.ghost,.linkbtn),
+  .hm-brand,.hm-login,.hm-s,.dl-lg-help{position:relative}
+  .app :is(.pill,.btn.sm,.btn.ghost,.mn-sign button,.linkbtn)::after,
+  .mask :is(.pill,.btn.sm,.btn.ghost,.linkbtn)::after,
+  .hm-brand::after,.hm-login::after,.hm-s::after,.dl-lg-help::after{content:"";position:absolute;inset:-4px -1px}
+  /* أزرار المنجم 36px، وتنكمش عند الضغط (scale .975 في feel.js)، فتأخذ
+     6px لتبقى 44 وهي مضغوطة؛ وحولها حشوة الإطار فلا جار يتداخل */
+  .app .mn-sign button[data-act]::after{inset:-6px -1px}
+  .dl-login .pw-wrap .pw-eye{width:44px;height:44px;right:5px}
+  .dl-login .dl-lg-help::after{inset:-6px -2px}
+  /* زر «إخفاء البيانات التجريبية» في شريطٍ رفيع: يأخذ ارتفاع الشريط كله */
+  .demo-bar button{padding-block:6px;margin-block:-6px}
+  .app :is(button,a,[data-act],label,summary,select),.mask :is(button,a,[data-act],label,summary,select),
+  .dl-login :is(button,a),.demo-bar button,.hm-brand,.hm-login,.hm-s,.hm-cta{touch-action:manipulation}
+
+  /* التباين: الشارات بيضاء على مرجانيٍّ أغمق قليلًا (3.6 ← 4.8) */
+  .app .badge,.app .icon-btn .dot,.app .nav .badge,.emp-tabs .badge,
+  .app .nav button.on .badge,.emp-tabs.dl-tabbar .badge{background:#AD5A4C!important}
+  /* زر «تفريغ كل البيانات» الأبيض على المرجاني كذلك */
+  .app [data-act="reset-all"]{background:#AD5A4C!important;border-color:#AD5A4C!important}
+  /* النص الثانوي على البطاقات الورقية (4.4 ← 5.1) */
+  .app,.mask{--ink-3:#536271}
+  /* أرقام محاور المسار في مربعها السماوي (3.5 ← 4.6) */
+  .app .tr-n.num{color:#005F7D!important}
+  /* «بيانات تجريبية» بالدافئ الأغمق (3.3 ← 4.8) */
+  .demo-bar b{color:#93602F}
+  /* النص المؤقت في الحقول (4.2 ← 4.6، وفي الدخول 2.3 ← 4.6) */
+  .app .inp::placeholder,.mask .inp::placeholder,.app input::placeholder,.mask input::placeholder,
+  .app textarea::placeholder,.mask textarea::placeholder,.dl-login .dl-lg-f input::placeholder{color:#647079;opacity:1}
+
+  /* الشريط السفلي: لا نصّ تحت 12px */
+  .emp-tabs.dl-tabbar button{font-size:12px}
+  /* «باقٍ 1 دقيقة» لا ينكسر فتسقط «دقيقة» وحدها في سطر */
+  .app .eh-left{white-space:nowrap}
+  /* لا كلمة وحدها في آخر سطر الفقرة */
+  .app p,.mask p,.hm p{text-wrap:pretty}
+}
 </style>
 <style id="dal-login">
 /* ================= شاشة الدخول (أُعيد تشكيلها من الصفر 2026-12-10) =================

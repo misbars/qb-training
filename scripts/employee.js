@@ -266,7 +266,7 @@ function ehNextCard(best) {
    <span class="eh-nt">
     <em>${pr ? 'واصل من حيث وقفت' : 'الدرس التالي لك'}</em>
     <b>${esc(les.title || 'الدرس')}</b>
-    <span class="eh-nm">${esc(l.title)} · باقٍ <bdi class="num">${num(left)}</bdi> ${left === 1 ? 'دقيقة' : left === 2 ? 'دقيقتان' : left <= 10 ? 'دقائق' : 'دقيقة'}</span>
+    <span class="eh-nm">${esc(l.title)} · <span class="eh-left">باقٍ <bdi class="num">${num(left)}</bdi> ${left === 1 ? 'دقيقة' : left === 2 ? 'دقيقتان' : left <= 10 ? 'دقائق' : 'دقيقة'}</span></span>
     <span class="pbar"><i style="width:${pct}%"></i></span>
    </span>
    <span class="eh-go" aria-hidden="true">${ico('play')}</span></button>`;

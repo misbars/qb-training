@@ -6,3 +6,7 @@ credentials*.json
 
 # حسابات الفحص المحلية — لا تُرفع
 tools/sieve/accounts.json
+
+# مهارة impeccable: محرّكها يُنزَّل عند التشغيل ولا يُرفع، وملفاتها المولّدة كذلك
+.claude/skills/impeccable/scripts/bin/
+.impeccable/

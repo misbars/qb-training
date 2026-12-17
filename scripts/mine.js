@@ -73,7 +73,7 @@ VIEWS.ideas = function () {
 
   <div class="mn-dig">
    <div class="mn-dig-h"><span class="mn-pick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21 12 12"/><path d="M4 9c4-5 12-5 16 0-5-2-11-2-16 0z"/><path d="M11 11l2 2"/></svg></span>احفر في «${cur[1]}»</div>
-   <textarea class="inp" id="mn_t" rows="3" maxlength="1500" placeholder="${esc(cur[2])}"></textarea>
+   <textarea class="inp" id="mn_t" rows="3" maxlength="1500" aria-label="${esc('احفر في ' + cur[1])}" placeholder="${esc(cur[2])}"></textarea>
    <div class="row between wrap" style="gap:10px;margin-top:12px">
     <div class="mn-sign" role="radiogroup" aria-label="التوقيع">
      <button type="button" class="${S._mnAnon ? '' : 'on'}" data-act="mn-sign" data-v="1">باسمي</button>
