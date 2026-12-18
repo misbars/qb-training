@@ -4337,7 +4337,7 @@ function cmItem(c,opts={}){
 
 /* ---------- المكتبة: تبويب الدورات المسجلة / المواد المقروءة ---------- */
 function vLibraryHub(){
-  const tabs=[['rec','الدورات المسجلة'],['read','المواد المقروءة']];const t=curTab('libhub',tabs);
+  const tabs=[['rec','الدورات المسجّلة'],['read','المواد المقروءة']];const t=curTab('libhub',tabs);
   return `${tabsHtml('libhub',tabs)}${t==='rec'?vLibrary():vReadList()}`;
 }
 function vReadList(){
@@ -11349,10 +11349,18 @@ html.side-off .side-foot::after{display:none}
 .app .emp-sub button{background:transparent;border:0;border-radius:0;color:var(--ink-2);font-size:15.5px;padding:12px 18px;min-height:0}
 .app .emp-sub button.on{color:var(--navy);font-weight:700}
 .app .emp-sub>.ui-pill{background:transparent;border-radius:0;border-bottom:3px solid var(--teal)}
-/* العنوان أولًا ثم التبويبات */
-#view:has(> .emp-sub + .page-h),#view>div:has(> .emp-sub + .page-h){display:flex;flex-direction:column}
-#view:has(> .emp-sub + .page-h)>.page-h,#view>div:has(> .emp-sub + .page-h)>.page-h{order:-1;margin-bottom:18px}
-#view:has(> .emp-sub + .page-h)>*,#view>div:has(> .emp-sub + .page-h)>*{min-width:0;flex-shrink:0}
+/* تبويبات القسم في مكانٍ واحد بين تبويباته، فلا يقفز الصف تحت الإصبع.
+   المكتب: العنوان أولًا ثم التبويبات (وفي المكتبة بينهما شرائح «المسجّلة/المقروءة»).
+   الجوال: الصف أولًا تحت الترويسة كما في المكتبة، فطول العنوان ووصفه (سطرٌ أو ثلاثة)
+   لا يحرّكه. كان العنوان قبله فيقفز بين 209 و269، وفي المكتبة يصعد إلى 112. */
+@media(min-width:901px){
+#view:has(> .emp-sub + .page-h),#view>div:has(> .emp-sub + .page-h),
+#view:has(> .emp-sub + .tabs + .page-h),#view>div:has(> .emp-sub + .tabs + .page-h){display:flex;flex-direction:column}
+#view:has(> .emp-sub + .page-h)>.page-h,#view>div:has(> .emp-sub + .page-h)>.page-h,
+#view:has(> .emp-sub + .tabs + .page-h)>.page-h,#view>div:has(> .emp-sub + .tabs + .page-h)>.page-h{order:-1;margin-bottom:18px}
+#view:has(> .emp-sub + .page-h)>*,#view>div:has(> .emp-sub + .page-h)>*,
+#view:has(> .emp-sub + .tabs + .page-h)>*,#view>div:has(> .emp-sub + .tabs + .page-h)>*{min-width:0;flex-shrink:0}
+}
 
 /* منجم الأفكار: داخل عمود المحتوى بزوايا مستديرة، ونصّ الفراغ تحت العارضة */
 .app .mn{margin:0;border-radius:24px}
