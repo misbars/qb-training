@@ -1,4 +1,4 @@
-// منصة التطوير والتدريب — خادم Cloudflare Workers + D1
+// منصة دال — خادم Cloudflare Workers + D1
 // دخول حقيقي، صلاحيات تُفحص في الخادم، حفظ على مستوى السجل مع كشف التعارض، ومزامنة حية.
 import { authorize, changed, readFilter, validate, stamp, suggestRow, hmacHex, watchView } from './rules.js';
 import { restoreBackup } from './restore.js';
@@ -423,7 +423,7 @@ async function certNo(S, kind) {
 
 async function notifyRow(S, to, subj, title, body, cta, go) {
   const id = 'm_' + rand(6);
-  return put(S, 'mails', id, { id, to, subj, title, body, cta: cta || '', go: go || '', date: today(), at: now(), unread: true, from: 'منصة التطوير والتدريب', demo: false }, to);
+  return put(S, 'mails', id, { id, to, subj, title, body, cta: cta || '', go: go || '', date: today(), at: now(), unread: true, from: 'منصة دال', demo: false }, to);
 }
 
 /* المقاعد وقائمة الانتظار في الخادم: كانت الترقية تجري في متصفح من ألغى،
@@ -795,7 +795,7 @@ async function seedGuest(S, ses) {
   // 5) دورة خارجية معتمدة (تحسب في ساعاته)
   await put('extreq', { id: 'ex_guest', userId: G, title: 'مهارات التعليم عن بعد لمعلمي القرآن', provider: 'أكاديمية تبيان', trainer: '', date: '2026-10-05', hours: 8, field: 'quran', desc: '', skills: '', certFile: '', attach: [], status: 'approved', at: '2026-10-06T09:00:00Z', decidedAt: '2026-10-08T09:00:00Z', decisions: [{ at: '2026-10-06T09:00:00Z', by: G, action: 'submit', note: '' }, { at: '2026-10-08T09:00:00Z', by: 'u_noura', action: 'approve', note: '' }] });
   // 6) رسالة ترحيب
-  await put('mails', { id: 'ml_guest_welcome', to: G, subj: 'هلا فيك في منصة التطوير والتدريب', title: 'حسابك جاهز', body: '<p>هذا حساب تجريبي كموظف في قسم الحلقات. في الرئيسية بتلقى اللي يحتاجك: دورة قريبة، دورة مسجّلة تكمّلها، تقييم، وزيارة رجّعها رئيسك. جرّب كل شي براحتك.</p>', cta: 'الرئيسية', go: 'home', date: day(0), at: t, unread: true, from: 'منصة التطوير والتدريب' });
+  await put('mails', { id: 'ml_guest_welcome', to: G, subj: 'هلا فيك في منصة دال', title: 'حسابك جاهز', body: '<p>هذا حساب تجريبي كموظف في قسم الحلقات. في الرئيسية بتلقى اللي يحتاجك: دورة قريبة، دورة مسجّلة تكمّلها، تقييم، وزيارة رجّعها رئيسك. جرّب كل شي براحتك.</p>', cta: 'الرئيسية', go: 'home', date: day(0), at: t, unread: true, from: 'منصة دال' });
   // كلمة مرور مؤقتة
   const pw = tempPassword(), salt = rand(8);
   await S.db.prepare('INSERT INTO auth(user_id,email,salt,hash,fails,locked_until,must_change) VALUES(?,?,?,?,0,0,1) ON CONFLICT(user_id) DO UPDATE SET email=excluded.email, salt=excluded.salt, hash=excluded.hash, fails=0, locked_until=0, must_change=1')
@@ -1086,7 +1086,7 @@ const AR_DATE = d => { try { return new Date(d).toLocaleDateString('ar-SA-u-ca-g
 function vShell(body, title) {
   return new Response(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>${esc(title)} — منصة التطوير والتدريب</title>
+<title>${esc(title)} — منصة دال</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
 <style>
 :root{--navy:#072C49;--teal:#007497;--sand:#ECE6DD;--sand2:#F6F3EE;--paper:#FBFAF7;--ink:#14263A;--ink2:#5A6B7C;--ok:#17603A;--okbg:#DDF1E4;--no:#8E2A1F;--nobg:#F7E1DE}
@@ -1117,7 +1117,7 @@ async function verifyPage(env, url) {
   const bad = () => vShell(`<div class="in"><span class="tag no">تعذّر التحقق</span>
     <h1>لم نعثر على شهادة بهذا الرمز</h1>
     <p class="sub">تأكد من مسح الرمز كاملًا من الشهادة الأصلية. إن استمرت المشكلة فراجع إدارة التدريب في الجمعية.</p></div>
-    <footer><span>الجمعية الخيرية لتحفيظ القرآن الكريم ببريدة</span><span>منصة التطوير والتدريب</span></footer>`, 'تعذّر التحقق');
+    <footer><span>الجمعية الخيرية لتحفيظ القرآن الكريم ببريدة</span><span>منصة دال</span></footer>`, 'تعذّر التحقق');
   if (dot < 1) return bad();
   const id = tok.slice(0, dot), code = tok.slice(dot + 1).toUpperCase();
   const r = await S.row('completions', id);
@@ -1139,7 +1139,7 @@ async function verifyPage(env, url) {
       <dt>رقم الشهادة</dt><dd class="no-wrap">${esc(c.cert)}</dd>
     </dl></div>
     ${c.demo ? '<div class="demo">هذه شهادة تجريبية من نسخة الاختبار، وبياناتها غير حقيقية.</div>' : ''}
-    <footer><span>الجمعية الخيرية لتحفيظ القرآن الكريم ببريدة</span><span>منصة التطوير والتدريب</span></footer>`, 'تحقّق من شهادة');
+    <footer><span>الجمعية الخيرية لتحفيظ القرآن الكريم ببريدة</span><span>منصة دال</span></footer>`, 'تحقّق من شهادة');
 }
 
 export default {

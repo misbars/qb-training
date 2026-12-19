@@ -207,6 +207,41 @@ html.side-off .nav-h::after{display:none}
 .app .note,.mask .note{background:rgba(157,218,229,.26);border:0;border-radius:14px;font-size:14.5px;padding:14px 16px}
 .app .note.warn,.mask .note.warn{background:rgba(222,164,112,.18);color:#7A4A18}
 .app .note.bad,.mask .note.bad{background:rgba(195,111,97,.14);color:#7A2E20}
+/* رابط الملف: الأيقونة على السطر الأول والاسم يلتفّ بجانبها. والحجم كان «num» باتجاهٍ لاتيني
+   فتنقلب «أقل من 1 ك.ب»، فصار عربيًّا والرقم وحده معزول، ولا ينكسر في آخر السطر. */
+.app .flink{display:inline-flex;align-items:flex-start;gap:6px;max-width:100%}
+.app .flink>svg{flex:none;margin-top:.2em}
+.app .flink .fsize{white-space:nowrap}
+/* عدّادٌ داخل عنوان: «.badge» شبكةٌ كتلية فيمتدّ بعرض البطاقة شريطًا أحمر. يبقى بجانب العنوان. */
+.app :is(h2,h3) .badge{display:inline-grid;vertical-align:middle;margin-inline-start:6px}
+/* رابط الزرّ سماويٌّ للبطاقات الكحلية، فيذوب في خلفية التنبيه السماوية (تباين 1.54). */
+.app .note .linkbtn,.mask .note .linkbtn{color:var(--teal)}
+/* ما لا يُكسر بين سطرين: «الحد الأدنى 3» و«مكتبة 2» في سطر الأرقام */
+/* البريد في سطر العنوان الفرعي بخطٍّ لاتيني أطول سطرًا: كان يزيد السطر 3px فيقفز صفّ التبويبات بين «سجل الإنجاز» و«التطوير المهني» */
+.app .page-h p .dl-latin{line-height:1}
+.app .nw,.mask .nw{white-space:nowrap}
+/* عنوان الحالة الفارغة ووصفها سطران: كانا يلتصقان «ما بدأت دورة مسجّلةأي درس» */
+.app .card.empty>div>b+span{display:block;margin-top:4px}
+/* الخط العريض بعد الراء يبتلع المسافة: «تقييم الأثرمن الرئيس»، «محاورمكتملة» */
+.app .kpi-c .t,.app .tr-hero-s b{word-spacing:.2em}
+/* ملاحظةٌ لها أيقونتها (تنبيه، ساعة، صح): تحلّ محلّ «i» العامة، لا تظهر بجانبها */
+.app .note:has(>svg.i:first-child)::before,.mask .note:has(>svg.i:first-child)::before{content:none}
+.app .note>svg.i:first-child,.mask .note>svg.i:first-child{position:absolute;inset-inline-start:14px;top:13px;width:20px;height:20px;margin:0}
+/* «يحتاج انتباهك»: الأيقونة والزر في أعلى الصف إذا امتدّ النص أسطرًا */
+.app .list-i.al-row{align-items:flex-start}
+/* العدد في الزر المختار (المسار في «المسارات التدريبية»): كان رماديًّا على أزرق لا يُرى */
+.app .btn:not(.ghost) .muted{color:inherit;opacity:.8}
+/* نقطة «غير مقروء» كانت تلاصق التاريخ: مكانٌ محجوز لها في كل الصفوف فلا تتغيّر المحاذاة */
+.app .mi{padding-inline-end:26px}
+.app .mi.unread:before{inset-inline-end:10px}
+/* التعليقات: الخط المنقّط بين تعليقين، لا فوق أولها */
+.app .cm-i:not(.cm-i + .cm-i){border-top:0!important}
+/* تذييل الواجهة التعريفية خارج .app: «إدارة التطويروالتدريب» ملتصقة */
+.hm-foot{word-spacing:.16em}
+@media(max-width:900px){
+  /* شريط الحفظ اللاصق («حفظ تقييمي» في «مهاراتي») كان يقف خلف الشريط السفلي فلا يُرى */
+  .app .sticky-act{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+}
 
 /* ================= التبويبات ================= */
 .app .emp-sub button{border:0;background:var(--pp);color:var(--ink-2);min-height:44px;border-radius:13px;font-size:15px}
@@ -503,16 +538,17 @@ html.side-off .side-foot::after{display:none}
 .app .emp-sub button.on{color:var(--navy);font-weight:700}
 .app .emp-sub>.ui-pill{background:transparent;border-radius:0;border-bottom:3px solid var(--teal)}
 /* تبويبات القسم في مكانٍ واحد بين تبويباته، فلا يقفز الصف تحت الإصبع.
-   المكتب: العنوان أولًا ثم التبويبات (وفي المكتبة بينهما شرائح «المسجّلة/المقروءة»).
+   المكتب: العنوان أولًا ثم التبويبات (وبينهما في المكتبة شرائح «المسجّلة/المقروءة»،
+   وفي «تعلّم» لمن له مساران منتقي المسار).
    الجوال: الصف أولًا تحت الترويسة كما في المكتبة، فطول العنوان ووصفه (سطرٌ أو ثلاثة)
    لا يحرّكه. كان العنوان قبله فيقفز بين 209 و269، وفي المكتبة يصعد إلى 112. */
 @media(min-width:901px){
-#view:has(> .emp-sub + .page-h),#view>div:has(> .emp-sub + .page-h),
-#view:has(> .emp-sub + .tabs + .page-h),#view>div:has(> .emp-sub + .tabs + .page-h){display:flex;flex-direction:column}
-#view:has(> .emp-sub + .page-h)>.page-h,#view>div:has(> .emp-sub + .page-h)>.page-h,
-#view:has(> .emp-sub + .tabs + .page-h)>.page-h,#view>div:has(> .emp-sub + .tabs + .page-h)>.page-h{order:-1;margin-bottom:18px}
-#view:has(> .emp-sub + .page-h)>*,#view>div:has(> .emp-sub + .page-h)>*,
-#view:has(> .emp-sub + .tabs + .page-h)>*,#view>div:has(> .emp-sub + .tabs + .page-h)>*{min-width:0;flex-shrink:0}
+#view:is(:has(> .emp-sub + .page-h),:has(> .emp-sub + .tabs + .page-h),:has(> .emp-sub + .tr-pick + .page-h)),
+#view>div:is(:has(> .emp-sub + .page-h),:has(> .emp-sub + .tabs + .page-h),:has(> .emp-sub + .tr-pick + .page-h)){display:flex;flex-direction:column}
+#view:is(:has(> .emp-sub + .page-h),:has(> .emp-sub + .tabs + .page-h),:has(> .emp-sub + .tr-pick + .page-h))>.page-h,
+#view>div:is(:has(> .emp-sub + .page-h),:has(> .emp-sub + .tabs + .page-h),:has(> .emp-sub + .tr-pick + .page-h))>.page-h{order:-1;margin-bottom:18px}
+#view:is(:has(> .emp-sub + .page-h),:has(> .emp-sub + .tabs + .page-h),:has(> .emp-sub + .tr-pick + .page-h))>*,
+#view>div:is(:has(> .emp-sub + .page-h),:has(> .emp-sub + .tabs + .page-h),:has(> .emp-sub + .tr-pick + .page-h))>*{min-width:0;flex-shrink:0}
 }
 
 /* منجم الأفكار: داخل عمود المحتوى بزوايا مستديرة، ونصّ الفراغ تحت العارضة */
@@ -536,6 +572,8 @@ html.side-off .side-foot::after{display:none}
   .app .row.wrap:has(> .inp){display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .app .row.wrap:has(> .inp)>*{width:100%!important;min-width:0!important;max-width:none!important;flex:none!important}
   .app .row.wrap:has(> .inp)>input.inp{grid-column:1/-1}
+  /* الشارة («معتمدة»، «تجريبي») في صفّ الفلاتر: كانت تتمدّد بعرض الخانة فتبدو حقلًا */
+  .app .row.wrap:has(> .inp)>:is(.tag,.badge){width:auto!important;justify-self:start;align-self:center}
   .content{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))!important}
   /* الفلاتر: عرضٌ كامل أو عمودان */
   .app .adm-bar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -562,7 +600,7 @@ html.side-off .side-foot::after{display:none}
   .app table.dl-stack td{border:0;padding:4px 0;min-width:0!important;white-space:normal;display:grid;grid-template-columns:8rem minmax(0,1fr);column-gap:12px;align-items:baseline;
     direction:rtl;text-align:right}
   .app table.dl-stack td>*{grid-column:2;min-width:0}
-  .app table.dl-stack td[data-th]:not([data-th=""])::before{content:attr(data-th);grid-column:1;grid-row:1 / span 9;font-size:13px;font-weight:500;color:var(--ink-3);word-spacing:normal}
+  .app table.dl-stack td[data-th]:not([data-th=""])::before{content:attr(data-th);grid-column:1;grid-row:1 / span 9;font-size:13px;font-weight:500;color:var(--ink-3);word-spacing:.16em}
   .app table.dl-stack td:first-child,.app table.dl-stack td[data-th=""]{display:block}
   .app table.dl-stack td .bar,.app table.dl-stack td .pbar{width:100%;min-width:120px}
   .app table.dl-stack td .tag{justify-self:start}

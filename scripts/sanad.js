@@ -125,16 +125,19 @@ function sanCtx() {
     const cs = DB.completions.filter(c => c.userId === u.id && inc(c) && !c.pending).sort((a, b) => String(b.date).localeCompare(String(a.date)));
     L.push(cs.length ? `- شهاداته ${cnt(cs.length, 'شهادة واحدة', 'شهادتان', 'شهادات', 'شهادة')}${cs.length > 6 ? '، أحدثها' : ''}: ${cs.slice(0, 6).map(c => `«${clip(titleOf(c.kind, c.refId) || 'دورة', 48)}» (${fmt(c.date)})`).join('، ')}. تُفتح وتُطبع من «سجلي» ← «ساعاتي وشهاداتي».` : '- شهاداته: لا شهادة مسجّلة له بعد.');
     const mt = myTracks(u.id);
-    if (!mt.length) {
-      L.push('- المسار التدريبي: لا يوجد مسار مسند له بعد، وإسناده عند إدارة التدريب.');
-      if (!trAskedToday()) act('ask_track', 'أبلغ إدارة التدريب', 'tr-ask'); else L.push('- أبلغ إدارة التدريب اليوم أنه بلا مسار، وطلبه وصلهم.');
+    if (!myJobTracks(u.id).length) {
+      L.push('- المسار الوظيفي: لم يُسنَد له مسارٌ على مسمّاه بعد (له «مسار التمثّل بالقرآن» العام فقط)، وإسناده عند إدارة التدريب.');
+      if (!trAskedToday()) act('ask_track', 'أبلغ إدارة التدريب', 'tr-ask'); else L.push('- أبلغ إدارة التدريب اليوم أنه بلا مسار وظيفي، وطلبه وصلهم.');
     }
-    mt.slice(0, 2).forEach((t, i) => {
+    // تفاصيل المحور للمسار الذي أمامه في «مساري»، وإلا مساره الوظيفي. كانت لأول مسار دائمًا،
+    // وهو «مسار التمثّل» المثبّت، فيُرسل محتوى محوره الثالث وهو في المحور الثالث من مساره الوظيفي.
+    const cur = (S.view === 'track' && mt.find(t => t.id === TRACK.id)) || mt.find(t => !t.pin) || mt[0];
+    mt.slice(0, 3).forEach((t, i) => {
       const s = trOf(u.id, t);
-      L.push(`- المسار «${t.title}»: أكمل ${s.done} من ${s.total} محاور.${s.next ? ` المحور التالي: ${s.next.n} «${s.next.t}».` : ' أتمّ المسار.'}`);
-      act(i ? 'track2' : 'track', 'افتح «' + clip(t.title, 30) + '»', 'tr-open', { t: t.id });
+      L.push(`- المسار «${t.title}»: أكمل ${s.done} من ${axN(s.total)}.${s.next ? ` المحور التالي: ${s.next.n} «${s.next.t}».` : ' أتمّ المسار.'}`);
+      act(i ? 'track' + (i + 1) : 'track', 'افتح «' + clip(t.title, 30) + '»', 'tr-open', { t: t.id });
       // في «بطاقات فريقي» لا يُرسل محتوى بطاقته هو: كان يجرّ النموذج إلى شرح بطاقته بدل بطاقات فريقه
-      if (i === 0 && !(S.role === 'linemgr' && S.view === 'track')) {
+      if (t === cur && !(S.role === 'linemgr' && S.view === 'track')) {
         const ax = (S.view === 'track' && S.trackAxis && (t.axes || []).find(a => a.n === +S.trackAxis)) || s.next;
         if (ax) {
           const c = ax.c, k = ax.k;
@@ -262,7 +265,7 @@ function sanCtx() {
       L.push(`  • طلب تسجيل ${nm(e.userId)} في «${clip((courseById(e.courseId) || {}).title, 40)}» ينتظر اعتمادك (من «فريقي» ← «الطلبات»).`));
     if (typeof trTeamCards === 'function') {
       const cards = trTeamCards().filter(x => !x.ack);
-      L.push(cards.length ? `- بطاقات تطبيق من فريقك تنتظر اطّلاعك (من «بطاقات فريقي»): ${cards.slice(0, 6).map(x => `${x.u.name} في المحور ${x.n}`).join('، ')}.` : '- لا بطاقات تطبيق تنتظر اطّلاعك.');
+      L.push(cards.length ? `- بطاقات تطبيق من فريقك تنتظر اطّلاعك (من «بطاقات فريقي»): ${cards.slice(0, 6).map(x => `${x.u.name} في المحور ${x.n} من «${clip((trackById(x.track) || {}).title || '', 40)}»`).join('، ')}.` : '- لا بطاقات تطبيق تنتظر اطّلاعك.');
     }
     const ev = evalsDue().filter(x => x.state === 'due' && ids.has(x.u.id));
     L.push(ev.length ? `- تقييمات أثر مستحقة عليك (من «فريقي» ← «تقييم الأثر»): ${ev.slice(0, 6).map(x => `${x.u.name} في «${clip(titleOf(x.cp.kind, x.cp.refId), 34)}» بعد ${x.days} يومًا`).join('، ')}.` : '- لا تقييمات أثر مستحقة عليك الآن.');
@@ -329,7 +332,7 @@ function sanCtx() {
       const rec = DB.courses.filter(c => c.cat === mapCompToCat(r.comp.id) && courseOpen(c) && inc(c)).map(c => c.title);
       L.push(`  • «${r.comp.name}»: ${emps(r.train)} بحاجة تدريبية، ${rec.length ? 'تقابلها دورة مفتوحة: «' + clip(rec[0], 40) + '»' : 'لا تقابلها دورة مفتوحة في الكتالوج'}.`);
     });
-    if (typeof trNoTrack === 'function') { const nt = trNoTrack(); L.push(`- موظفون بلا مسار تدريبي: ${nt.length}${nt.length ? ' (' + nt.slice(0, 10).map(x => x.name).join('، ') + (nt.length > 10 ? '…' : '') + ')' : ''}.`) }
+    if (typeof trNoTrack === 'function') { const nt = trNoTrack(); L.push(`- موظفون بلا مسار وظيفي (لهم «مسار التمثّل» وحده): ${nt.length}${nt.length ? ' (' + nt.slice(0, 10).map(x => x.name).join('، ') + (nt.length > 10 ? '…' : '') + ')' : ''}.`) }
     const nm2 = x => (U(x) || {}).name || '', n1 = NX.length;
     pcp.slice(0, 3).forEach(c => { const t = clip(titleOf(c.kind, c.refId) || 'دورة', 40); step('trainmgr', 'decide', `اعتمد إتمام ${nm2(c.userId)} في «${t}» من «الطلبات والمتابعة»`, `اعتمادك لإتمام ${fn(c.userId)} في «${t}»`, [t, fn(c.userId)], 'tm_requests', 'اعتمدته') });
     pe.slice(0, 3).forEach(x => step('trainmgr', 'decide', `قرّر في دورة ${nm2(x.userId)} الخارجية «${clip(x.title, 40)}» (اعتماد أو إعادة أو رفض) من «الطلبات والمتابعة»`, `قرارك في دورة ${fn(x.userId)} الخارجية «${clip(x.title, 40)}»`, [x.title, fn(x.userId)], 'tm_requests', 'قرّرت فيها'));
@@ -574,7 +577,7 @@ function sanAdmCard() {
    <label class="chk"><input type="checkbox" id="sn_on" ${c.on ? 'checked' : ''}>تشغيل سند لكل المستخدمين</label>
    <div class="fgrid" style="margin-top:10px"><div class="field"><label for="sn_ud">أسئلة لكل مستخدم في اليوم</label><input class="inp" id="sn_ud" type="number" min="1" max="100" value="${+c.userDay || 15}"></div>
    <div class="field"><label for="sn_dc">حدّ الجمعية اليومي (وحدة)</label><input class="inp" id="sn_dc" type="number" min="500" max="10000" step="100" value="${+c.dayCap || 9000}"></div></div>
-   <div class="ins">إذا بلغ الاستهلاك 70% من حدّ اليوم ينتقل سند إلى نموذجٍ أخفّ، وإذا بلغ الحدّ توقّف إلى الغد. والمحادثات لا يقرؤها أحد من داخل المنصة، ولا تدخل في النسخ الاحتياطي.</div>
+   <div class="ins">إذا بلغ الاستهلاك <span class="num">70%</span> من حدّ اليوم ينتقل سند إلى نموذجٍ أخفّ، وإذا بلغ الحدّ توقّف إلى الغد. والمحادثات لا يقرؤها أحد من داخل المنصة، ولا تدخل في النسخ الاحتياطي.</div>
    <div style="margin-top:12px"><button class="btn" data-act="sanad-set-save">حفظ إعدادات سند</button></div></div></section>
   <section class="card pad"><h3>استهلاك اليوم</h3><div class="h-sub">أرقامٌ فقط: لا نص محادثة ولا أسماء.</div>
    ${u && u.err ? `<p class="small muted" style="margin-top:12px">${esc(u.err)}</p>` : !u ? '<p class="small muted" style="margin-top:12px">يُحمَّل…</p>' : `

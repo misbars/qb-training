@@ -69,7 +69,10 @@ function dlOpen() {
         if (a) { a.scrollIntoView({ block: 'center', behavior: 'smooth' }); a.classList.add('dl-hit') }
         toast('هذي الدورة اللي وصلك رابطها', 'سجّل فيها، ثم ابدأ المشاهدة');
       }, 80);
-    } else openLib(l.id);
+    } else if (u.roles.includes('employee')) openLib(l.id);
+    // المشغّل للموظف وحده: غيره كان يصل الرابطُ به إلى الرئيسية بلا كلمة
+    else if (canView('libadmin')) go('libadmin');
+    else toast('الدورات المسجّلة تُشاهد من حساب الموظف', 'افتح الرابط من حسابٍ فيه صفة الموظف.');
   } else if (d.k === 'go') dlShortcut(d.id);
 }
 
@@ -79,8 +82,14 @@ function dlShortcut(v) {
   if (v === 'record' && canView('record')) return go('record');
   if (v === 'add' && canView('devp') && ACT['emp-add-go']) return ACT['emp-add-go']({ dataset: { k: 'ext' } });
   if (v === 'sanad') {
-    if (ACT['sanad-open'] && document.querySelector('.ai-fab')) return ACT['sanad-open']();
-    return toast('سَنَد غير متاح لحسابك الآن');
+    // الاختصار يفتح الصفحة من جديد، وزرّ سَنَد لا يظهر إلا بعد أن يجيب الخادم: ننتظره قليلًا
+    let n = 0;
+    const tryOpen = () => {
+      if (ACT['sanad-open'] && document.querySelector('.ai-fab')) return ACT['sanad-open']();
+      if (typeof SAN !== 'undefined' && SAN.st !== 'ready' && n++ < 40) return setTimeout(tryOpen, 150);
+      toast('سَنَد غير متاح لحسابك الآن');
+    };
+    return tryOpen();
   }
 }
 

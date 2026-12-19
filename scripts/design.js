@@ -126,3 +126,23 @@ empTabsHtml = function () {
   const start = () => new MutationObserver(() => { if (!q) q = requestAnimationFrame(run) }).observe(document.body, { childList: true, subtree: true });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
+
+/* صفّ التبويبات في الجوال يمرّر أفقيًّا، ويُرسم من جديد مع كل تبويب فيعود لأوله:
+   فإذا كان التبويب المفتوح بعد الثاني لم يُرَ أيّها المفتوح («الفرص التدريبية» مثلًا).
+   فبعد كل رسمٍ يُمرَّر الصف حتى يظهر التبويب المفتوح كاملًا، ولا يتحرك إن كان ظاهرًا. */
+{
+  const _drawTabs = draw;
+  draw = function () {
+    const r = _drawTabs.apply(this, arguments);
+    try {
+      document.querySelectorAll('#view .emp-sub[role=tablist]').forEach(row => {
+        if (row.scrollWidth <= row.clientWidth + 1) return;
+        const on = row.querySelector('.on,[aria-selected="true"]'); if (!on) return;
+        const a = row.getBoundingClientRect(), b = on.getBoundingClientRect();
+        if (b.left >= a.left - 1 && b.right <= a.right + 1) return;
+        row.scrollBy({ left: (b.left + b.width / 2) - (a.left + a.width / 2), behavior: 'instant' });
+      });
+    } catch (e) { }
+    return r;
+  };
+}

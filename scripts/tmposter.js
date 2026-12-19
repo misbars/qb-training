@@ -89,7 +89,8 @@
 
   /* ---------- #6 إعلان دورة ---------- */
   // «Power BI» ونحوها لا تنكسر بين سطرين
-  const latinKeep = h => h.replace(/[A-Za-z][A-Za-z0-9.+#&;]*(?:\s+[A-Za-z0-9][A-Za-z0-9.+#&;]*)*/g, m => `<span class="tmp-nw">${m}</span>`);
+  // يأخذ النص خامًا ويهرّب كل قطعة: كان يعمل على النص المهرَّب فيقطع «&quot;» ويظهر في الإعلان
+  const latinKeep = s => String(s || '').split(/([A-Za-z][A-Za-z0-9.+#&]*(?:\s+[A-Za-z0-9][A-Za-z0-9.+#&]*)*)/).map((p, i) => i % 2 ? `<span class="tmp-nw">${esc(p)}</span>` : esc(p)).join('');
   function courseWhen(c) {
     if (!c.date) return '';
     return c.fmt === 'ذاتي' ? 'متاحة حتى ' + fmt(c.date) : dow(c.date) + ' ' + fmt(c.date);
@@ -102,7 +103,7 @@
     const rows = [['cal', courseWhen(c)], ['clock', c.time], ['pin', loc], ['user', tr]].filter(r => r[1]);
     const mid = `<div class="tmp-info"><ul class="tmp-li">${rows.map(([i, t]) => `<li>${ico(i)}<span>${esc(t)}</span></li>`).join('')}</ul>
       <div class="tmp-qr">${dpQr(url, 84)}<span>امسح وسجّل</span></div></div>`;
-    const html = st => dpPoster({ paper: st.theme === 'paper', tall: st.size === 'tall', kick: `<span class="tmp-ws">دورة تدريبية · ${esc(c.fmt || 'حضوري')} · ${hrsTxt(c.hours)}</span>`, title: `<span class="tmp-ws">${latinKeep(esc(c.title))}</span>`, mid });
+    const html = st => dpPoster({ paper: st.theme === 'paper', tall: st.size === 'tall', kick: `<span class="tmp-ws">دورة تدريبية · ${esc(c.fmt || 'حضوري')} · ${hrsTxt(c.hours)}</span>`, title: `<span class="tmp-ws">${latinKeep(c.title)}</span>`, mid });
     const past = c.date && c.date < TODAY(), closed = c.status !== 'open';
     posterModal({
       title: 'تصميم إعلان', sub: 'من بيانات الدورة', fit: 'h',

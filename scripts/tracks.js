@@ -112,6 +112,10 @@ function trEligible(u, t) {
   return (t.roles || []).some(r => (u.roles || []).includes(r));
 }
 const myTracks = uid => { const u = U(uid); return trAll().filter(t => trEligible(u, t)).sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0)) };
+/* مسار التمثّل مثبّتٌ لكل منسوبي الجمعية، فوجوده لا يعني أن مسار الموظف على مسمّاه
+   أُسند. كان «بلا مسار» يُحسب بكل المسارات فلا يقع لأحد: بطاقة «أبلغ إدارة التدريب»
+   لا تظهر، وقائمة «بلا مسار» عند إدارة التدريب فارغة دائمًا. فيُحسب بالمسار الوظيفي. */
+const myJobTracks = uid => myTracks(uid).filter(t => !t.pin);
 /* المسار المعروض: ما اختاره المستخدم، وإلا أول مسار يخصّه، وإلا البذرة */
 function trCurId() {
   if (S.track && trackById(S.track)) return S.track;
@@ -205,9 +209,9 @@ function trWatchUI(n) {
   const bar = document.getElementById('trw_bar'), lab = document.getElementById('trw_lab'), btn = document.getElementById('trw_btn');
   if (bar) bar.style.width = Math.round(w.pct) + '%';
   if (lab) lab.textContent = w.dur
-    ? `سمعتَ ${Math.floor(w.pct)}% من ${trMMSS(w.dur)}${w.pct < req ? ` · تُحتسب عند ${req}%` : ' · اكتملت'}`
+    ? `سمعتَ ${pctT(Math.floor(w.pct))} من ${trMMSS(w.dur)}${w.pct < req ? ` · تُحتسب عند ${pctT(req)}` : ' · اكتملت'}`
     : 'جارٍ قياس المدة…';
-  if (btn) { const ok = w.pct >= req; btn.disabled = !ok; btn.textContent = ok ? 'سجّل إتمام المحاضرة' : `تُفتح عند ${req}%`; }
+  if (btn) { const ok = w.pct >= req; btn.disabled = !ok; btn.textContent = ok ? 'سجّل إتمام المحاضرة' : `تُفتح عند ${pctT(req)}`; }
   /* بلغ الحدّ: يُسجَّل من نفسه، فلا يبقى للإقرار موضع. ولا يُعاد الرسم
      هنا — الرسم يقتل المشغّل والموظف ما زال يسمع؛ تُحدَّث العناصر وحدها. */
   /* trProg تُرجع لا شيء لمن لم يسجّل بعدُ حرفًا في المسار، فكان من يسمع
@@ -293,7 +297,7 @@ function trPodcast(p, key, bare, n) {
   if (loaded && p.yt && n != null) setTimeout(() => trWatchBoot(key, p.yt, n), 0);
   const meter = n == null ? '' : `<div class="trw">
     <div class="trw-bar"><i id="trw_bar" style="width:${Math.round(w.pct)}%"></i></div>
-    <span class="small muted" id="trw_lab">${w.dur ? `سمعتَ ${Math.floor(w.pct)}% من ${trMMSS(w.dur)}${w.pct < req ? ` · تُحتسب عند ${req}%` : ' · اكتملت'}` : 'شغّل المحاضرة ليبدأ العدّاد'}</span>
+    <span class="small muted" id="trw_lab">${w.dur ? `سمعتَ ${pctT(Math.floor(w.pct))} من ${trMMSS(w.dur)}${w.pct < req ? ` · تُحتسب عند ${pctT(req)}` : ' · اكتملت'}` : 'شغّل المحاضرة ليبدأ العدّاد'}</span>
    </div>`;
   return `<div class="tr-pod">${loaded
     ? (p.yt && n != null ? `<div class="tr-yt" id="trp_${key}"></div>`
@@ -318,8 +322,8 @@ function vTrackMap() {
   <div class="card tr-hero${TRACK.pin ? ' tr-hero-pin' : ''}"><div class="tr-hero-t"><h2>${axN(TRACK.axes.length)}، لكل محور ${steps}</h2><p>${esc(TRACK.intro)}</p>
     <div class="tr-legend">${legend}</div></div>
     <div class="tr-hero-s">${trRing(sm.done, TRACK.axes.length)}<div><b>محاور مكتملة</b>${sm.anyCourse
-      ? `<span class="num">${num(sm.hours)} ساعة معتمدة</span>${sm.pending ? `<span>${sm.pending} شهادة بانتظار الاعتماد</span>` : ''}`
-      : `<span class="num">${sm.cards} بطاقة تطبيق مرسلة</span>`}</div></div></div>
+      ? `<span>${arCount(sm.hours, ['ساعة واحدة معتمدة', 'ساعتان معتمدتان', 'ساعات معتمدة', 'ساعة معتمدة'])}</span>${sm.pending ? `<span>${arCount(sm.pending, ['شهادة واحدة بانتظار الاعتماد', 'شهادتان بانتظار الاعتماد', 'شهادات بانتظار الاعتماد', 'شهادة بانتظار الاعتماد'])}</span>` : ''}`
+      : `<span>${sm.cards ? arCount(sm.cards, ['بطاقة تطبيق واحدة مرسلة', 'بطاقتا تطبيق مرسلتان', 'بطاقات تطبيق مرسلة', 'بطاقة تطبيق مرسلة']) : 'ما أرسلتَ بطاقة تطبيق بعد'}</span>`}</div></div></div>
   ${startDone ? '' : `<div class="card pad tr-start"><h3>${ico('flag')} قبل ما تبدأ: وقفة مع واقع عملك</h3><p>${esc(TRACK.start.q)}</p>
     <div class="fgrid">${TRACK.start.f.map((l, i) => `<div class="field"><label for="trs_${i}">${l}</label><textarea class="inp" id="trs_${i}" rows="2" maxlength="400">${esc((p.start || {})[i] || '')}</textarea></div>`).join('')}</div>
     <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-act="tr-start">احفظ وابدأ المسار</button></div></div>`}
@@ -403,8 +407,16 @@ VIEWS.track = () => {
   const u = ME();
   if (S.role === 'linemgr' && S.trTab === 'team') return trTabs() + vTrackTeam();
   const mine = myTracks(S.me);
+  // مسارٌ اختاره مدير التدريب في «المسارات التدريبية» لا يصير مساره هو في «مساري»
+  if (S.track && !mine.some(t => t.id === S.track)) S.track = null;
   if (!mine.length) return `${pg('المسارات التدريبية', '')}<div class="card empty">${ico('flag')}<div>لم يُسنَد إليك مسار تدريبي بعد. إذا تشوف إنه يخصك، تواصل مع إدارة التدريب.</div></div>`;
-  return (S.role === 'linemgr' ? trTabs() : '') + trPicker() + (S.trackAxis ? vTrackAxis(S.trackAxis) : vTrackMap());
+  let body = S.trackAxis ? vTrackAxis(S.trackAxis) : vTrackMap();
+  // يرى «مسار التمثّل» وحده: يُقال له إن مساره الوظيفي لم يُسند، لا أن يظنّ أن هذا كل شيء
+  if (!S.trackAxis && S.role === 'employee' && u && (u.roles || []).includes('employee') && !myJobTracks(S.me).length) {
+    const asked = trAskedToday();
+    body = body.replace('<div class="card tr-hero', `<div class="note tr-nojob" style="margin-bottom:16px">مسارك الوظيفي ما أُسند لك بعد، وتُسنده إدارة التدريب على مسمّاك. <button class="linkbtn" data-act="tr-ask"${asked ? ' disabled' : ''}>${asked ? 'أُرسل الطلب اليوم' : 'أبلغ إدارة التدريب'}</button></div><div class="card tr-hero`);
+  }
+  return (S.role === 'linemgr' ? trTabs() : '') + trPicker() + body;
 };
 function trTabs() {
   const n = trTeamCards().filter(x => !x.ack).length;
@@ -436,7 +448,7 @@ function vTrackTeam() {
   const anyC = rows.some(r => (r.t.axes || []).some(a => !!a.c)), many = new Set(rows.map(r => r.t.id)).size > 1;
   return `${pg('بطاقات التطبيق لفريقك', 'بطاقات التطبيق اللي أرسلها المرتبطون بك في مساراتهم. اطّلع عليها واكتب ملاحظة إذا حبيت.')}
   ${rows.length ? `<div class="card tbl-wrap" style="margin-bottom:16px"><table><thead><tr><th>المتدرّب</th><th>محاور مكتملة</th><th>بطاقات مرسلة</th>${anyC ? '<th>ساعات معتمدة</th>' : ''}</tr></thead><tbody>${rows.map(({ u, t }) => { const s = trWith(t.id, () => trSummary(u.id)), N = (t.axes || []).length || 1; return `<tr><td><b>${esc(u.name)}</b>${many ? `<div class="small muted">${esc(t.title)}</div>` : ''}</td><td class="num"><bdi>${s.done} / ${N}</bdi></td><td class="num">${s.cards}</td>${anyC ? `<td class="num">${num(s.hours)}</td>` : ''}</tr>` }).join('')}</tbody></table></div>` : ''}
-  ${cards.length ? cards.map(x => trWith(x.track, () => trCardView(x, true))).join('') : `<div class="card empty">${ico('inbox')}<div>${team.length ? 'ما وصلت بطاقات للحين.' : 'ما عندك قادة مرتبطين بك في المسار.'}</div></div>`}`;
+  ${cards.length ? cards.map(x => trWith(x.track, () => trCardView(x, true))).join('') : `<div class="card empty">${ico('inbox')}<div>${team.length ? 'ما وصلت بطاقات للحين.' : 'ما عندك موظفون مرتبطون بك في المسارات.'}</div></div>`}`;
 }
 function trCardView(x, canAck) {
   const a = TR_AX(x.n);
@@ -445,7 +457,7 @@ function trCardView(x, canAck) {
    <b class="tr-cname">${esc(a.k.t)}</b>
    <dl class="tr-dl">${a.k.f.map((l, i) => `<dt>${esc(l)}</dt><dd>${esc((x.card.f || [])[i] || '—')}</dd>`).join('')}</dl>
    ${x.ack ? (x.ack.note ? `<div class="small muted">ملاحظتك: ${esc(x.ack.note)}</div>` : '')
-    : canAck ? `<div class="row" style="gap:8px;margin-top:8px"><input class="inp" id="tra_${x.u.id}_${esc(TRACK.id)}_${x.n}" placeholder="ملاحظة قصيرة للقائد (اختياري)" maxlength="300" style="flex:1"><button class="btn sec" data-act="tr-ack" data-u="${x.u.id}" data-t="${esc(TRACK.id)}" data-n="${x.n}">اطّلعت</button></div>` : ''}</article>`;
+    : canAck ? `<div class="row" style="gap:8px;margin-top:8px"><input class="inp" id="tra_${x.u.id}_${esc(TRACK.id)}_${x.n}" placeholder="ملاحظة قصيرة له (اختياري)" maxlength="300" style="flex:1"><button class="btn sec" data-act="tr-ack" data-u="${x.u.id}" data-t="${esc(TRACK.id)}" data-n="${x.n}">اطّلعت</button></div>` : ''}</article>`;
 }
 
 /* ---------- مدير التدريب: متابعة المسار ---------- */
@@ -480,18 +492,20 @@ function vTrackAdm() {
   const started = sums.filter(x => x.s.started).length, finished = sums.filter(x => x.s.done === TRACK.axes.length).length;
   const cards = sums.reduce((t, x) => t + x.s.cards, 0), pend = sums.reduce((t, x) => t + x.s.pending, 0);
   const conf = trConf();
+  /* كل نقطةٍ في خليتها: كانت النقاط تُكتب في الصف بلا <td>، فيُخرجها المتصفح من الجدول
+     صفوفًا رمادية فوق رأسه، وتنزاح الأرقام تحت المحاور الأولى. */
   const dot = s => `<span class="tr-dot ${s.done ? 'd' : s.started ? 'p' : ''}" title="${s.done ? 'مكتمل' : s.started ? 'بدأ' : 'لم يبدأ'}"></span>`;
   const others = DB.users.filter(u => inc(u) && u.active !== false && !isLeader(u) && !(u.roles || []).every(r => r === 'sysadmin' || r === 'trainer'));
   return `${pg('المسارات التدريبية', 'متابعة المشاركين: من بدأ، ووين وصل، وبطاقات التطبيق اللي أرسلوها.')}
   ${trAdmBar()}
-  <div class="grid g4" style="margin-bottom:16px">${kpiTile('users', 'var(--sky-2)', 'var(--teal)', L.length, 'قادة في المسار')}${kpiTile('play', 'var(--sky-2)', 'var(--teal)', started, 'بدؤوا')}${kpiTile('award', 'var(--sky-2)', 'var(--teal)', finished, 'أكملوا المسار')}${kpiTile('clock', 'var(--sky-2)', 'var(--teal)', pend, 'شهادات بانتظار اعتمادك')}</div>
+  <div class="grid g4" style="margin-bottom:16px">${kpiTile('users', 'var(--sky-2)', 'var(--teal)', L.length, 'في المسار')}${kpiTile('play', 'var(--sky-2)', 'var(--teal)', started, 'بدؤوا')}${kpiTile('award', 'var(--sky-2)', 'var(--teal)', finished, 'أكملوا المسار')}${kpiTile('clock', 'var(--sky-2)', 'var(--teal)', pend, 'شهادات بانتظار اعتمادك')}</div>
   ${pend ? `<div class="note" style="margin-bottom:12px">${ico('clock')} شهادات الدورات تصلك في «الطلبات والمتابعة ← الدورات الخارجية»، ومكتوب فيها رقم المحور. <button class="linkbtn" data-act="go" data-v="requests">افتح الطلبات</button></div>` : ''}
-  <div class="card tbl-wrap"><table class="tr-mx"><thead><tr><th>القائد</th>${TRACK.axes.map(a => `<th title="${esc(a.t)}" class="num">${a.n}</th>`).join('')}<th>البطاقات</th><th>الساعات</th><th></th></tr></thead>
-  <tbody>${sums.map(({ u, s }) => `<tr><td><b>${esc(u.name)}</b><div class="small muted">${esc(u.title || '')}</div></td>${s.st.map(dot).join('')}<td class="num">${s.cards}</td><td class="num">${num(s.hours)}</td><td>${s.cards ? `<button class="btn ghost sm" data-act="tr-who" data-u="${u.id}">البطاقات</button>` : ''}</td></tr>`).join('') || `<tr><td colspan="14" class="muted">لا يوجد قادة. القادة هم من لهم صفة «رئيس مباشر»، وتقدر تضيف غيرهم من تحت.</td></tr>`}</tbody></table></div>
+  <div class="card tbl-wrap"><table class="tr-mx"><thead><tr><th>المشارك</th>${TRACK.axes.map(a => `<th title="${esc(a.t)}" class="num">${a.n}</th>`).join('')}<th>البطاقات</th><th>الساعات</th><th></th></tr></thead>
+  <tbody>${sums.map(({ u, s }) => `<tr><td><b>${esc(u.name)}</b><div class="small muted">${esc(u.title || '')}</div></td>${s.st.map(x => `<td class="tr-c">${dot(x)}</td>`).join('')}<td class="num">${s.cards}</td><td class="num">${num(s.hours)}</td><td>${s.cards ? `<button class="btn ghost sm" data-act="tr-who" data-u="${u.id}">البطاقات</button>` : ''}</td></tr>`).join('') || `<tr><td colspan="${TRACK.axes.length + 4}" class="muted">لا أحد في هذا المسار بعد. أضف المشاركين من «المشاركون» تحت.</td></tr>`}</tbody></table></div>
   <div class="small muted" style="margin:6px 2px 16px"><span class="tr-dot d"></span> مكتمل (دورة معتمدة + حلقة + بطاقة) · <span class="tr-dot p"></span> بدأ · <span class="tr-dot"></span> لم يبدأ</div>
   <div class="card pad"><h3>المشاركون في «${esc(TRACK.title)}»</h3><div class="h-sub">${(TRACK.roles || []).length ? `كل من له صفة «${(TRACK.roles || []).map(r => ROLES[r] || r).join('» أو «')}» داخل المسار تلقائيًا. وأضف هنا من يخصّه المسار بدون هذه الصفة.` : 'المسار بالإضافة اليدوية: أضف هنا من يخصّه.'}</div>
    <div class="note" style="margin:10px 0">${ico('alert')} تُضاف إلى المسار المختار أعلاه: <b>${esc(TRACK.title)}</b>. تأكّد أنه مساره قبل الإضافة.</div>
-   <div class="row wrap" style="gap:8px;margin:10px 0"><select class="inp" id="tr_add" style="max-width:420px">${options(others.map(u => { const m = myTracks(u.id); return [u.id, `${u.name} — ${m.length ? 'في: ' + m.map(t => t.title).join('، ') : 'بلا مسار'}`] }), '', 'اختر موظفًا…')}</select><button class="btn sec" data-act="tr-add">أضف للمسار</button></div>
+   <div class="row wrap" style="gap:8px;margin:10px 0"><select class="inp" id="tr_add" style="max-width:420px">${options(others.map(u => { const m = myJobTracks(u.id); return [u.id, `${u.name} — ${m.length ? 'في: ' + m.map(t => t.title).join('، ') : 'بلا مسار وظيفي'}`] }), '', 'اختر موظفًا…')}</select><button class="btn sec" data-act="tr-add">أضف للمسار</button></div>
    ${(conf.extra || []).length ? `<div class="row wrap" style="gap:6px">${conf.extra.map(id => `<span class="tag">${esc((U(id) || {}).name || id)} <button class="linkbtn" data-act="tr-rm" data-u="${id}" aria-label="إزالة">✕</button></span>`).join('')}</div>` : ''}</div>
   ${trNoTrackCard(others)}`;
 }
@@ -533,7 +547,7 @@ Object.assign(ACT, {
     if (n === 'ai') { p.bonus.pod = nowISO() }
     else {
       const w = trWatch(S.me, TRACK.id, n);
-      if (w.pct < trReq()) return toast('ما اكتملت بعد', `سمعتَ ${Math.floor(w.pct)}% وتُحتسب عند ${trReq()}%`);
+      if (w.pct < trReq()) return toast('ما اكتملت بعد', `سمعتَ ${pctT(Math.floor(w.pct))} وتُحتسب عند ${pctT(trReq())}`);
       p.axes[n] = p.axes[n] || {}; p.axes[n].pod = nowISO();
     }
     trSave(p, 'podcast'); toast('اكتملت المحاضرة'); draw();
@@ -587,7 +601,7 @@ Object.assign(ACT, {
   'tr-final'() {
     const sm = trSummary(S.me); if (sm.done < TRACK.axes.length) { toast('أكمل ' + axN(TRACK.axes.length) + ' أول'); return }
     const p = trMine(); p.final = { at: nowISO(), hours: sm.hours }; trSave(p, 'final');
-    trNotifyUp(`${(ME() || {}).name} أكمل ${TRACK.title}`, `<p>أكمل ${axN(TRACK.axes.length)}: ${TRACK.axes.map(a => esc(a.t)).join('، ')}.</p><p>الساعات المعتمدة: <b>${num(sm.hours)}</b>. وبطاقات التطبيق في صفحة المسار.</p>`);
+    trNotifyUp(`${(ME() || {}).name} أكمل ${TRACK.title}`, `<p>أكمل ${axN(TRACK.axes.length)}: ${TRACK.axes.map(a => esc(a.t)).join('، ')}.</p><p>${sm.anyCourse ? `الساعات المعتمدة: <b>${num(sm.hours)}</b>. ` : ''}وبطاقات التطبيق في صفحة المسار.</p>`);
     toast('أُرسلت بطاقة الإنجاز. جزاك الله خيرًا'); draw();
   },
   // البطاقة في مسار الموظف لا في المسار المعروض للرئيس: يُكتب الاطلاع ويُرسل إشعاره من مساره
@@ -610,8 +624,8 @@ Object.assign(ACT, {
      المضاف ولا يسجّل إلى أين، فلا يُعرف بعدها ما جرى. */
   'tr-add'() {
     const id = fieldVal('tr_add'); if (!id) return;
-    const u = U(id) || {}, has = myTracks(id);
-    if (has.some(t => t.id === TRACK.id)) return toast('موجودٌ أصلًا', `${u.name} في «${TRACK.title}»`);
+    const u = U(id) || {}, has = myJobTracks(id);
+    if (myTracks(id).some(t => t.id === TRACK.id)) return toast('موجودٌ أصلًا', `${u.name} في «${TRACK.title}»`);
     S._trAdd = id;
     confirmBox('إضافة إلى مسار',
       `إضافة <b>${esc(u.name)}</b> إلى <b>«${esc(TRACK.title)}»</b>.` +
@@ -666,12 +680,15 @@ TASK_ICON.track = ['flag', '#072C49', '#9DDAE5'];
 const _empTasks = empTasks;
 empTasks = function (u) {
   const T = _empTasks(u);
-  if (isLeader(u) && !TRACK.pin) {
+  /* مهمة المسار الوظيفي في «المطلوب منك». كانت تُبنى على المسار المعروض، وهو «مسار التمثّل»
+     المثبّت أولًا ما لم يختر الموظف غيره، فلا تظهر لأحد. فتُبنى على مساره الوظيفي نفسه. */
+  const jt = u && myJobTracks(u.id)[0];
+  if (jt) trWith(jt.id, () => {
     const s = trSummary(u.id), N = (TRACK.axes || []).length || 1;
     if (!s.final && s.next) T.splice(Math.min(1, T.length), 0, { kind: 'track', title: `${TRACK.title}: ${s.next.t}`,
       sub: `المحور ${s.next.n} من ${N} · أكملتَ ${s.done} منها`, pct: Math.round(s.done * 100 / N),
-      btn: s.started ? 'واصل' : 'ابدأ الآن', primary: true, act: 'tr-axis', v: '' });
-  }
+      btn: s.started ? 'واصل' : 'ابدأ الآن', primary: true, act: 'tr-open', id: TRACK.id });
+  });
   return T;
 };
 
@@ -709,7 +726,7 @@ VIEWS.home = function () {
   </section>`;
   return html.indexOf('<div class="emp-cols">') < 0 ? html : html.replace('<div class="emp-cols">', band + '<div class="emp-cols">');
 };
-ACT['tr-open'] = t => { S.track = t.dataset.t; S.trackAxis = null; go('track') };
+ACT['tr-open'] = t => { S.track = t.dataset.t || t.dataset.id; S.trackAxis = null; go('track') };
 
 /* ---------- التنسيق ---------- */
 (() => { const st = document.createElement('style'); st.textContent = `
@@ -776,13 +793,13 @@ ACT['tr-open'] = t => { S.track = t.dataset.t; S.trackAxis = null; go('track') }
 // سؤال «مين ما عنده مسار؟» كان يُجاب بالمرور على سبع شاشات. ويُجاب هنا.
 // والمسارات كلها بالإضافة اليدوية، فالغفلة عن موظفٍ واردة.
 const trNoTrack = () => DB.users.filter(u => inc(u) && u.active !== false
-  && (u.roles || []).includes('employee') && !myTracks(u.id).length);
+  && (u.roles || []).includes('employee') && !myJobTracks(u.id).length);
 
 function trNoTrackCard() {
   const L = trNoTrack(); if (!L.length) return '';
   return `<div class="card pad" style="margin-top:16px">
-   <h3>بلا مسار تدريبي <span class="badge num">${num(L.length)}</span></h3>
-   <div class="h-sub">المسارات بالإسناد اليدوي، فمن لم يُسنَد لا يرى «مساري التدريبي» أصلًا. اختر المسار من فوق ثم أضفهم.</div>
+   <h3>بلا مسار وظيفي <span class="badge num">${num(L.length)}</span></h3>
+   <div class="h-sub">المسارات على المسمّى بالإسناد اليدوي، فمن لم يُسنَد له مسارٌ لا يرى إلا «مسار التمثّل بالقرآن». اختر المسار من فوق ثم أضفهم.</div>
    <div class="row wrap" style="gap:6px;margin-top:10px">${L.map(u => `<span class="tag">${esc(u.name)}${u.title ? ` <span class="small muted">${esc(u.title)}</span>` : ''}</span>`).join('')}</div></div>`;
 }
 
@@ -797,8 +814,8 @@ Object.assign(ACT, {
     const u = ME(); if (!u) return;
     const T = tmUsers();
     if (!T.length) return toast('تعذّر الإرسال', 'لا يوجد من يستقبل الطلب في إدارة التدريب.');
-    T.forEach(m => notify(m.id, `طلب مسار تدريبي: ${u.name}`, 'موظف بلا مسار تدريبي',
-      `<p><b>${esc(u.name)}</b>${u.title ? ` — ${esc(u.title)}` : ''} يفيد أنه لا يرى مسارًا تدريبيًا في حسابه.</p><p>الإسناد من «المسارات التدريبية»: اختر المسار ثم أضِفه.</p>`,
+    T.forEach(m => notify(m.id, `طلب مسار وظيفي: ${u.name}`, 'موظف بلا مسار وظيفي',
+      `<p><b>${esc(u.name)}</b>${u.title ? ` — ${esc(u.title)}` : ''} يفيد أن مساره الوظيفي لم يُسنَد له، فلا يرى في حسابه إلا «مسار التمثّل بالقرآن».</p><p>الإسناد من «المسارات التدريبية»: اختر المسار الذي على مسمّاه ثم أضِفه.</p>`,
       'افتح المسارات', 'trackadm'));
     try { localStorage.setItem(TRQ_KEY + S.me, TODAY()) } catch (e) { }
     audit('track.request', 'tracks', '', u.name);
@@ -810,11 +827,11 @@ Object.assign(ACT, {
 const _homeTrack = VIEWS.home;
 VIEWS.home = function () {
   const u = ME(), html = _homeTrack.apply(this, arguments);
-  if (!u || !(u.roles || []).includes('employee') || myTracks(u.id).length) return html;
+  if (!u || !(u.roles || []).includes('employee') || myJobTracks(u.id).length) return html;
   const asked = trAskedToday();
   const card = `<section class="card pad tr-none" aria-label="مسارك التدريبي">
-   <h2 class="emp-h2" style="margin:0 0 6px">${ico('flag')} ما عندك مسار تدريبي بعد</h2>
-   <p class="small muted" style="line-height:1.9;margin-bottom:10px">المسار سلسلةُ محاور على مسمّاك الوظيفي، كل محور فيه دورة وحلقة وبطاقة تطبيق. تُسنده إدارة التدريب، وإلى أن يصلك تقدر تتعلّم من المكتبة.</p>
+   <h2 class="emp-h2" style="margin:0 0 6px">${ico('flag')} ما عندك مسار وظيفي بعد</h2>
+   <p class="small muted" style="line-height:1.9;margin-bottom:10px">المسار الوظيفي سلسلةُ محاور على مسمّاك، كل محور فيه دورة وحلقة وبطاقة تطبيق. تُسنده إدارة التدريب، وإلى أن يصلك تقدر تتعلّم من «مسار التمثّل بالقرآن» والمكتبة.</p>
    <div class="row wrap" style="gap:8px">
     <button class="btn" data-act="go" data-v="library">${ico('book')} افتح المكتبة</button>
     <button class="btn sec" data-act="tr-ask"${asked ? ' disabled' : ''}>${asked ? 'أُرسل الطلب اليوم' : 'أبلغ إدارة التدريب'}</button>

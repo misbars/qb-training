@@ -229,7 +229,7 @@ tbody tr.click:hover td{background:var(--sky-3)}
 .meta span{display:inline-flex;align-items:center;gap:6px}
 .meta svg{width:16px;height:16px;color:var(--ink-3)}
 .opp .foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:6px}
-.rec{background:var(--gold);color:var(--navy);font-size:12px;font-weight:600;padding:2px 10px;border-radius:99px}
+.rec{background:var(--gold);color:var(--navy);font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px}
 .cat-quran{background:var(--navy)}.cat-lead{background:var(--clay)}.cat-digital{background:var(--teal)}.cat-gov{background:#2C5A78}.cat-comm{background:#B98250}.cat-service{background:#3C8A8C}
 
 /* ---------- Lists / timeline ---------- */
@@ -274,7 +274,7 @@ tbody tr.click:hover td{background:var(--sky-3)}
 .eml .hd .pattern{opacity:.12}.eml .hd>*{position:relative}
 .eml .bd{padding:24px;line-height:1.9}
 .eml .bd h4{font-size:18px;color:var(--navy);margin-bottom:8px}
-.eml .ft{background:var(--sand);padding:14px 24px;font-size:12px;color:var(--ink-2)}
+.eml .ft{background:var(--sand);padding:14px 24px;font-size:13px;color:var(--ink-2)}
 .eml-meta{font-size:13.5px;color:var(--ink-2);display:grid;gap:2px}
 .eml-meta b{color:var(--navy);font-weight:600}
 .outlook-tag{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;background:#E8F0FB;color:#0F4E9A;padding:3px 10px;border-radius:6px}
@@ -1404,10 +1404,11 @@ const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const N=n=>`<span class="num">${Number(n).toLocaleString('en',{maximumFractionDigits:1})}</span>`;
 const num=(n,d=1)=>Number(n).toLocaleString('en',{maximumFractionDigits:d});
-/* العدد والمعدود بالعربي: f=[واحد، اثنان، ٣–١٠، ١١–٩٩، مئة فأكثر/صفر]. والمعدود قد يحمل
+/* العدد والمعدود بالعربي: f=[واحد، اثنان، ٣–١٠، ١١–٩٩، مئة فأكثر/صفر]. وبلا الخامسة يُؤخذ المفرد
+   من الرابعة لا من الأولى، وإلا صار الصفر «0 ساعة واحدة». والمعدود قد يحمل
    فعله معه ليتّفقا («موظفان يتبعان»). الواحد والاثنان بلا رقم، والكسر يأخذ المفرد المنصوب. */
 function arCount(n,f,fmt=N){
-  n=Number(n)||0;const m=n%100,h=f[4]||f[0];
+  n=Number(n)||0;const m=n%100,h=f[4]||f[3];
   if(!Number.isInteger(n))return `${fmt(n)} ${f[3]}`;
   if(n===1)return f[0];if(n===2)return f[1];
   if(n===0||(n>=100&&m<=2))return `${fmt(n)} ${h}`;
@@ -1438,6 +1439,9 @@ const mmss=s=>{s=Math.max(0,Math.round(s));return `${Math.floor(s/60)}:${pad(s%6
 const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 const sum=a=>a.reduce((x,y)=>x+(+y||0),0);
 const pct=(a,b)=>b?Math.round(a/b*1000)/10:null;
+/* النسبة داخل جملةٍ عربية: الرقم بعد الحرف العربي يُعامَل رقمًا عربيًّا فتنقلب «57%» إلى «%57».
+   تُعزل بعلامتَي اتجاهٍ خفيّتين، فتصلح في النص والتنبيه وما يُكتب بـtextContent. */
+const pctT=n=>'\u2066'+n+'%\u2069';
 const palette=['#072C49','#007497','#C36F61','#B98250','#2C5A78','#3C8A8C','#8C5A6E','#5B7A99'];
 /* أول حرفٍ من الاسم الأول وأول حرفٍ من العائلة: يُتخطّى اللقب وبن/بنت، و«ال» أول العائلة */
 const initials=n=>{const p=String(n||'؟').trim().replace(/^(د\.|م\.|أ\.)\s*/,'').split(/\s+/).filter(w=>!['بن','بنت','ابن'].includes(w));const f=p[0]||'؟',last=p.length>1?p[p.length-1]:'';if(/^[\d٠-٩]+$/.test(last))return last;const l=last.replace(/^ال(?=..)/,'');return (f[0]||'')+(l[0]||'')};
@@ -1662,6 +1666,12 @@ const options=(arr,sel,ph)=>(ph?`<option value="">${ph}</option>`:'')+arr.map(([
    كانت الصياغة «${num(c.hours)} ساعات» فتخرج «ساعة واحدة» جمعًا. */
 const hrsTxt=h=>{const x=Math.abs(+h||0);
   return x===1?'ساعة واحدة':x===2?'ساعتان':(x%100>=3&&x%100<=10&&Number.isInteger(x))?`${num(x)} ساعات`:`${num(x)} ساعة`};
+/* مدة الدورة بالكلمات: «45 دقيقة» و«ساعتان و5 دقائق». كانت «mm:ss د» فتُقرأ «0:45 د» ساعةً
+   إلا ربعًا وهي 45 ثانية، و«514:05 د» لا تُقرأ. */
+const durT=s=>{const t=Math.round((+s||0)/60);if(!t)return 'أقل من دقيقة';const h=Math.floor(t/60),m=t%60;
+  const H=arCount(h,['ساعة','ساعتان','ساعات','ساعة'],num),M=arCount(m,['دقيقة','دقيقتان','دقائق','دقيقة'],num);
+  return h&&m?`${H} و${M}`:h?H:M};
+const OPP_W=['فرصة واحدة','فرصتان','فرص','فرصة'];
 const demoTag=r=>r&&r.demo?'<span class="tag demo mini">تجريبي</span>':'';
 const inc=r=>S.showDemo||!(r&&r.demo);
 function fieldVal(id){const e=document.getElementById(id);return e?e.value.trim():''}
@@ -1712,7 +1722,7 @@ const titleOf=(kind,id)=>kind==='l'?(libById(id)||{}).title||'—':(courseById(i
 const CAT_COLOR={quran:'cat-quran',lead:'cat-lead',digital:'cat-digital',gov:'cat-gov',comm:'cat-comm',service:'cat-service'};
 
 function notify(userId,subj,title,body,cta,go,extra){
-  DB.mails.unshift(Object.assign({id:uid('m'),to:userId,subj,title,body,cta:cta||'',go:go||'',date:TODAY(),at:nowISO(),unread:true,from:'منصة التطوير والتدريب'},extra||{}));
+  DB.mails.unshift(Object.assign({id:uid('m'),to:userId,subj,title,body,cta:cta||'',go:go||'',date:TODAY(),at:nowISO(),unread:true,from:'منصة دال'},extra||{}));
   if(DB.mails.length>2500)DB.mails.length=2500;
   commit('mails');
 }
@@ -2067,7 +2077,7 @@ function seedDemo(){
   DB.plans.push(mk({id:'pl26',year:2026,title:'الخطة التدريبية السنوية 2026',status:'approved',approvedBy:'u_noura',approvedAt:dd(-300)}));
   DB.plans.push(mk({id:'pl27',year:2027,title:'الخطة التدريبية السنوية 2027 (مسودة)',status:'draft'}));
   const PR=(c,cost,actual,status,approved,extra)=>{
-    const co=courseById(c);const pr=mk(Object.assign({id:'pr_'+c,planId:'pl26',title:co.title,compId:null,cat:co.cat,approved:approved!==false,audience:'موظفو '+(co.aud||[]).map(deptName).join('، '),deptId:(co.aud&&co.aud.length===1)?co.aud[0]:'all',
+    const co=courseById(c);const pr=mk(Object.assign({id:'pr_'+c,planId:'pl26',title:co.title,compId:null,cat:co.cat,approved:approved!==false,audience:(()=>{const d=(co.aud||[]).map(deptName).filter(Boolean);return d.length?'موظفو '+d.join('، '):'جميع الموظفين'})(),deptId:(co.aud&&co.aud.length===1)?co.aud[0]:'all',
       objectives:co.out.join('؛ '),start:co.date,end:co.date,plannedDate:co.date,actualDate:null,costEst:cost,costActual:actual,trainerId:co.trainerId,provider:(trainerById(co.trainerId)||{}).type==='internal'?'تنفيذ داخلي':'مدرب خارجي',indicator:'نسبة الحضور ≥ 85% ونتيجة الاختبار ≥ 70%',status,courseId:c,targetHours:co.hours*(co.seats||10)},extra||{}));
     DB.programs.push(pr);co.programId=pr.id;
   };
@@ -2154,11 +2164,11 @@ function seedDemo(){
   passLib('u_lina',L2,100,1);passLib('u_amal',L2,80,1);watchPart('u_hind',L2.modules[0].lessons[0],9);
   DB.surveys.push(mk({id:'sv_l1',userId:'u_khalid',ref:'l',refId:'L1',at:dd(-4),content:5,trainer:4,org:5,relevance:4,apply:4,note:''}),mk({id:'sv_l2',userId:'u_lina',ref:'l',refId:'L2',at:dd(-6),content:4,trainer:5,org:4,relevance:5,apply:5,note:''}));
   /* رسائل البريد للموظف التجريبي */
-  const M=(to,subj,title,body,cta,go,days,unread,extra)=>DB.mails.push(mk(Object.assign({id:uid('m'),to,subj,title,body,cta,go,date:dd(days),at:dd(days)+'T09:00:00Z',unread,from:'منصة التطوير والتدريب'},extra||{})));
+  const M=(to,subj,title,body,cta,go,days,unread,extra)=>DB.mails.push(mk(Object.assign({id:uid('m'),to,subj,title,body,cta,go,date:dd(days),at:dd(days)+'T09:00:00Z',unread,from:'منصة دال'},extra||{})));
   M('u_fahad','تذكير: الذكاء الاصطناعي في العمل المؤسسي بعد 8 أيام','نذكّرك بموعد دورتك القادمة','<p>تبدأ دورة <b>الذكاء الاصطناعي في العمل المؤسسي</b> عبر Microsoft Teams. سنرسل لك رابط الانضمام قبل الموعد.</p>','عرض تدريبي','my-learning',0,true);
   M('u_fahad','فرصة جديدة تناسب مجالك: إتقان أحكام التجويد التطبيقي','فرصة تدريبية مقترحة لك','<p>بناءً على احتياجك التدريبي رشّحنا لك دورة <b>إتقان أحكام التجويد التطبيقي للمعلمين</b>.</p>','استعراض الفرصة','opportunities',-2,true,{openC:'c1'});
   M('u_fahad','شاركنا رأيك: السلامة المهنية والإسعافات الأولية','استبيان رضا المتدرب','<p>شكرًا لحضورك الدورة. يستغرق التقييم أقل من دقيقتين.</p>','ابدأ التقييم','record',-70,true,{rate:'p4'});
-  M('u_noura','مرحبًا بك في المنصة','نظام إدارة التدريب والتطوير','<p>صُمم هذا النموذج لإدارة دورة حياة التدريب كاملة. البيانات الحالية تجريبية وموسومة بوضوح.</p>','لوحة التحكم','dash',0,true);
+  M('u_noura','مرحبًا بك في المنصة','منصة دال','<p>صُمم هذا النموذج لإدارة دورة حياة التدريب كاملة. البيانات الحالية تجريبية وموسومة بوضوح.</p>','لوحة التحكم','dash',0,true);
 }
 function purgeDemo(){
   const dropIds={};
@@ -2201,7 +2211,7 @@ function trainerRating(tid){
   const vals=DB.surveys.filter(s=>inc(s)&&s.trainer>0&&((s.ref==='c'&&(courseById(s.refId)||{}).trainerId===tid)||(s.ref==='l'&&(libById(s.refId)||{}).trainerId===tid))).map(s=>s.trainer);
   return {v:avg(vals),n:vals.length};
 }
-const ratingHtml=t=>{const r=trainerRating(t.id);return r.n?`<span class="row center" style="gap:6px">${stars(r.v)}<b class="num">${num(r.v,2)}</b><span class="small muted">(${N(r.n)} تقييم)</span></span>`:'<span class="small muted">لا تقييمات بعد</span>'};
+const ratingHtml=t=>{const r=trainerRating(t.id);return r.n?`<span class="row center" style="gap:6px">${stars(r.v)}<b class="num">${num(r.v,2)}</b><span class="small muted">(${arCount(r.n,['تقييم واحد','تقييمان','تقييمات','تقييمًا','تقييم'])})</span></span>`:'<span class="small muted">لا تقييمات بعد</span>'};
 const ROLE_PRI=['sysadmin','trainmgr','gm','linemgr','trainer','employee'];
 const HOME_OF={trainer:'tdash',employee:'home',linemgr:'team',trainmgr:'dash',gm:'dash',sysadmin:'adm-users'};
 
@@ -2472,7 +2482,7 @@ function loginView(){
   const nEmp=DB.users.filter(isEmployee).length,nC=DB.courses.filter(courseOpen).length,nL=DB.libs.filter(l=>l.status==='published').length;
   return `<div class="login">
  <section class="login-art"><div class="pattern"></div>
-  <div class="brand-l" style="display:flex;flex-direction:column;align-items:center;gap:12px"><img class="logo-w" src="${LOGO}" alt="شعار تحفيظ بريدة" style="height:84px"><div><b style="font-size:30px;font-weight:600;display:block;line-height:1.4">منصة التطوير والتدريب</b><span style="color:#9FB8CA;font-size:14px">الجمعية الخيرية لتحفيظ القرآن الكريم ببريدة</span></div></div>
+  <div class="brand-l" style="display:flex;flex-direction:column;align-items:center;gap:12px"><img class="logo-w" src="${LOGO}" alt="شعار تحفيظ بريدة" style="height:84px"><div><b style="font-size:30px;font-weight:600;display:block;line-height:1.4">منصة دال</b><span style="color:#9FB8CA;font-size:14px">الجمعية الخيرية لتحفيظ القرآن الكريم ببريدة</span></div></div>
   <div><h1>نبني <em>كفاءة</em> من يخدمون كتاب الله، خطوة تدريبية بعد أخرى.</h1><p>احتياج مُحلَّل، وخطة منفّذة، وتعلّم مُتتبَّع فعليًا، وأثر مقيس بأدلة موثّقة.</p></div>
   <div class="stats-row"><div><b class="num">${nEmp}</b><span>موظفًا ومنسوبًا</span></div><div><b class="num">${nC}</b><span>فرصة تدريبية</span></div><div><b class="num">${nL}</b><span>دورة مسجّلة</span></div></div>
  </section>
@@ -2597,11 +2607,11 @@ function vOpp(){
   const L=filteredCourses();
   return `${pg('الفرص التدريبية','اختر الدورة المناسبة وسجّل بنقرة واحدة، وسيصلك التأكيد في صندوق إشعاراتك.')}
   <div class="card pad" style="margin-bottom:20px"><div class="row wrap center" style="gap:12px">
-   <div style="flex:1;min-width:240px;position:relative"><input class="inp" id="q" placeholder="ابحث بعنوان الدورة أو اسم المدرب" value="${esc(S.f.q)}" style="padding-inline-start:40px" aria-label="بحث"><span style="position:absolute;inset-inline-start:12px;top:11px;color:var(--ink-3)">${ico('search')}</span></div>
+   <div style="flex:1;min-width:240px;position:relative"><input class="inp" id="q" placeholder="ابحث بالعنوان أو المدرب" value="${esc(S.f.q)}" style="padding-inline-start:40px" aria-label="بحث"><span style="position:absolute;inset-inline-start:12px;top:11px;color:var(--ink-3)">${ico('search')}</span></div>
    <select class="inp" data-f="sort" style="width:auto" aria-label="الترتيب"><option value="date" ${S.f.sort==='date'?'selected':''}>الأقرب موعدًا</option><option value="seats" ${S.f.sort==='seats'?'selected':''}>الأقل مقاعدًا</option></select></div>
    <div class="pills" style="margin-top:14px"><button class="pill ${S.f.cat==='all'?'on':''}" data-act="fcat" data-v="all">الكل</button>${Object.entries(CATS).map(([k,v])=>`<button class="pill ${S.f.cat===k?'on':''}" data-act="fcat" data-v="${k}">${v}</button>`).join('')}</div>
    <div class="pills" style="margin-top:10px">${['all','حضوري','عن بُعد','ذاتي'].map(v=>`<button class="pill ${S.f.fmt===v?'on':''}" data-act="ffmt" data-v="${v}">${v==='all'?'كل الأنماط':v}</button>`).join('')}<button class="pill ${S.f.rec?'on':''}" data-act="frec">موصى لي فقط</button></div></div>
-  <div class="small muted" style="margin-bottom:12px"><span id="oppn">${N(L.length)}</span> فرصة</div>
+  <div class="small muted" style="margin-bottom:12px"><span id="oppn">${arCount(L.length,OPP_W)}</span></div>
   <div id="oppgrid">${L.length?`<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${L.map(c=>oppCard(c)).join('')}</div>`:`<div class="card empty">${ico('search')}<div>لا توجد نتائج مطابقة. جرّب تغيير عوامل التصفية.</div></div>`}</div>`;
 }
 function detailModal(id){
@@ -2658,7 +2668,7 @@ function vRecord(){
    <div class="card pad"><h3>الساعات حسب المجال</h3><div class="h-sub">توزيع ساعاتك لعام ${year}</div><div style="margin-top:12px">${catBars(u.id,year+'-01-01')}</div></div></div>
   ${recordExtra(u.id)}
   <div class="card pad"><h3 style="margin-bottom:16px">الإنجازات والشهادات</h3>${L.length?`<div class="tl">${L.map(x=>{const sv=surveyOf(u.id,x.kind,x.refId);const t=x.kind==='l'?trainerById((libById(x.refId)||{}).trainerId):trainerById((courseById(x.refId)||{}).trainerId);
-   return `<div class="tl-i"><div class="row between wrap" style="gap:10px"><div><b style="color:var(--navy);font-weight:600;font-size:16px">${esc(titleOf(x.kind,x.refId))}</b> ${demoTag(x)}<div class="small muted">${esc((t||{}).name||'')} · ${fmt(x.date)} · <span class="num">${num(x.hours)}</span> ساعات · ${x.kind==='l'?'مكتبة إلكترونية':'دورة'}</div></div>
+   return `<div class="tl-i"><div class="row between wrap" style="gap:10px"><div><b style="color:var(--navy);font-weight:600;font-size:16px">${esc(titleOf(x.kind,x.refId))}</b> ${demoTag(x)}<div class="small muted">${esc((t||{}).name||'')} · ${fmt(x.date)} · ${hrsTxt(x.hours)} · ${x.kind==='l'?'مكتبة إلكترونية':'دورة'}</div></div>
    <div class="row center" style="gap:10px">${sv?`<span class="small muted">تقييمك</span>${stars(surveyPct(sv)/20)}`:`<button class="btn gold sm" data-act="rate" data-kind="${x.kind}" data-id="${x.refId}">${ico('smile')}قيّم</button>`}</div></div>
    <div class="cert" style="margin-top:10px"><span class="seal">${ico('award')}</span><div style="flex:1"><b style="color:var(--navy);font-weight:600">شهادة إتمام</b><div class="small muted">رقم الشهادة: <span class="num">${esc(x.cert)}</span></div></div><div class="bd-acts"><button class="btn ghost sm" data-act="cert" data-id="${x.id}">عرض</button>${!x.pending&&x.cert&&typeof bdBtn==='function'?bdBtn(x.id):''}</div></div></div>`}).join('')}${typeof bdTrackRows==='function'?bdTrackRows(u.id):''}</div>`:typeof bdTrackRows==='function'&&bdTrackRows(u.id)?`<div class="tl">${bdTrackRows(u.id)}</div>`:teachBox('award','ما عندك إنجاز مسجّل بعد','أول ما تُعتمد لك دورة أو شهادة بتظهر هنا برقمها وتاريخها، وتُحتسب ساعاتها في رصيدك.','track','افتح مساري التدريبي')}</div>`;
 }
@@ -2725,7 +2735,7 @@ function submitRate(){
 /* ================= الإشعارات (صندوق المنصة) ================= */
 /* الخادم يختم مرسل كل إشعارٍ يصل من حساب غيرك، فيظهر اسمه هنا بدل «منصة
    التطوير والتدريب» التي كان أيُّ أحدٍ يكتبها فيبدو إشعاره رسالةً آلية. */
-const mailFrom=m=>{if(m.sender){const s=U(m.sender);return s?s.name:'مستخدم في المنصة'}if(m.anon)return 'مستخدم في المنصة (دون ذكر الاسم)';return m.from||'منصة التطوير والتدريب'};
+const mailFrom=m=>{if(m.sender){const s=U(m.sender);return s?s.name:'مستخدم في المنصة'}if(m.anon)return 'مستخدم في المنصة (دون ذكر الاسم)';return (!m.from||m.from==='منصة التطوير والتدريب')?'منصة دال':m.from};
 function vInbox(){
   const L=mailsOf(S.me),m=L.find(x=>x.id===S.mailSel)||L[0];
   if(m&&m.unread&&S.mailSel){m.unread=false;commit('mails')}
@@ -2734,7 +2744,7 @@ function vInbox(){
   <div class="note warn" style="margin-bottom:14px">هذا صندوق داخل المنصة. الإرسال الفعلي إلى Outlook يتطلب ربط Microsoft Graph من خادم، وهو غير مُفعَّل في هذا النموذج.</div>
   <div class="card mail"><div class="mail-l">${L.length?L.map(x=>`<div class="mi ${x.unread?'unread':''} ${m&&m.id===x.id?'on':''}" data-act="openmail" data-id="${x.id}" tabindex="0"><b><span>${esc(mailFrom(x))}</span><small>${fmtS(x.date)}</small></b><span style="color:var(--ink)">${esc(x.subj)}</span></div>`).join(''):'<div class="empty">لا توجد رسائل</div>'}</div>
   <div class="mail-r">${m?`<div class="eml-meta"><div><b>${esc(m.subj)}</b></div><div>من: ${esc(mailFrom(m))}</div><div>إلى: <span class="num">${esc(u.email)}</span> · ${fmt(m.date)}</div></div>
-   <div class="eml"><div class="hd"><div class="pattern"></div><img class="logo-w dal" src="/dal-dark.svg?v=2" alt="" style="height:50px"><span style="color:var(--sky);font-size:13px">منصة التطوير والتدريب</span></div><div class="bd"><h4>${esc(m.title)}</h4>${safeHtml(m.body)}${m.cta?`<p style="margin-top:18px"><button class="btn" data-act="mailgo" data-id="${m.id}">${esc(m.cta)}</button></p>`:''}</div><div class="ft">${m.sender||m.anon?'أُرسلت عبر منصة التطوير والتدريب':'رسالة آلية من منصة التطوير والتدريب'} — الجمعية الخيرية لتحفيظ القرآن الكريم ببريدة.</div></div>`:'<div class="empty">اختر رسالة</div>'}</div></div>`;
+   <div class="eml"><div class="hd"><div class="pattern"></div><img class="logo-w dal" src="/dal-dark.svg?v=2" alt="" style="height:50px"><span style="color:var(--sky);font-size:13px">منصة دال</span></div><div class="bd"><h4>${esc(m.title)}</h4>${safeHtml(m.body)}${m.cta?`<p style="margin-top:18px"><button class="btn" data-act="mailgo" data-id="${m.id}">${esc(m.cta)}</button></p>`:''}</div><div class="ft">${m.sender||m.anon?'أُرسلت عبر منصة دال':'رسالة آلية من منصة دال'} — الجمعية الخيرية لتحفيظ القرآن الكريم ببريدة.</div></div>`:'<div class="empty">اختر رسالة</div>'}</div></div>`;
 }
 
 /* ================= الملف الشخصي ================= */
@@ -2769,7 +2779,7 @@ function vLibrary(){
   <div class="note" style="margin-bottom:16px">لا تُحتسب الأجزاء التي لا تُشاهَد، ولا يمنح التقديم السريع أي رصيد. يُحفظ تقدّمك تلقائيًا وتستأنف من حيث توقفت.</div>
   ${L.length?`<div class="lib-grid">${L.map(l=>{const done=libPassed(u.id,l.id),pc=libPct(u.id,l),started=allLessons(l).some(x=>getProg(u.id,x.id));const t=trainerById(l.trainerId);
    return `<article class="card opp"><div class="top-s ${CAT_COLOR[l.cat]}" ${l.cover?`style="background:linear-gradient(0deg,rgba(0,0,0,.35),rgba(0,0,0,0)),url(${l.cover}) center/cover"`:''}><div class="pattern"></div><span class="tag" style="background:rgba(255,255,255,.18);color:#fff">${catName(l.cat)}</span></div><div class="body"><h4>${esc(l.title)} ${demoTag(l)}</h4>
-   <div class="meta"><span>${ico('user')}${esc(t?t.name:'—')}</span><span>${ico('layers')}<b class="num" style="font-weight:500">${allLessons(l).length}</b> دروس</span><span>${ico('clock')}${mmss(libDuration(l))} د</span><span>${ico('award')}<b class="num" style="font-weight:500">${num(l.creditHours)}</b> س معتمدة</span></div>
+   <div class="meta"><span>${ico('user')}${esc(t?t.name:'—')}</span><span>${ico('layers')}${arCount(allLessons(l).length,['درس واحد','درسان','دروس','درسًا','درس'])}</span><span>${ico('clock')}${durT(libDuration(l))}</span><span>${ico('award')}<b class="num" style="font-weight:500">${num(l.creditHours)}</b> س معتمدة</span></div>
    <div class="small muted" style="line-height:1.8">${esc(l.desc)}</div>
    <div><div class="pbar ${done?'ok':''}"><i style="width:${done?100:pc}%"></i></div><div class="small muted" style="margin-top:4px">${done?'أنجزتها واجتزت الاختبار':started?`<span class="num">${pc}%</span> من الدروس الإلزامية`:'لم تبدأ بعد'}</div></div>
    <div class="foot"><span class="tag ${done?'ok':''}">${SRC_AR[l.source]}</span>${libEnrOf(u.id,l.id)||done||started?`<button class="btn sm" data-act="openlib" data-id="${l.id}">${done?'مراجعة':started?'متابعة':'ابدأ'}</button>`:`<button class="btn sm gold" data-act="libreg" data-id="${l.id}">سجّل في الدورة</button>`}<button class="btn ghost sm dl-sh" data-act="dl-share-lib" data-id="${l.id}" aria-label="شارك رابط الدورة" title="شارك رابط الدورة">${ico('share')}</button></div></div></article>`}).join('')}</div>`:`<div class="card empty">${ico('video')}<div>لا توجد دورات منشورة بعد.</div></div>`}`;
@@ -3012,17 +3022,17 @@ function libDash(){
   const dirs=DB.depts.filter(d=>!d.parent&&inc(d));
   return `<div class="card pad" style="margin-bottom:16px"><div class="sel-bar"><select class="inp" data-lf="lib" aria-label="الدورة">${options(libs.map(l=>[l.id,l.title]),f.lib,'كل الدورات')}</select><select class="inp" data-lf="dept" aria-label="الإدارة">${options(dirs.map(d=>[d.id,d.name]),f.dept,'كل الإدارات')}</select><select class="inp" data-lf="emp" aria-label="الموظف">${options(allEmployees().map(u=>[u.id,u.name]),f.emp,'كل الموظفين')}</select><label class="small muted">من <input class="inp" type="date" data-lf="from" value="${f.from}" style="width:auto"></label><label class="small muted">إلى <input class="inp" type="date" data-lf="to" value="${f.to}" style="width:auto"></label><button class="btn ghost sm" data-act="lf-reset">مسح</button></div></div>
   <div class="grid g4" style="margin-bottom:18px">
-   ${kpiTile('video','var(--sky-2)','var(--teal)',N(libs.filter(l=>l.status==='published').length),'دورات منشورة',`من ${N(libs.length)} دورة`)}
+   ${kpiTile('video','var(--sky-2)','var(--teal)',N(libs.filter(l=>l.status==='published').length),'دورات منشورة',`من ${arCount(libs.length,['دورة واحدة','دورتين','دورات','دورة'])}`)}
    ${kpiTile('users','#F7E7D4','#9A5F22',N(ben),'مستفيدون (بدؤوا التعلّم)',`مرات تشغيل الدروس: ${N(sum(rows.map(r=>r.plays)))}`)}
    ${kpiTile('check','#E2F3EB','var(--ok)',N(done)+' <small>/ '+N(rows.length)+'</small>','أنجزوا واجتازوا',`غير مكتمل: ${N(rows.length-done)}`)}
    ${kpiTile('clock','#F8E4DF','var(--clay)',num(sum(rows.map(r=>r.secs))/3600,2)+' <small>ساعة</small>','ساعات تعلّم إلكتروني فعلية','مجموع الثواني المُشاهَدة فعليًا')}
   </div>
   <div class="grid g2" style="margin-bottom:18px">
    <section class="card pad"><h3>الإنجاز والنتائج</h3><div class="h-sub" style="margin-bottom:10px">وفق المرشّحات الحالية</div>
-    ${rows.length?`<div class="kv"><dt>متوسط نسبة الإتمام</dt><dd><b class="num">${num(avg(rows.map(r=>r.pct)),1)}%</b></dd><dt>متوسط درجة الاختبار</dt><dd>${scores.length?`<b class="num">${num(avg(scores),1)}%</b> <span class="small muted">(أفضل محاولة لكل متعلّم، ن=${scores.length})</span>`:'<span class="muted">لا اختبارات بعد</span>'}</dd><dt>الأكثر تشغيلًا</dt><dd>${most?esc(most.l.title)+' <span class="small muted">('+most.plays+' تشغيلًا)</span>':'—'}</dd><dt>الأقل إتمامًا</dt><dd>${least&&least.rate!=null?esc(least.l.title)+' <span class="small muted">('+num(least.rate,0)+'%)</span>':'—'}</dd></div>`:'<div class="empty">لا بيانات مطابقة للمرشّحات</div>'}</section>
+    ${rows.length?`<div class="kv"><dt>متوسط نسبة الإتمام</dt><dd><b class="num">${num(avg(rows.map(r=>r.pct)),1)}%</b></dd><dt>متوسط درجة الاختبار</dt><dd>${scores.length?`<b class="num">${num(avg(scores),1)}%</b> <span class="small muted">(أفضل محاولة لكل متعلّم، ن=${scores.length})</span>`:'<span class="muted">لا اختبارات بعد</span>'}</dd><dt>الأكثر تشغيلًا</dt><dd>${most?esc(most.l.title)+' <span class="small muted">('+most.plays+' تشغيلًا)</span>':'—'}</dd><dt>الأقل إتمامًا</dt><dd>${least&&least.rate!=null?esc(least.l.title)+' <span class="small muted nw">(<span class="num">'+num(least.rate,0)+'%</span>)</span>':'—'}</dd></div>`:'<div class="empty">لا بيانات مطابقة للمرشّحات</div>'}</section>
    <section class="card pad"><h3>التوزيع حسب الإدارة</h3><div class="h-sub" style="margin-bottom:10px">عدد المستفيدين</div>${Object.keys(byDept).length?Object.entries(byDept).map(([d,s])=>`<div class="hb" style="grid-template-columns:150px 1fr 36px"><span class="t">${esc(d)}</span><div class="bar navy"><i style="width:${s.size/dmax*100}%"></i></div><b class="num">${s.size}</b></div>`).join(''):'<div class="muted">لا بيانات</div>'}</section>
   </div>
-  <section class="card"><div class="row between center pad" style="padding-bottom:0"><h3>سجل المتعلّمين</h3><div class="row" style="gap:8px"><button class="btn ghost sm" data-act="exp-lib" data-fmt="xlsx">تصدير Excel</button></div></div><div class="tbl-wrap"><table class="sm-t"><thead><tr><th>الموظف</th><th>الدورة</th><th>الإتمام</th><th>تشغيل</th><th>ساعات فعلية</th><th>الاختبار</th><th>الحالة</th><th>آخر مشاهدة</th><th></th></tr></thead><tbody>${rows.length?rows.map(r=>`<tr><td>${esc(r.u.name)} ${demoTag(r.u)}</td><td>${esc(r.l.title)}</td><td style="min-width:110px"><div class="pbar"><i style="width:${r.pct}%"></i></div><span class="small num">${r.pct}%</span></td><td class="num">${r.plays}</td><td class="num">${num(r.secs/3600,2)}</td><td>${r.best!=null?`<span style="white-space:nowrap"><b class="num">${r.best}%</b> <span class="small muted">(${r.att} ${r.att===1?'محاولة':r.att===2?'محاولتان':'محاولات'})</span></span>`:'—'}</td><td>${r.passed?'<span class="tag ok">ناجح</span>':'<span class="tag warn">غير مكتمل</span>'}${r.attested?' <span class="tag mini" title="إقرار ذاتي غير مُتحقَّق">إقرار</span>':''}</td><td class="small">${r.last?esc(fmt(r.last)):'—'}</td><td style="text-align:end"><button class="btn ghost sm" data-act="watch-detail" data-u="${r.u.id}" data-l="${r.l.id}">التفاصيل</button></td></tr>`).join(''):'<tr><td colspan="9" class="muted" style="text-align:center;padding:24px">لا بيانات</td></tr>'}</tbody></table></div></section>
+  <section class="card"><div class="row between center pad" style="padding-bottom:0"><h3>سجل المتعلّمين</h3><div class="row" style="gap:8px"><button class="btn ghost sm" data-act="exp-lib" data-fmt="xlsx">تصدير Excel</button></div></div><div class="tbl-wrap"><table class="sm-t"><thead><tr><th>الموظف</th><th>الدورة</th><th>الإتمام</th><th>تشغيل</th><th>ساعات فعلية</th><th>الاختبار</th><th>الحالة</th><th>آخر مشاهدة</th><th></th></tr></thead><tbody>${rows.length?rows.map(r=>`<tr><td>${esc(r.u.name)} ${demoTag(r.u)}</td><td>${esc(r.l.title)}</td><td style="min-width:110px"><div class="pbar"><i style="width:${r.pct}%"></i></div><span class="small num">${r.pct}%</span></td><td class="num">${r.plays}</td><td class="num">${num(r.secs/3600,2)}</td><td>${r.best!=null?`<span style="white-space:nowrap"><b class="num">${r.best}%</b> <span class="small muted">(${arCount(r.att,['محاولة واحدة','محاولتان','محاولات','محاولة'],num)})</span></span>`:'—'}</td><td>${r.passed?'<span class="tag ok">ناجح</span>':'<span class="tag warn">غير مكتمل</span>'}${r.attested?' <span class="tag mini" title="إقرار ذاتي غير مُتحقَّق">إقرار</span>':''}</td><td class="small">${r.last?esc(fmt(r.last)):'—'}</td><td style="text-align:end"><button class="btn ghost sm" data-act="watch-detail" data-u="${r.u.id}" data-l="${r.l.id}">التفاصيل</button></td></tr>`).join(''):'<tr><td colspan="9" class="muted" style="text-align:center;padding:24px">لا بيانات</td></tr>'}</tbody></table></div></section>
   <p class="ins" style="margin-top:10px">«ساعات التعلّم الإلكتروني» تُحسب من الثواني المُشغَّلة تشغيلًا متصلًا، وليست الساعات المعتمدة في الشهادة.</p>`;
 }
 function libCourses(){
@@ -3159,7 +3169,7 @@ function vSelfAssess(){
   ${j.temp?`<div class="note" style="margin-bottom:14px;border-color:var(--gold)">${ico('alert')} هذا <b>وصفٌ عام مؤقّت</b> بكفاياتٍ تخصّ كل موظف، حتى يصل وصفك الوظيفي المعتمد. وحين يصل، <b>تنتقل تقييماتك معك</b> ولا تُعاد من جديد.</div>`:''}
   <div class="note" style="margin-bottom:14px">اختر مستواك الحالي في كل مهارة بصدق. نقارنه بتقييم رئيسك، ومنه نقترح لك الدورات المناسبة. <span class="ins">${LVL_HELP}</span></div>
   <div class="card pad">${j.comps.map(jc=>{const a=assessOf(u.id,jc.compId),draft=S.selfDraft[jc.compId],val=draft??(a?a.self:null);const g=gapInfo(u,jc);
-   return `<div class="rate-row" style="align-items:flex-start;gap:14px;flex-wrap:wrap"><span style="min-width:200px;flex:1"><b style="color:var(--navy)">${esc((compById(jc.compId)||{}).name)}</b><div class="small muted">المطلوب للوظيفة: <b class="num">${jc.req}</b> (${LEVELS[jc.req]}) · الأهمية <span class="num">${jc.imp}</span>/5</div>${a&&a.mgr!=null&&a.self!=null?`<div class="small" style="color:var(--teal)">تقييم رئيسك: <b class="num">${a.mgr}</b> (${LEVELS[a.mgr]})${g.gap>0?` · الفجوة <span class="num">${g.gap}</span>`:' · لا فجوة'}</div>`:(a&&a.mgr!=null?'<div class="small muted">يظهر تقييم رئيسك بعد ما تحفظ تقييمك</div>':'<div class="small muted">لم يقيّمك رئيسك بعد</div>')}</span>${lvlBtns(esc((compById(jc.compId)||{}).name),val,`data-act="self-lvl" data-c="${jc.compId}"`)}</div>`}).join('')}
+   return `<div class="rate-row" style="align-items:flex-start;gap:14px;flex-wrap:wrap"><span style="min-width:200px;flex:1"><b style="color:var(--navy)">${esc((compById(jc.compId)||{}).name)}</b><div class="small muted">المطلوب للوظيفة: <b class="num">${jc.req}</b> (${LEVELS[jc.req]}) · الأهمية <span class="num">${jc.imp}/5</span></div>${a&&a.mgr!=null&&a.self!=null?`<div class="small" style="color:var(--teal)">تقييم رئيسك: <b class="num">${a.mgr}</b> (${LEVELS[a.mgr]})${g.gap>0?` · الفجوة <span class="num">${g.gap}</span>`:' · لا فجوة'}</div>`:(a&&a.mgr!=null?'<div class="small muted">يظهر تقييم رئيسك بعد ما تحفظ تقييمك</div>':'<div class="small muted">لم يقيّمك رئيسك بعد</div>')}</span>${lvlBtns(esc((compById(jc.compId)||{}).name),val,`data-act="self-lvl" data-c="${jc.compId}"`)}</div>`}).join('')}
   <div class="sticky-act"><button class="btn" data-act="self-save">حفظ تقييمي</button></div></div>`;
 }
 function saveSelf(){
@@ -3197,7 +3207,7 @@ function vTeam(){
 }
 function teamReq(){
   const L=DB.enrolls.filter(e=>e.status==='pending_lm'&&(U(e.userId)||{}).managerId===S.me);
-  return L.length?`<div class="card tbl-wrap"><table><thead><tr><th>الموظف</th><th>الدورة</th><th>الموعد</th><th>الطلب</th><th></th></tr></thead><tbody>${L.map(e=>{const c=courseById(e.courseId),u=U(e.userId);return `<tr><td>${esc(u.name)}</td><td><b style="color:var(--navy);font-weight:600">${esc(c.title)}</b><div class="small muted"><span class="num">${c.hours}</span> ساعات · ${c.fmt}</div></td><td>${fmt(c.date)}</td><td class="small muted">${fmt(e.at)}</td><td style="text-align:end"><button class="btn sm" data-act="lm-approve" data-id="${e.id}">اعتماد</button> <button class="btn sec sm" data-act="lm-reject" data-id="${e.id}">رفض</button></td></tr>`}).join('')}</tbody></table></div>`:`<div class="card empty">${ico('check')}<div>لا طلبات بانتظار اعتمادك.${DB.settings.lmApproval?'':'<br><span class="small">اعتماد الرئيس غير مفعّل حاليًا في الإعدادات، فتُؤكَّد تسجيلات الموظفين مباشرة.</span>'}</div></div>`;
+  return L.length?`<div class="card tbl-wrap"><table><thead><tr><th>الموظف</th><th>الدورة</th><th>الموعد</th><th>الطلب</th><th></th></tr></thead><tbody>${L.map(e=>{const c=courseById(e.courseId),u=U(e.userId);return `<tr><td>${esc(u.name)}</td><td><b style="color:var(--navy);font-weight:600">${esc(c.title)}</b><div class="small muted">${hrsTxt(c.hours)} · ${c.fmt}</div></td><td>${fmt(c.date)}</td><td class="small muted">${fmt(e.at)}</td><td style="text-align:end"><button class="btn sm" data-act="lm-approve" data-id="${e.id}">اعتماد</button> <button class="btn sec sm" data-act="lm-reject" data-id="${e.id}">رفض</button></td></tr>`}).join('')}</tbody></table></div>`:`<div class="card empty">${ico('check')}<div>لا طلبات بانتظار اعتمادك.${DB.settings.lmApproval?'':'<br><span class="small">اعتماد الرئيس غير مفعّل حاليًا في الإعدادات، فتُؤكَّد تسجيلات الموظفين مباشرة.</span>'}</div></div>`;
 }
 function teamAssess(){
   /* الشعار يقول «2» والبطاقات متشابهة، فيبحث الرئيس عن الاثنين بعينه.
@@ -3315,8 +3325,8 @@ function needsGaps(){
   const rated=all.filter(g=>g.state==='rated').length,mg=all.filter(g=>g.src==='mgr').length;
   return `${scopeBar()}
   <div class="grid g4" style="margin-bottom:16px">${kpiTile('target','var(--sky-2)','var(--teal)',N(all.length),'تقييمات مطلوبة (موظف × كفاية)','')}${kpiTile('check','#E2F3EB','var(--ok)',pct(rated,all.length)==null?'—':num(pct(rated,all.length),0)+'%','نسبة التغطية بتقييم','ذاتي أو من الرئيس')}${kpiTile('users','#F7E7D4','#9A5F22',pct(mg,all.length)==null?'—':num(pct(mg,all.length),0)+'%','مُعتمَدة من الرئيس المباشر','')}${kpiTile('alert','#F8E4DF','var(--clay)',N(all.filter(g=>g.type==='unclassified').length),'فجوات بلا تحليل سبب','لا تدخل في الاحتياج التدريبي حتى تُصنَّف')}</div>
-  ${rated===0?'<div class="card empty">لا توجد تقييمات كافية في هذا النطاق لحساب الاحتياج.</div>':`<div class="card tbl-wrap"><table><thead><tr><th>الكفاية</th><th>الموظفون</th><th>التغطية</th><th>احتياج تدريبي</th><th>غير تدريبي</th><th>بانتظار تحليل</th><th>متوسط الفجوة</th><th>الأولوية</th><th></th></tr></thead><tbody>${rows.sort((a,b)=>b.score-a.score).map(r=>`<tr><td><b style="color:var(--navy);font-weight:600">${esc(r.comp.name)}</b></td><td class="num">${r.n}</td><td style="white-space:nowrap"><span class="num">${r.rated}</span> / <span class="num">${r.n}</span>${r.rated/r.n<.6?' <span class="tag warn mini">تغطية ضعيفة</span>':''}</td><td><b class="num">${r.train}</b></td><td class="num">${r.nonTrain}</td><td class="num">${r.uncl}</td><td class="num">${r.avgGap==null?'—':num(r.avgGap,2)}</td><td><span class="tag ${bandTag(r.maxBand)}">${r.train?bandAr(r.maxBand):'—'}</span> <span class="small muted num">${r.score}</span></td><td style="text-align:end;white-space:nowrap"><button class="btn ghost sm" data-act="need-detail" data-c="${r.comp.id}">تفاصيل</button> ${r.train&&S.role==='trainmgr'?`<button class="btn sm" data-act="need-prog" data-c="${r.comp.id}">إلى الخطة</button>`:''}</td></tr>`).join('')}</tbody></table></div>`}
-  <p class="ins" style="margin-top:10px">مجموع الأولوية = مجموع (الفجوة × الأهمية) للحالات التدريبية فقط. الحدود: 9 فأكثر عالية، ومن 4 إلى 8 متوسطة، ومن 1 إلى 3 منخفضة.</p>`;
+  ${rated===0?'<div class="card empty">لا توجد تقييمات كافية في هذا النطاق لحساب الاحتياج.</div>':`<div class="card tbl-wrap"><table><thead><tr><th>الكفاية</th><th>الموظفون</th><th>التغطية</th><th>احتياج تدريبي</th><th>غير تدريبي</th><th>بانتظار تحليل</th><th>متوسط الفجوة</th><th>الأولوية</th><th></th></tr></thead><tbody>${rows.sort((a,b)=>b.score-a.score).map(r=>`<tr><td><b style="color:var(--navy);font-weight:600">${esc(r.comp.name)}</b></td><td class="num">${r.n}</td><td style="white-space:nowrap"><span class="num">${r.rated} / ${r.n}</span>${r.rated/r.n<.6?' <span class="tag warn mini">تغطية ضعيفة</span>':''}</td><td><b class="num">${r.train}</b></td><td class="num">${r.nonTrain}</td><td class="num">${r.uncl}</td><td class="num">${r.avgGap==null?'—':num(r.avgGap,2)}</td><td>${r.train?`<span class="tag ${bandTag(r.maxBand)}">${bandAr(r.maxBand)}</span> <span class="small muted num">${r.score}</span>`:'<span class="muted">—</span>'}</td><td style="text-align:end;white-space:nowrap"><button class="btn ghost sm" data-act="need-detail" data-c="${r.comp.id}">تفاصيل</button> ${r.train&&S.role==='trainmgr'?`<button class="btn sm" data-act="need-prog" data-c="${r.comp.id}">إلى الخطة</button>`:''}</td></tr>`).join('')}</tbody></table></div>`}
+  <p class="ins" style="margin-top:10px">الشارة أعلى أولويةٍ لحالةٍ واحدة (الفجوة × الأهمية): 9 فأكثر عالية، ومن 4 إلى 8 متوسطة، ومن 1 إلى 3 منخفضة. والرقم بجانبها مجموع الأولوية لكل الحالات التدريبية، وبه تُرتَّب الكفايات.</p>`;
 }
 function needDetail(compId,secId){
   const gs=gapsInScope(secId?{type:'sec',id:secId}:scopeObj()).filter(g=>g.jc.compId===compId);
@@ -3338,7 +3348,7 @@ function needsReport(){
   const enough=rated.length>=5;
   return `<div id="needrep" class="card pad">${!enough?'<div class="note bad">البيانات غير كافية لإصدار تقرير موثوق: عدد الكفايات المقيَّمة أقل من 5.</div>':`
   <h3>ملخص تنفيذي للخطة التدريبية القادمة</h3>
-  <p style="line-height:2;margin:10px 0">غطّى التحليل <b class="num">${rated.length}</b> تقييمًا من أصل <b class="num">${all.length}</b> (<b class="num">${num(cov,0)}%</b>)، منها <b class="num">${all.filter(g=>g.src==='mgr').length}</b> بتقييم الرئيس المباشر. ظهر احتياج تدريبي في <b class="num">${all.filter(isTrainNeed).length}</b> حالة، و<b class="num">${all.filter(g=>g.type==='non-training').length}</b> حالة تعود لأسباب غير تدريبية (تُحال للمعالجة الإدارية)، و<b class="num">${all.filter(g=>g.type==='unclassified').length}</b> فجوة بانتظار تحليل السبب.</p>
+  <p style="line-height:2;margin:10px 0">غطّى التحليل <b class="num">${rated.length}</b> تقييمًا من أصل <b class="num">${all.length}</b> (<b class="num">${num(cov,0)}%</b>)، منها <b class="num">${all.filter(g=>g.src==='mgr').length}</b> بتقييم الرئيس المباشر. ظهر احتياج تدريبي في <b class="num">${all.filter(isTrainNeed).length}</b> حالة، و${arCount(all.filter(g=>g.type==='non-training').length,['حالة واحدة تعود','حالتان تعودان','حالات تعود','حالة تعود'],v=>`<b class="num">${v}</b>`)} لأسباب غير تدريبية (تُحال للمعالجة الإدارية)، و${arCount(all.filter(g=>g.type==='unclassified').length,['فجوة واحدة','فجوتان','فجوات','فجوة'],v=>`<b class="num">${v}</b>`)} بانتظار تحليل السبب.</p>
   ${cov<70?`<div class="note warn" style="margin-bottom:12px">تغطية التقييم <b class="num">${num(cov,0)}%</b> أقل من 70%؛ يُنصح باستكمال التقييمات قبل اعتماد الخطة.</div>`:''}
   <h3 style="margin:16px 0 8px">الأولويات بحسب الكفاية</h3><div class="tbl-wrap"><table class="sm-t"><thead><tr><th>#</th><th>الكفاية</th><th>موظفون بحاجة</th><th>مجموع الأولوية</th><th>برامج مقترحة من الكتالوج الحالي</th></tr></thead><tbody>${rows.slice(0,8).map((r,i)=>{const cat=mapCompToCat(r.comp.id);const rec=DB.courses.filter(c=>c.cat===cat&&c.status==='open'&&inc(c)).map(c=>c.title);return `<tr><td class="num">${i+1}</td><td><b>${esc(r.comp.name)}</b></td><td class="num">${r.train}</td><td><span class="tag ${bandTag(r.maxBand)}">${bandAr(r.maxBand)}</span> <span class="num small">${r.score}</span></td><td class="small">${rec.length?esc(rec.slice(0,2).join('، ')):'<span style="color:var(--bad)">لا برنامج مطابق — يُقترح إضافة برنامج</span>'}</td></tr>`}).join('')}</tbody></table></div>
   <h3 style="margin:16px 0 8px">الأقسام الأعلى احتياجًا</h3>${topDept.map(([d,v])=>`<div class="hb" style="grid-template-columns:170px 1fr 40px"><span class="t">${esc(d)}</span><div class="bar navy"><i style="width:${v/topDept[0][1]*100}%"></i></div><b class="num">${v}</b></div>`).join('')}
@@ -3355,7 +3365,7 @@ function addProgramFromNeed(compId){
   const pl=ensureDraftPlan();const comp=compById(compId);
   if(DB.programs.some(p=>p.planId===pl.id&&p.compId===compId)){return 'dup'}
   const r=needsByComp({type:'org'}).find(x=>x.comp.id===compId);
-  const pr={id:uid('pr'),planId:pl.id,title:`برنامج تطوير: ${comp.name}`,compId,cat:mapCompToCat(compId),approved:false,audience:`${r?r.train:0} موظفًا بحاجة تدريبية`,deptId:'all',objectives:`سد فجوة كفاية «${comp.name}» لدى الفئات المحددة في تحليل الاحتياج`,start:'',end:'',plannedDate:'',actualDate:null,costEst:0,costActual:0,trainerId:'',provider:'يُحدَّد لاحقًا',indicator:'خفض متوسط الفجوة في إعادة التقييم',status:'مخطط',courseId:null,targetHours:0,demo:false};
+  const pr={id:uid('pr'),planId:pl.id,title:`برنامج تطوير: ${comp.name}`,compId,cat:mapCompToCat(compId),approved:false,audience:`${arCount(r?r.train:0,['موظف واحد','موظفان','موظفين','موظفًا','موظف'],num)} بحاجة تدريبية`,deptId:'all',objectives:`سد فجوة كفاية «${comp.name}» لدى الفئات المحددة في تحليل الاحتياج`,start:'',end:'',plannedDate:'',actualDate:null,costEst:0,costActual:0,trainerId:'',provider:'يُحدَّد لاحقًا',indicator:'خفض متوسط الفجوة في إعادة التقييم',status:'مخطط',courseId:null,targetHours:0,demo:false};
   DB.programs.push(pr);commit('programs');audit('program.create','program',pr.id,pr.title+' (من تحليل الاحتياج)');return pl;
 }
 function needsJobs(){
@@ -3416,7 +3426,7 @@ function vPlans(){
    ${kpiTile('clock','#F8E4DF','var(--clay)',N(st.hrsAch)+' <small>ساعة</small>','ساعات محققة للمنفّذ',st.hrsTarget?`مستهدف البرامج المعتمدة ${N(st.hrsTarget)}`:'لم يُحدَّد مستهدف')}
   </div>
   <div class="card pad" style="margin-bottom:12px"><div class="sel-bar"><span class="small muted">تصفية:</span><select class="inp" data-pf="st" aria-label="الحالة">${options(PROG_ST.map(s=>[s,s]),f.st,'كل الحالات')}</select><select class="inp" data-pf="dept" aria-label="الإدارة">${options([['all','الجميع'],...DB.depts.filter(d=>inc(d)).map(d=>[d.id,d.name])],f.dept,'كل الفئات')}</select></div></div>
-  <div class="card tbl-wrap"><table><thead><tr><th>البرنامج</th><th>الفئة</th><th>الموعد</th><th>المنفّذ</th><th>التكلفة (مقدّرة / فعلية)</th><th>الحالة</th><th></th></tr></thead><tbody>${L.length?L.map(p=>{const tr=trainerById(p.trainerId);return `<tr><td><b style="color:var(--navy);font-weight:600">${esc(p.title)}</b> ${demoTag(p)}${p.approved?'':' <span class="tag warn mini">غير معتمد</span>'}<div class="small muted">${catName(p.cat)||''}${p.compId?' · '+esc((compById(p.compId)||{}).name||''):''}</div></td><td class="small">${p.deptId==='all'?esc(p.audience):esc(deptName(p.deptId))}</td><td>${p.plannedDate?fmt(p.plannedDate):'—'}${p.actualDate?`<div class="small muted">فعلي ${fmt(p.actualDate)}${p.plannedDate&&p.actualDate>p.plannedDate?' <span style="color:var(--bad)">(متأخر)</span>':''}</div>`:''}</td><td class="small">${esc(tr?tr.name:p.provider||'—')}</td><td class="num">${N(p.costEst)} / ${p.status==='منفذ'?N(p.costActual):'—'}</td><td><span class="tag ${progCls(p.status)}">${p.status}</span></td><td style="text-align:end;white-space:nowrap">${can('plan.write')?`<button class="btn ghost sm" data-act="editprog" data-id="${p.id}">تحرير</button>`:''}</td></tr>`}).join(''):'<tr><td colspan="7" class="muted" style="text-align:center;padding:24px">لا برامج مطابقة</td></tr>'}</tbody></table></div>
+  <div class="card tbl-wrap"><table><thead><tr><th>البرنامج</th><th>الفئة</th><th>الموعد</th><th>المنفّذ</th><th>التكلفة (مقدّرة / فعلية)</th><th>الحالة</th><th></th></tr></thead><tbody>${L.length?L.map(p=>{const tr=trainerById(p.trainerId);return `<tr><td><b style="color:var(--navy);font-weight:600">${esc(p.title)}</b> ${demoTag(p)}${p.approved?'':' <span class="tag warn mini">غير معتمد</span>'}<div class="small muted">${catName(p.cat)||''}${p.compId?' · '+esc((compById(p.compId)||{}).name||''):''}</div></td><td class="small">${p.deptId==='all'?esc(p.audience):esc(deptName(p.deptId))}</td><td>${p.plannedDate?fmt(p.plannedDate):'—'}${p.actualDate?`<div class="small muted">فعلي ${fmt(p.actualDate)}${p.plannedDate&&p.actualDate>p.plannedDate?' <span style="color:var(--bad)">(متأخر)</span>':''}</div>`:''}</td><td class="small">${esc(tr?tr.name:p.provider||'—')}</td><td><span class="nw">${N(p.costEst)} / ${p.status==='منفذ'?N(p.costActual):'—'}</span></td><td><span class="tag ${progCls(p.status)}">${p.status}</span></td><td style="text-align:end;white-space:nowrap">${can('plan.write')?`<button class="btn ghost sm" data-act="editprog" data-id="${p.id}">تحرير</button>`:''}</td></tr>`}).join(''):'<tr><td colspan="7" class="muted" style="text-align:center;padding:24px">لا برامج مطابقة</td></tr>'}</tbody></table></div>
   <p class="ins" style="margin-top:10px">نسبة التنفيذ = البرامج «منفذ» ÷ البرامج المعتمدة غير الملغاة. التأجيل لا يُحتسب تنفيذًا.</p>`;
 }
 function planModal(){
@@ -3480,7 +3490,7 @@ function vCourses(){
 function coursesOpen(){
   const L=DB.courses.filter(c=>c.status==='open'&&inc(c)).sort((a,b)=>a.date.localeCompare(b.date));
   return `<div class="card tbl-wrap"><table><thead><tr><th>الدورة</th><th>المدرب</th><th>الموعد</th><th style="min-width:150px">التسجيل</th><th></th></tr></thead><tbody>${L.length?L.map(c=>{const used=seatsUsed(c.id),p=c.seats?Math.round(used/c.seats*100):null,w=enrollsOf(c.id).filter(e=>e.status==='waitlist').length,pd=enrollsOf(c.id).filter(e=>e.status.startsWith('pending')).length;
-   return `<tr><td><b style="font-weight:600;color:var(--navy)">${esc(c.title)}</b> ${demoTag(c)}<div class="small muted">${catName(c.cat)} · ${c.fmt} · <span class="num">${c.hours}</span> ساعات</div></td><td class="small">${esc((trainerById(c.trainerId)||{}).name||'—')}</td><td>${fmtS(c.date)}</td><td>${c.seats?`<div class="bar ${p>=100?'clay':p<25?'gold':''}"><i style="width:${p}%"></i></div><div class="small muted num">${used}/${c.seats}${w?` · انتظار ${w}`:''}${pd?` · معلّق ${pd}`:''}</div>`:`<span class="small muted">${N(used)} مسجّلًا</span>`}</td><td style="text-align:end;white-space:nowrap"><button class="btn sm" data-act="manage-course" data-id="${c.id}">التسجيل والحضور</button> <button class="btn ghost sm" data-act="editcourse" data-id="${c.id}">تحرير</button></td></tr>`}).join(''):'<tr><td colspan="5" class="muted" style="text-align:center;padding:24px">لا دورات متاحة</td></tr>'}</tbody></table></div>`;
+   return `<tr><td><b style="font-weight:600;color:var(--navy)">${esc(c.title)}</b> ${demoTag(c)}<div class="small muted">${catName(c.cat)} · ${c.fmt} · <span class="num">${c.hours}</span> ساعات</div></td><td class="small">${esc((trainerById(c.trainerId)||{}).name||'—')}</td><td>${fmtS(c.date)}</td><td>${c.seats?`<div class="bar ${p>=100?'clay':p<25?'gold':''}"><i style="width:${p}%"></i></div><div class="small muted"><span class="num">${used}/${c.seats}</span>${w?` · انتظار <span class="num">${w}</span>`:''}${pd?` · معلّق <span class="num">${pd}</span>`:''}</div>`:`<span class="small muted">${arCount(used,['مسجّل واحد','مسجّلان','مسجّلين','مسجّلًا','مسجّل'])}</span>`}</td><td style="text-align:end;white-space:nowrap"><button class="btn sm" data-act="manage-course" data-id="${c.id}">التسجيل والحضور</button> <button class="btn ghost sm" data-act="editcourse" data-id="${c.id}">تحرير</button></td></tr>`}).join(''):'<tr><td colspan="5" class="muted" style="text-align:center;padding:24px">لا دورات متاحة</td></tr>'}</tbody></table></div>`;
 }
 function coursesReq(){
   const L=DB.enrolls.filter(e=>e.status==='pending_tm'&&inc(e));
@@ -3489,7 +3499,7 @@ function coursesReq(){
 function coursesDone(){
   const L=DB.courses.filter(c=>c.status==='done'&&inc(c)).sort((a,b)=>b.date.localeCompare(a.date));
   return `<div class="card pad">${L.map(c=>{const ss=DB.surveys.filter(s=>s.ref==='c'&&s.refId===c.id&&inc(s));const ns=ss.length;const cps=DB.completions.filter(x=>x.kind==='c'&&x.refId===c.id&&inc(x)).length;
-   return `<div class="list-i"><div style="flex:1"><b style="color:var(--navy);font-weight:600">${esc(c.title)}</b> ${demoTag(c)}<div class="small muted">${esc((trainerById(c.trainerId)||{}).name||'')} · ${fmt(c.date)} · <span class="num">${c.hours}</span> ساعات · أتمّ <span class="num">${cps}</span></div></div>${ns?`<div>${stars(avg(ss.map(surveyPct))/20)}</div><b class="num">${num(avg(ss.map(surveyPct)),0)}%</b><span class="small muted num">ن=${ns}</span>`:'<span class="small muted">لا تقييمات</span>'}</div>`}).join('')||'<div class="empty">لا دورات منفّذة</div>'}</div>`;
+   return `<div class="list-i"><div style="flex:1"><b style="color:var(--navy);font-weight:600">${esc(c.title)}</b> ${demoTag(c)}<div class="small muted">${esc((trainerById(c.trainerId)||{}).name||'')} · ${fmt(c.date)} · ${hrsTxt(c.hours)} · أتمّ <span class="num">${cps}</span></div></div>${ns?`<div>${stars(avg(ss.map(surveyPct))/20)}</div><b class="num">${num(avg(ss.map(surveyPct)),0)}%</b><span class="small muted num">ن=${ns}</span>`:'<span class="small muted">لا تقييمات</span>'}</div>`}).join('')||'<div class="empty">لا دورات منفّذة</div>'}</div>`;
 }
 function courseModal(id){
   if(!guard('course.write'))return;
@@ -3529,7 +3539,7 @@ function saveCourse(){
   if(isNew){c.id=uid('c');DB.courses.push(c);audit('course.create','course',c.id,title)}else{DB.courses[DB.courses.findIndex(x=>x.id===c.id)]=c;audit('course.update','course',c.id,title)}
   if(c.programId){const p=programById(c.programId);if(p){p.courseId=c.id;if(!p.plannedDate)p.plannedDate=c.date;commit('programs')}}
   commit('courses');
-  if(isNew){const tgt=allEmployees().filter(u=>!(c.aud||[]).length||c.aud.includes(u.deptId));tgt.forEach(u=>notify(u.id,`فرصة تدريبية جديدة: ${c.title}`,'فرصة تدريبية جديدة',`<p>أُضيفت دورة <b>${esc(c.title)}</b> بتاريخ ${fmt(c.date)} (<span class="num">${num(c.hours)}</span> ساعات). سجّل قبل اكتمال المقاعد.</p>`,'استعراض الفرصة','opportunities',{openC:c.id}));toast('تم نشر الفرصة',`أُرسل إشعار إلى ${N(tgt.length)} موظفًا`)}
+  if(isNew){const tgt=allEmployees().filter(u=>!(c.aud||[]).length||c.aud.includes(u.deptId));tgt.forEach(u=>notify(u.id,`فرصة تدريبية جديدة: ${c.title}`,'فرصة تدريبية جديدة',`<p>أُضيفت دورة <b>${esc(c.title)}</b> بتاريخ ${fmt(c.date)} (<span class="num">${num(c.hours)}</span> ساعات). سجّل قبل اكتمال المقاعد.</p>`,'استعراض الفرصة','opportunities',{openC:c.id}));toast('تم نشر الفرصة',`أُرسل إشعار إلى ${arCount(tgt.length,['موظف واحد','موظفَين','موظفين','موظفًا','موظف'],num)}`)}
   else toast('تم حفظ الدورة');
   S.ce=null;closeLayer();draw();
 }
@@ -3623,10 +3633,10 @@ function vImpact(){
 function impOv(){
   const s1=DB.surveys.filter(inc),pairs=learningPairs(),l3=l3Stats(),links=DB.kpiLinks.filter(inc).map(kpiImpact).filter(x=>x&&x.ok);
   const tile=(n,title,ok,val,detail,go)=>`<div class="card pad" style="${ok?'':'background:#FAF8F3'}"><div class="small muted">المستوى <span class="num">${n}</span></div><b style="color:var(--navy);font-weight:600">${title}</b><div style="margin:8px 0;min-height:40px">${ok?`<span class="kv-val" style="font-size:30px;font-weight:700;font-family:var(--display);color:var(--navy)">${val}</span>`:insufficient('')}</div><div class="small muted">${detail}</div><button class="btn ghost sm" style="margin-top:10px" data-act="tab" data-key="impact" data-v="l${n}">التفاصيل</button></div>`;
-  return `<div class="grid g4">${tile(1,'رد الفعل (الرضا)',s1.length>=MIN_N.l1,'<bdi class="num">'+num(avg(s1.map(surveyPct)),0)+'%</bdi>',`${N(s1.length)} استبيانًا · الحد الأدنى ${MIN_N.l1}`)}
-  ${tile(2,'التعلّم',pairs.length>=MIN_N.l2,'<bdi class="num">'+(avg(pairs.map(p=>p.gain))>=0?'+':'')+num(avg(pairs.map(p=>p.gain)),1)+'</bdi> <small class="unit">نقطة</small>',`${N(pairs.length)} زوج اختبار قبلي/بعدي · الحد الأدنى ${MIN_N.l2}`)}
-  ${tile(3,'السلوك (تقييم الرئيس)',l3.done.length>=MIN_N.l3,'<bdi class="num">'+num(l3.avg,1)+'</bdi> <small class="unit">من 5</small>',`${N(l3.done.length)} تقييمًا منجزًا من ${N(l3.all.length)} مستحقًا`)}
-  ${tile(4,'النتائج (مؤشرات الأداء)',links.length>=1,'<bdi class="num">'+N(links.length)+'</bdi> <small class="unit">مؤشر</small>',`${N(DB.kpiLinks.filter(inc).length)} ربطًا · القابل للقياس ${N(links.length)}`)}</div>
+  return `<div class="grid g4">${tile(1,'رد الفعل (الرضا)',s1.length>=MIN_N.l1,'<bdi class="num">'+num(avg(s1.map(surveyPct)),0)+'%</bdi>',`${arCount(s1.length,['استبيان واحد','استبيانان','استبيانات','استبيانًا','استبيان'])} · <span class="nw">الحد الأدنى ${MIN_N.l1}</span>`)}
+  ${tile(2,'التعلّم',pairs.length>=MIN_N.l2,'<bdi class="num">'+(avg(pairs.map(p=>p.gain))>=0?'+':'')+num(avg(pairs.map(p=>p.gain)),1)+'</bdi> <small class="unit">نقطة</small>',`${arCount(pairs.length,['زوج واحد','زوجان','أزواج','زوجًا','زوج'])} من الاختبار القبلي والبعدي · <span class="nw">الحد الأدنى ${MIN_N.l2}</span>`)}
+  ${tile(3,'السلوك (تقييم الرئيس)',l3.done.length>=MIN_N.l3,'<bdi class="num">'+num(l3.avg,1)+'</bdi> <small class="unit">من 5</small>',`المنجز ${N(l3.done.length)} من ${arCount(l3.all.length,['تقييم واحد مستحق','تقييمين مستحقين','تقييمات مستحقة','تقييمًا مستحقًا','تقييم مستحق'])}`)}
+  ${tile(4,'النتائج (مؤشرات الأداء)',links.length>=1,'<bdi class="num">'+N(links.length)+'</bdi>',`مؤشرات قابلة للقياس · الروابط ${N(DB.kpiLinks.filter(inc).length)}`)}</div>
   <div class="note" style="margin-top:16px">المصدر: بيانات المنصة نفسها (استبيانات، اختبارات، تقييمات الرؤساء، قياسات المؤشرات). عندما يقل عدد السجلات عن الحد الأدنى تُعرض «بيانات غير كافية» بدل رقم قد يضلّل.</div>`;
 }
 function impL1(){
@@ -3700,8 +3710,8 @@ function vTrainers(){
   ${mgr?`<div class="card pad" style="margin-bottom:16px"><div class="sel-bar"><input class="inp" id="tq" placeholder="بحث بالاسم" value="${esc(f.q)}" aria-label="بحث"><select class="inp" data-tf="st" aria-label="الحالة">${options([['active','نشط'],['inactive','غير نشط'],['all','الكل']],f.st)}</select></div></div>`:''}
   <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(290px,1fr))">${L.map((t,i)=>{const cs=DB.courses.filter(c=>c.trainerId===t.id&&c.status==='done').length+DB.libs.filter(l=>l.trainerId===t.id).length;
    return `<article class="card pad" style="display:flex;flex-direction:column;gap:12px"><div class="row center" style="gap:14px"><div class="av" style="width:60px;height:60px;font-size:20px;background:${palette[i%8]}">${esc(initials(t.name))}</div><div><b style="color:var(--navy);font-size:16.5px;font-weight:600">${esc(t.name)}</b> ${demoTag(t)}<div class="small muted">${esc(t.title)}</div></div></div>
-   <div>${ratingHtml(t)}</div><p class="small muted" style="line-height:1.8">${esc(t.bio)}</p><div class="row wrap" style="gap:8px"><span class="tag ${t.type==='internal'?'navy':''}">${t.type==='internal'?'داخلي':'خارجي'}</span>${t.status!=='active'?'<span class="tag bad">غير نشط</span>':''}${(t.cats||[]).map(c=>`<span class="tag">${catName(c)||c}</span>`).join('')}<span class="tag gold"><span class="num">${cs}</span> برامج</span></div>
-   <button class="btn ghost sm" style="margin-top:auto" data-act="trainer" data-id="${t.id}">${mgr?'الملف الكامل':'دوراته'}</button></article>`}).join('')||'<div class="card empty">لا مدربين</div>'}</div>`;
+   <div>${ratingHtml(t)}</div><p class="small muted" style="line-height:1.8">${esc(t.bio)}</p><div class="row wrap" style="gap:8px"><span class="tag ${t.type==='internal'?'navy':''}">${t.type==='internal'?'داخلي':'خارجي'}</span>${t.status!=='active'?'<span class="tag bad">غير نشط</span>':''}${(t.cats||[]).map(c=>`<span class="tag">${catName(c)||c}</span>`).join('')}<span class="tag gold">${arCount(cs,['برنامج واحد','برنامجان','برامج','برنامجًا','برنامج'])}</span></div>
+   <button class="btn ghost sm" style="margin-top:auto" data-act="trainer" data-id="${t.id}">${mgr?'الملف الكامل':'الدورات'}</button></article>`}).join('')||'<div class="card empty">لا مدربين</div>'}</div>`;
 }
 function trainerModal(id){
   const t=trainerById(id);if(!t)return;const mgr=can('trainer.write');const r=trainerRating(id);
@@ -3825,7 +3835,7 @@ async function storeFile(f,by){
     DB.files.push(rec);commit('files');return {ok:true,id:rec.id};
   }catch(e){return {ok:false,msg:'تعذّرت قراءة الملف'}}
 }
-const fileLink=id=>{const f=fileById(id);return f?`<a class="flink" href="${esc(f.data)}" download="${esc(f.name)}" target="_blank" rel="noopener">${ico('clip')}${esc(f.name)} <span class="muted num">(${f.size<1024?'أقل من 1':Math.round(f.size/1024)} ك.ب)</span></a>`:'<span class="muted">ملف غير متاح</span>'};
+const fileLink=id=>{const f=fileById(id);return f?`<a class="flink" href="${esc(f.data)}" download="${esc(f.name)}" target="_blank" rel="noopener">${ico('clip')}<span>${esc(f.name)} <span class="muted fsize">(${f.size<1024?'أقل من 1':`<bdi>${Math.round(f.size/1024)}</bdi>`} ك.ب)</span></span></a>`:'<span class="muted">ملف غير متاح</span>'};
 
 /* ---------- التسجيل في الدورات المسجلة ---------- */
 const libEnrOf=(u,l)=>DB.libenr.find(e=>e.userId===u&&e.libId===l&&e.status!=='cancelled');
@@ -4378,8 +4388,8 @@ function readSide(r,st){
   <div class="rd-dots" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px">${r.pages.map(pg=>{const op=rdOpen(r,p,pg.n);return `<button class="btn sm ${pageViewed(p,pg.n,r)?'':'sec'} ${pg.n===S.rn?'gold':''}" style="min-width:34px;padding:4px 6px" data-act="rd-go" data-n="${pg.n}" aria-label="صفحة ${pg.n}${op?'':' — تُفتح بالترتيب'}"${op?'':' disabled'}><span class="num">${pg.n}</span></button>`}).join('')}</div>
   <h3 style="margin:8px 0">أسئلة التحقق</h3>
   ${st.secs.map(x=>`<div style="border-top:1px dashed var(--line);padding:8px 0"><b style="font-weight:600">${esc(x.s.title)}</b><div class="small muted">الصفحات ${x.s.from}–${x.s.to} · استُعرض <span class="num">${x.seen}</span>/<span class="num">${x.total}</span></div>
-   ${!x.hasQ?'<span class="tag mini">لا أسئلة</span>':x.passed?`<span class="tag ok mini">اجتزت (${x.best}%)</span>`:x.unlocked?`<button class="btn sm gold" style="margin-top:6px" data-act="rd-quiz" data-s="${x.s.id}">${x.tries?'إعادة المحاولة':'أجب عن الأسئلة'}</button>${x.tries?` <span class="small muted">أفضل نتيجة ${x.best}%</span>`:''}`:`<span class="tag mini" title="استعرض صفحات الجزء أولًا">${ico('lock')} مقفلة</span>`}</div>`).join('')}
-  <div style="border-top:1px solid var(--line);margin-top:10px;padding-top:10px">${st.done?`<div class="tag ok">اكتملت المادة وأُضيفت إلى سجلك</div>`:`<div class="small muted" style="line-height:1.8">تكتمل المادة باستعراض جميع الصفحات واجتياز أسئلة كل جزء (≥ ${r.passPct||70}%).</div>`}</div>`;
+   ${!x.hasQ?'<span class="tag mini">لا أسئلة</span>':x.passed?`<span class="tag ok mini">اجتزت (${pctT(x.best)})</span>`:x.unlocked?`<button class="btn sm gold" style="margin-top:6px" data-act="rd-quiz" data-s="${x.s.id}">${x.tries?'إعادة المحاولة':'أجب عن الأسئلة'}</button>${x.tries?` <span class="small muted">أفضل نتيجة ${pctT(x.best)}</span>`:''}`:`<span class="tag mini" title="استعرض صفحات الجزء أولًا">${ico('lock')} مقفلة</span>`}</div>`).join('')}
+  <div style="border-top:1px solid var(--line);margin-top:10px;padding-top:10px">${st.done?`<div class="tag ok">اكتملت المادة وأُضيفت إلى سجلك</div>`:`<div class="small muted" style="line-height:1.8">تكتمل المادة باستعراض جميع الصفحات واجتياز أسئلة كل جزء بنسبة ${pctT(r.passPct||70)} على الأقل.</div>`}</div>`;
 }
 async function ensurePdf(r){
   if(RD.pdfFor===r.id&&RD.pdf)return RD.pdf;
@@ -4442,7 +4452,7 @@ function readQuizModal(secId){
   const r=readById(S.rid);const s=(r.sections||[]).find(x=>x.id===secId);if(!s)return;
   const ss=readStatus(S.me,r).secs.find(x=>x.s.id===secId);if(!ss.pagesOk){toast('استعرض جميع صفحات الجزء أولًا');return}
   S._rq={secId,ans:[]};
-  mask(`${mHead('أسئلة التحقق',esc(s.title))}<div class="m-b"><div class="note" style="margin-bottom:12px">درجة الاجتياز ${r.passPct||70}%. يمكنك إعادة المحاولة وتُسجَّل جميع المحاولات.</div>${s.quiz.map((q,i)=>`<div class="q-i"><b>${i+1}. ${esc(q.q)}</b>${q.o.map((o,j)=>`<label><input type="radio" name="rq${i}" value="${j}" data-act="rq-ans" data-q="${i}"><span>${esc(o)}</span></label>`).join('')}</div>`).join('')}</div><div class="m-f"><button class="btn sec" data-act="close">لاحقًا</button><button class="btn" data-act="rq-submit">إرسال الإجابات</button></div>`,'wide');
+  mask(`${mHead('أسئلة التحقق',esc(s.title))}<div class="m-b"><div class="note" style="margin-bottom:12px">درجة الاجتياز ${pctT(r.passPct||70)}. يمكنك إعادة المحاولة وتُسجَّل جميع المحاولات.</div>${s.quiz.map((q,i)=>`<div class="q-i"><b>${i+1}. ${esc(q.q)}</b>${q.o.map((o,j)=>`<label><input type="radio" name="rq${i}" value="${j}" data-act="rq-ans" data-q="${i}"><span>${esc(o)}</span></label>`).join('')}</div>`).join('')}</div><div class="m-f"><button class="btn sec" data-act="close">لاحقًا</button><button class="btn" data-act="rq-submit">إرسال الإجابات</button></div>`,'wide');
 }
 
 /* ---------- التطوير المهني للموظف: دورات خارجية + زيارات + تعليقاتي ---------- */
@@ -4705,7 +4715,7 @@ function vTrainerDash(){
       ...sc.courses.map(c=>{const en=DB.enrolls.filter(e=>e.courseId===c.id&&ACTIVE_ENR.includes(e.status));const ps=DB.tests.filter(x=>x.refId===c.id&&x.kind==='post'&&inc(x));const sv=DB.surveys.filter(s=>s.refId===c.id&&inc(s));return ['دورة حضورية',c.title,en.length,en.length?Math.round(DB.completions.filter(x=>x.refId===c.id).length/en.length*100)+'%':'—',ps.length?Math.round(avg(ps.map(x=>x.score)))+'%':'—',sv.length?num(avg(sv.map(surveyPct))/20,1)+' / 5':'—']}),
       ...sc.reads.map(r=>{const ps=DB.readprog.filter(p=>p.readingId===r.id&&inc(p));return ['مادة مقروءة',r.title,ps.length,ps.length?Math.round(ps.filter(p=>p.done).length/ps.length*100)+'%':'—','—','—']})];
     body=`<div id="trrep" class="card tbl-wrap"><div class="pad" style="padding-bottom:6px"><h3>تقرير أداء برامجي</h3><div class="h-sub">الأرقام من بيانات المنصة. تظهر «—» عند غياب بيانات كافية.</div></div><table class="sm-t"><thead><tr><th>النوع</th><th>البرنامج</th><th>المسجلون</th><th>نسبة الإكمال</th><th>متوسط نتائج الاختبارات</th><th>الرضا</th></tr></thead><tbody>${rows.map(r=>`<tr>${r.map((x,i)=>`<td class="${i>=2?'num':''}">${esc(String(x))}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="6" class="muted">لا برامج مسندة</td></tr>'}</tbody></table></div>
-    <div class="row" style="gap:8px;margin-top:12px"><button class="btn sec sm" data-act="tr-export" data-fmt="xlsx">${ico('download')}Excel</button></div>`;
+    <div class="row" style="gap:8px;margin-top:12px"><button class="btn sec sm" data-act="tr-export" data-fmt="xlsx">تصدير Excel</button></div>`;
   }
   return `${pg('لوحة المدرب',`${esc(tr.name)} — برامجك ومتدربوك وتعليقاتهم`)}${tabsHtml('tdash',tabs)}${body}`;
 }
@@ -4746,7 +4756,7 @@ function vActivities(){
   const val={emp:r=>(U(r.userId)||{}).name||'',dept:r=>deptName(r.deptId),type:r=>ACT_TYPES[r.type],title:r=>r.title,status:r=>ST_AR[r.status]||'',date:r=>r.date||'',hours:r=>r.hours||0,dur:r=>r.durMin||0}[f.sort]||(r=>r.date||'');
   rows.sort((a,b)=>{const x=val(a),y=val(b);const c=typeof x==='number'?x-y:String(x).localeCompare(String(y),'ar');return f.desc?-c:c});
   const th=(k2,l)=>`<th><button class="btn ghost sm" style="padding:2px 6px" data-act="af-sort" data-k="${k2}">${l}${f.sort===k2?(f.desc?' ▼':' ▲'):''}</button></th>`;
-  return `${pg('الأنشطة والتطوير المهني','صورة شاملة لكل أنشطة التدريب والتطوير. تُحتسب الأنشطة المكتملة أو المعتمدة فقط، والساعات التدريبية منفصلة عن مدد التطوير المهني.',`<button class="btn sec" data-act="act-export" data-fmt="xlsx">${ico('download')}Excel</button><button class="btn sec" data-act="act-export" data-fmt="pdf">تصدير PDF</button>`)}
+  return `${pg('الأنشطة والتطوير المهني','صورة شاملة لكل أنشطة التدريب والتطوير. تُحتسب الأنشطة المكتملة أو المعتمدة فقط، والساعات التدريبية منفصلة عن مدد التطوير المهني.',`<button class="btn sec" data-act="act-export" data-fmt="xlsx">تصدير Excel</button><button class="btn sec" data-act="act-export" data-fmt="pdf">تصدير PDF</button>`)}
   ${(()=>{const on=Object.entries(f).some(([k,v])=>['emp','dir','sec','type','status','from','to'].includes(k)&&v);
     return `<button class="btn sec" data-act="af-toggle" aria-expanded="${S.afOpen||on}" style="margin-bottom:10px">${ico('filter')}${S.afOpen||on?'إخفاء التصفية':'تصفية'}${on?` <span class="badge num">${Object.entries(f).filter(([k,v])=>['emp','dir','sec','type','status','from','to'].includes(k)&&v).length}</span>`:''}</button>`})()}
   <div class="card pad" style="margin-bottom:16px${(S.afOpen||Object.entries(f).some(([k,v])=>['emp','dir','sec','type','status','from','to'].includes(k)&&v))?'':';display:none'}"><div class="grid g4" style="gap:10px">
@@ -4754,7 +4764,7 @@ function vActivities(){
    ${dt('from','من تاريخ')}${dt('to','إلى تاريخ')}${sel('status','الحالة',[['counted','معتمد / مكتمل'],['completed','مكتمل'],['approved','معتمد'],['inprogress','قيد التنفيذ'],['registered','مسجّل'],['pending','بانتظار الاعتماد'],['submitted','بانتظار اعتماد الرئيس'],['returned','أُعيد للتعديل'],['rejected','مرفوض']])}
    <div class="field"><label class="small muted">&nbsp;</label><button class="btn sec" data-act="af-reset">إعادة ضبط</button></div></div></div>
   <div id="actrep"><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:14px">
-   ${type('inperson',`<b class="num">${k.rows.filter(r=>r.type==='inperson'&&rowCounted(r)).reduce((s,r)=>s+r.hours,0)}</b> ساعة تدريبية`)}${type('recorded',`إكمال ${k.libRate?k.libRate.v+'%':'—'}`)}${type('reading','مواد مكتملة')}${type('external',`<b class="num">${sumH(k.rows.filter(r=>r.type==='external'&&rowCounted(r)).map(r=>r.hours))}</b> ساعة معتمدة`)}${type('visit',`<b class="num">${k.rows.filter(r=>r.type==='visit'&&rowCounted(r)).reduce((s,r)=>s+r.durMin,0)}</b> دقيقة`)}</div>
+   ${type('inperson',`<b class="num">${k.rows.filter(r=>r.type==='inperson'&&rowCounted(r)).reduce((s,r)=>s+r.hours,0)}</b> ساعة تدريبية`)}${type('recorded',`إكمال ${k.libRate?pctT(k.libRate.v):'—'}`)}${type('reading','مواد مكتملة')}${type('external',`<b class="num">${sumH(k.rows.filter(r=>r.type==='external'&&rowCounted(r)).map(r=>r.hours))}</b> ساعة معتمدة`)}${type('visit',`<b class="num">${k.rows.filter(r=>r.type==='visit'&&rowCounted(r)).reduce((s,r)=>s+r.durMin,0)}</b> دقيقة`)}</div>
   <div class="grid g4" style="margin-bottom:16px">
    ${kpiTile('users','var(--sky-2)','var(--teal)',k.users,'الموظفون المستفيدون')}${kpiTile('layers','var(--sky-2)','var(--teal)',k.acts,'الأنشطة المعتمدة/المكتملة','دون تكرار')}
    ${kpiTile('clock','var(--sky-2)','var(--teal)',num(k.trainHours),'الساعات التدريبية','حضوري + مسجّل + خارجي معتمد')}${kpiTile('briefcase','var(--sky-2)','var(--teal)',minTxt(k.devMin),'مدد التطوير المهني','زيارات + مواد مقروءة (مستقلة)')}
@@ -4901,8 +4911,10 @@ async function pickCover(f){
 /* ---------- دليل التشغيل والحسابات التجريبية ---------- */
 const DEMO_ACCOUNTS=[['employee','موظف','fahad.alotaibi@qb.org.sa','فهد العتيبي — منسق حلقات. يتصفح الفرص، يسجّل في الدورات، يقرأ المواد، يسجّل دورة خارجية وزيارة ميدانية.'],['trainer','مدرب','abdulrahman.alshathri@qb.org.sa','د. عبدالرحمن الشثري — يرى برامجه ومتدربيه وتعليقاتهم ويرد عليها.'],['trainmgr','مدير تدريب','noura.alrashed@qb.org.sa','نورة الراشد — تدير كل شيء وتعتمد الدورات الخارجية وطلبات الإعادة وتستخرج التقارير.'],['linemgr','رئيس مباشر','abdulaziz.alsubaie@qb.org.sa','عبدالعزيز السبيعي — رئيس فهد؛ يعتمد زياراته الميدانية.'],['sysadmin','مسؤول نظام','admin@qb.org.sa','إدارة المستخدمين والصلاحيات والنسخ الاحتياطي والتدقيق.']];
 function vHelp(){
-  return `${pg('دليل التشغيل والإدارة','الحسابات التجريبية، وطريقة التشغيل، وما يلزم لربط المنصة بخدمات تخزين وقواعد بيانات مؤسسية.')}
-  <div class="card pad" style="margin-bottom:16px"><h3>الحسابات التجريبية</h3><div class="h-sub">الدخول بالبريد وكلمة المرور. يصدر مسؤول النظام كلمة مرور مؤقتة لكل حساب جديد.</div><div class="tbl-wrap"><table class="sm-t"><thead><tr><th>الدور</th><th>البريد</th><th>ما يمكن اختباره</th></tr></thead><tbody>${DEMO_ACCOUNTS.map(a=>`<tr><td><b>${a[1]}</b></td><td dir="ltr" class="num">${a[2]}</td><td class="small">${esc(a[3])}</td></tr>`).join('')}</tbody></table></div></div>
+  /* لا تُعرض من الحسابات التجريبية إلا الموجودة فعلًا، كما في شاشة الدخول */
+  const demo=DEMO_ACCOUNTS.filter(a=>DB.users.some(u=>(u.email||'').toLowerCase()===a[2]));
+  return `${pg('دليل التشغيل والإدارة',(demo.length?'الحسابات التجريبية، و':'')+'طريقة التشغيل، وما يلزم لربط المنصة بخدمات تخزين وقواعد بيانات مؤسسية.')}
+  ${demo.length?`<div class="card pad" style="margin-bottom:16px"><h3>الحسابات التجريبية</h3><div class="h-sub">الدخول بالبريد وكلمة المرور. يصدر مسؤول النظام كلمة مرور مؤقتة لكل حساب جديد.</div><div class="tbl-wrap"><table class="sm-t"><thead><tr><th>الدور</th><th>البريد</th><th>ما يمكن اختباره</th></tr></thead><tbody>${demo.map(a=>`<tr><td><b>${a[1]}</b></td><td><bdi class="num">${a[2]}</bdi></td><td class="small">${esc(a[3])}</td></tr>`).join('')}</tbody></table></div></div>`:''}
   <div class="grid g-12"><div class="card pad"><h3>كيف تُدار المنصة</h3><ol style="line-height:2;padding-inline-start:20px;margin-top:8px"><li><b>دورة مسجلة:</b> المكتبة ← دورة مسجّلة جديدة ← أضف دروسًا وارفع الفيديو (أو أدخل رابط ملف مستضاف) ← أسئلة الاختبار ← وثّق الحقوق ← انشر.</li><li><b>مادة مقروءة:</b> المكتبة ← المواد المقروءة ← ارفع PDF أو أدخل رابطه، قسّمه إلى أجزاء وأضف أسئلة التحقق، وثّق المصدر ثم انشر.</li><li><b>القرارات:</b> «الطلبات والمتابعة» لاعتماد الدورات الخارجية والبت في إعادة الدورات ومتابعة التعليقات.</li><li><b>الزيارات:</b> يعتمدها الرئيس المباشر من «اعتماد الزيارات»، وتتابعها من «الطلبات والمتابعة».</li><li><b>التقارير:</b> «الأنشطة والتطوير» مع التصفية والتصدير.</li><li><b>النسخ الاحتياطي:</b> مسؤول النظام ← البيانات والنسخ الاحتياطي.</li></ol></div>
   <div class="card pad"><h3>أين يُخزَّن ماذا؟</h3><ul style="line-height:2;padding-inline-start:20px;margin-top:8px"><li><b>بيانات المنصة</b> (مستخدمون، نتائج، اعتمادات، تدقيق): قاعدة بيانات الخادم المشتركة. حالة الحفظ تظهر أسفل القائمة الجانبية.</li><li><b>ملفات الفيديو وملفات PDF:</b> استضافة أصول المنصة (متاحة لمالك المنصة والمحرّرين، حتى 20 م.ب للملف) أو رابط ملف لدى الجمعية.</li><li><b>مرفقات الموظفين</b> (شهادات، وثائق الزيارات): تُحفظ مع البيانات، بحد ${Math.round(FILE_MAX/1000)} ك.ب للملف، والصور تُصغَّر تلقائيًا قبل الحفظ.</li></ul></div></div>
   <div class="card pad" style="margin-top:16px"><h3>ما يحتاج خدمات أو إعدادات إضافية قبل الإنتاج</h3><div class="tbl-wrap"><table class="sm-t"><thead><tr><th>المتطلب</th><th>الوضع الحالي</th><th>الحل المطلوب</th></tr></thead><tbody>
@@ -4923,7 +4935,7 @@ function loginView(){
   const accU=acc.map(a=>[a,DB.users.find(u=>u.email.toLowerCase()===a[2])]).filter(x=>x[1]);
   return `<div class="login">
  <section class="login-art"><div class="pattern"></div>
-  <div class="brand-l" style="display:flex;flex-direction:column;align-items:center;gap:12px"><img class="logo-w" src="${LOGO}" alt="شعار تحفيظ بريدة" style="height:84px"><div><b style="font-size:30px;font-weight:600;display:block;line-height:1.4">منصة التطوير والتدريب</b><span style="color:#9FB8CA;font-size:14px">الجمعية الخيرية لتحفيظ القرآن الكريم ببريدة</span></div></div>
+  <div class="brand-l" style="display:flex;flex-direction:column;align-items:center;gap:12px"><img class="logo-w" src="${LOGO}" alt="شعار تحفيظ بريدة" style="height:84px"><div><b style="font-size:30px;font-weight:600;display:block;line-height:1.4">منصة دال</b><span style="color:#9FB8CA;font-size:14px">الجمعية الخيرية لتحفيظ القرآن الكريم ببريدة</span></div></div>
   <div><h1>نبني <em>كفاءة</em> من يخدمون كتاب الله، خطوة تدريبية بعد أخرى.</h1><p>احتياج مُحلَّل، وخطة منفّذة، وتعلّم مُتتبَّع فعليًا، وأثر مقيس بأدلة موثّقة.</p></div>
   <div class="stats-row"><div><b class="num">${nEmp}</b><span>موظفًا ومنسوبًا</span></div><div><b class="num">${nC}</b><span>فرصة تدريبية</span></div><div><b class="num">${nL}</b><span>دورة مسجّلة</span></div></div>
  </section>
@@ -4958,7 +4970,7 @@ const ACT2={
   S._rqBusy=true;if(t)t.disabled=true;let res;
   try{res=await submitReadQuiz(S.me,r,S._rq.secId,S._rq.ans)}finally{S._rqBusy=false;if(t)t.disabled=false}
   if(!res.ok){toast('تعذّر الإرسال',res.msg);return}
-  closeLayer();S._rq=null;toast(res.passed?'اجتزت أسئلة التحقق':'لم تبلغ درجة الاجتياز',`${res.score}% (المطلوب ${res.pass}%)`+(res.done?' — اكتملت المادة':''));
+  closeLayer();S._rq=null;toast(res.passed?'اجتزت أسئلة التحقق':'لم تبلغ درجة الاجتياز',`${pctT(res.score)} (المطلوب ${pctT(res.pass)})`+(res.done?' — اكتملت المادة':''));
   const sd=document.getElementById('rdside');if(sd)sd.innerHTML=readSide(r,readStatus(S.me,r));
  },
  /* ---- التعليقات ---- */
@@ -5357,9 +5369,9 @@ function vDash(){
   /* دورةٌ منشورة بلا اختبار لا تُصدر شهادتها وحدها، بل تنتظر اعتماد
      إدارة التدريب لكل متدرّب. فإن كثرت صار عليها عبءٌ متكرّر لا تراه */
   const noQ=DB.libs.filter(l=>inc(l)&&l.status==='published'&&!(l.quiz||[]).length);
-  const al=(cls,ic,txt,sub,go,label)=>`<div class="list-i"><span class="tag ${cls}" style="width:36px;height:36px;justify-content:center;border-radius:10px;padding:0">${ico(ic).replace('class="i "','class="i " style="width:18px;height:18px"')}</span><div style="flex:1">${txt}<div class="small muted">${sub}</div></div>${typeof canView!=='function'||canView(go)?`<button class="btn ghost sm" data-act="go" data-v="${go}">${label}</button>`:''}</div>`;
+  const al=(cls,ic,txt,sub,go,label)=>`<div class="list-i al-row"><span class="tag ${cls}" style="width:36px;height:36px;justify-content:center;border-radius:10px;padding:0">${ico(ic).replace('class="i "','class="i " style="width:18px;height:18px"')}</span><div style="flex:1">${txt}<div class="small muted">${sub}</div></div>${typeof canView!=='function'||canView(go)?`<button class="btn ghost sm" data-act="go" data-v="${go}">${label}</button>`:''}</div>`;
 
-  const alerts=[pendTm?al('warn','alert',`<b class="num">${pendTm}</b> ترشيحًا بانتظار اعتمادك`,'ترشيحات الرؤساء','courses','مراجعة'):'',l3.overdue.length?al('bad','alert',`<b class="num">${l3.overdue.length}</b> تقييم أثر متأخر`,'من الرؤساء المباشرين','impact','متابعة'):'',unc?al('warn','target',`<b class="num">${unc}</b> فجوة بلا تحليل سبب`,'لا تدخل في الاحتياج قبل تصنيفها','needs','عرض'):'',lowReg.length?al('warn','cal',`<b class="num">${lowReg.length}</b> دورة تسجيلها أقل من <bdi dir="ltr">25%</bdi>`,esc(lowReg.slice(0,2).map(c=>c.title).join(' · ')),'courses','إدارة'):'',review?al('warn','video',`<b class="num">${review}</b> دورة مسجّلة غير منشورة`,'مسودة أو قيد المراجعة (حقوق)','libadmin','فتح'):'',noQ.length?al('warn','file',`<b class="num">${noQ.length}</b> ${noQ.length===1?'دورة منشورة بلا اختبار':noQ.length===2?'دورتان منشورتان بلا اختبار':'دورات منشورة بلا اختبار'}`,`شهاداتها تنتظر اعتمادك لكل متدرّب. ${esc(noQ.slice(0,2).map(l=>l.title).join(' · '))}${noQ.length>2?' …':''}`,'libadmin','أضف اختبارًا'):''].filter(Boolean);
+  const alerts=[pendTm?al('warn','alert',`${arCount(pendTm,['ترشيح واحد','ترشيحان','ترشيحات','ترشيحًا','ترشيح'],v=>`<b class="num">${v}</b>`)} بانتظار اعتمادك`,'ترشيحات الرؤساء','courses','مراجعة'):'',l3.overdue.length?al('bad','alert',`${arCount(l3.overdue.length,['تقييم أثر متأخر','تقييما أثر متأخران','تقييمات أثر متأخرة','تقييم أثر متأخرًا','تقييم أثر متأخر'],v=>`<b class="num">${v}</b>`)}`,'من الرؤساء المباشرين','impact','متابعة'):'',unc?al('warn','target',`${arCount(unc,['فجوة واحدة','فجوتان','فجوات','فجوة'],v=>`<b class="num">${v}</b>`)} بلا تحليل سبب`,'لا تدخل في الاحتياج قبل تصنيفها','needs','عرض'):'',lowReg.length?al('warn','cal',`${arCount(lowReg.length,['دورة واحدة تسجيلها','دورتان تسجيلهما','دورات تسجيلها','دورة تسجيلها'],v=>`<b class="num">${v}</b>`)} أقل من <bdi dir="ltr">25%</bdi>`,esc(lowReg.slice(0,2).map(c=>c.title).join(' · ')),'courses','إدارة'):'',review?al('warn','video',`${arCount(review,['دورة مسجّلة غير منشورة','دورتان مسجّلتان غير منشورتين','دورات مسجّلة غير منشورة','دورة مسجّلة غير منشورة'],v=>`<b class="num">${v}</b>`)}`,'مسودة أو قيد المراجعة (حقوق)','libadmin','فتح'):'',noQ.length?al('warn','file',`${arCount(noQ.length,['دورة منشورة بلا اختبار','دورتان منشورتان بلا اختبار','دورات منشورة بلا اختبار','دورة منشورة بلا اختبار'],v=>`<b class="num">${v}</b>`)}`,`شهاداتها تنتظر اعتمادك لكل متدرّب. ${esc(noQ.slice(0,2).map(l=>l.title).join(' · '))}${noQ.length>2?' …':''}`,'libadmin','أضف اختبارًا'):''].filter(Boolean);
   const mon=Array(12).fill(0);comps.forEach(c=>{mon[+c.date.slice(5,7)-1]+=c.hours});
   const mx=Math.max(20,Math.ceil(Math.max(...mon)/20)*20);
   const W=700,H=262,pl=8,pr=40,pt=14,pb=46,iw=W-pl-pr,ih=H-pt-pb,bw=iw/12*.56,X=i=>W-pr-(i+.5)*iw/12;
@@ -5509,7 +5521,7 @@ async function saveUser(){
   const _noJob=!fieldVal('us_j')&&roles.includes('employee');
   Object.assign(u,{trainerId:roles.includes('trainer')?trId:null,name:n,email:em,title:fieldVal('us_t'),deptId:fieldVal('us_d')||null,jobId:fieldVal('us_j')||null,managerId:mg||null,roles,empNo:fieldVal('us_no')||u.empNo||'QB-'+(1001+DB.users.length),phone:ph,nid});
   if(u.id){DB.users[DB.users.findIndex(x=>x.id===u.id)]=u;audit('user.update','user',u.id,u.name+' — '+roles.join(','))}
-  else{u.id=uid('u');DB.users.push(u);audit('user.create','user',u.id,u.name);notify(u.id,'تم إنشاء حسابك في منصة التطوير والتدريب','مرحبًا بك',`<p>أُنشئ حسابك على البريد <b class="num">${esc(em)}</b>. ادخل بحسابك المؤسسي للاطلاع على الفرص التدريبية.</p>`,'','home')}
+  else{u.id=uid('u');DB.users.push(u);audit('user.create','user',u.id,u.name);notify(u.id,'تم إنشاء حسابك في منصة دال','مرحبًا بك',`<p>أُنشئ حسابك على البريد <b class="num">${esc(em)}</b>. ادخل بحسابك المؤسسي للاطلاع على الفرص التدريبية.</p>`,'','home')}
   commit('users');S.ue=null;closeLayer();draw();
   /* «تم الحفظ» كان يظهر قبل أن يردّ الخادم، فإن رفض جاء بعده «رفض الخادم
      الحفظ» والأولى لا تزال على الشاشة. يُنتظر الردّ الآن. */
@@ -5854,7 +5866,7 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('input',e=>{
   const t=e.target,d=t.dataset||{};
-  if(t.id==='q'){S.f.q=t.value;const L=filteredCourses();$('#oppn').textContent=L.length;$('#oppgrid').innerHTML=L.length?`<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${L.map(c=>oppCard(c)).join('')}</div>`:`<div class="card empty">${ico('search')}<div>لا توجد نتائج مطابقة.</div></div>`}
+  if(t.id==='q'){S.f.q=t.value;const L=filteredCourses();$('#oppn').innerHTML=arCount(L.length,OPP_W);$('#oppgrid').innerHTML=L.length?`<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${L.map(c=>oppCard(c)).join('')}</div>`:`<div class="card empty">${ico('search')}<div>لا توجد نتائج مطابقة.</div></div>`}
   else if(d.act==='vs-dur'){ACT['vs-dur']()}
   else if(d.act==='vs-peers'){const el=document.getElementById('vs_peers');if(el)el.innerHTML=vsPeersHint(t.value)}
   else if(t.id==='vspq'){const el=document.getElementById('vsp_l');if(el)el.innerHTML=vsPeersList(t.value)}
@@ -6188,14 +6200,14 @@ function vReportBuilder(){
     <div class="card pad"><h3>تقرير الإنجاز التدريبي — ${esc(scopeLabel(f))}</h3><div class="h-sub">الفترة ${esc(period)} · ${empN(s.emps)}${single&&r0?' · '+esc(deptName(r0.u.deptId)):''} · أُعدّ في ${fmt(TODAY())} بواسطة ${esc((ME()||{}).name||'')}${hasDemo()&&S.showDemo?' · <span class="tag demo mini">يتضمن بيانات تجريبية</span>':''}</div></div>
     ${s.emps?`
     <div class="grid g4">
-      ${tile('إجمالي الساعات التدريبية',num(s.total),`حضوري ${num(s.hc)} · مكتبة ${num(s.hl+s.hr)} · خارجي ${num(s.hx)}`)}
+      ${tile('إجمالي الساعات التدريبية',num(s.total),`<span class="nw">حضوري ${num(s.hc)}</span> · <span class="nw">مكتبة ${num(s.hl+s.hr)}</span> · <span class="nw">خارجي ${num(s.hx)}</span>`)}
       ${single?tile('نسبة المستهدف السنوي',nOr(pct(hoursOf(r0.u.id,TODAY().slice(0,4)+'-01-01'),TARGET_H),0,'%'),`المستهدف ${TARGET_H} ساعة في العام`):tile('متوسط الساعات للموظف',num(s.emps?s.total/s.emps:0,1),`${N(s.active)} من ${N(s.emps)} أنجز تدريبًا في الفترة`)}
-      ${tile('الدورات المنجزة',num(s.courses+s.libs+s.ext),`حضوري ${s.courses} · مكتبة ${s.libs} · خارجي ${s.ext}`)}
-      ${tile('نسبة الحضور',nOr(attRate,0,'%'),s.enr?`حضر ${s.att} من ${s.enr} تسجيلًا في دورات الفترة`:'لا دورات حضورية منفّذة في الفترة')}
-      ${tile('متوسط الاختبار البعدي',nOr(s.post,0,'%'),s.postN?`ن=${s.postN}${s.pre!=null?' · القبلي '+num(s.pre,0)+'%':''}`:'لا اختبارات في الفترة')}
-      ${tile('رضا المتدربين',nOr(s.sat,0,'%'),s.satN?`ن=${s.satN} استبيانًا`:'لا استبيانات في الفترة')}
-      ${tile('تقييم الأثر من الرئيس',s.imp==null?'—':num(s.imp,1)+' <small>من 5</small>',s.impN?`ن=${s.impN} تقييمًا`:'لا تقييمات في الفترة')}
-      ${tile('الشهادات والزيارات',`${num(s.certs)} <small>شهادة</small>`,`${s.visits} زيارة ميدانية معتمدة`)}
+      ${tile('الدورات المنجزة',num(s.courses+s.libs+s.ext),`<span class="nw">حضوري ${s.courses}</span> · <span class="nw">مكتبة ${s.libs}</span> · <span class="nw">خارجي ${s.ext}</span>`)}
+      ${tile('نسبة الحضور',nOr(attRate,0,'%'),s.enr?`حضر ${num(s.att)} من ${arCount(s.enr,['تسجيل واحد','تسجيلين','تسجيلات','تسجيلًا','تسجيل'],num)} في دورات الفترة`:'لا دورات حضورية منفّذة في الفترة')}
+      ${tile('متوسط الاختبار البعدي',nOr(s.post,0,'%'),s.postN?`${arCount(s.postN,['اختبار واحد','اختباران','اختبارات','اختبارًا','اختبار'],num)}${s.pre!=null?' · القبلي '+pctT(num(s.pre,0)):''}`:'لا اختبارات في الفترة')}
+      ${tile('رضا المتدربين',nOr(s.sat,0,'%'),s.satN?arCount(s.satN,['استبيان واحد','استبيانان','استبيانات','استبيانًا','استبيان'],num):'لا استبيانات في الفترة')}
+      ${tile('تقييم الأثر من الرئيس',s.imp==null?'—':num(s.imp,1)+' <small>من 5</small>',s.impN?arCount(s.impN,['تقييم واحد','تقييمان','تقييمات','تقييمًا','تقييم'],num):'لا تقييمات في الفترة')}
+      ${tile('الشهادات والزيارات',`${num(s.certs)} <small>شهادة</small>`,arCount(s.visits,['زيارة ميدانية معتمدة','زيارتان ميدانيتان معتمدتان','زيارات ميدانية معتمدة','زيارة ميدانية معتمدة'],num))}
     </div>
     ${!single&&R.secs.length>1?`<div class="card"><div class="pad" style="padding-bottom:4px"><h3>حسب القسم</h3></div><div class="tbl-wrap"><table class="sm-t"><thead><tr><th>القسم</th><th>الإدارة</th><th class="num">الموظفون</th><th class="num">أنجزوا تدريبًا</th><th class="num">الساعات</th><th class="num">متوسط الساعات</th><th class="num">الدورات</th><th class="num">الرضا</th></tr></thead><tbody>${R.secs.map(g=>`<tr><td><b>${esc(g.name)}</b></td><td class="small">${esc(g.dir)}</td><td class="num">${g.n}</td><td class="num">${g.active}</td><td class="num"><b>${num(g.total)}</b></td><td class="num">${num(g.avgH,1)}</td><td class="num">${g.courses+g.ext}</td><td class="num">${nOr(g.sat,0,'%')}</td></tr>`).join('')}</tbody></table></div></div>`:''}
     ${!single?`<div class="card"><div class="pad" style="padding-bottom:4px"><h3>حسب الموظف</h3></div><div class="tbl-wrap"><table class="sm-t"><thead><tr><th>الموظف</th><th>القسم</th><th class="num">حضوري</th><th class="num">مكتبة</th><th class="num">خارجي</th><th class="num">الساعات</th><th class="num">الحضور</th><th class="num">البعدي</th><th class="num">الرضا</th><th class="num">الأثر</th></tr></thead><tbody>${R.rows.map(r=>`<tr><td>${esc(r.u.name)}</td><td class="small">${esc(deptName(r.u.deptId))}</td><td class="num">${num(r.h.c)}</td><td class="num">${num(r.h.l+r.h.r)}</td><td class="num">${num(r.h.x)}</td><td class="num"><b>${num(r.total)}</b></td><td class="num">${r.enr?r.att+'/'+r.enr:'—'}</td><td class="num">${nOr(r.post,0,'%')}</td><td class="num">${nOr(r.sat,0,'%')}</td><td class="num">${nOr(r.imp,1)}</td></tr>`).join('')}</tbody></table></div></div>`:''}
@@ -6291,7 +6303,7 @@ function empTasks(u){
     const pendRetake=DB.retakes.some(r=>r.userId===u.id&&r.libId===l.id&&['pending','pending_tm'].includes(r.status));
     if(pc>=100&&att>=max){T.push({kind:'retake',title:`خلصت محاولات اختبار «${l.title}»`,sub:pendRetake?'طلب الإعادة عند إدارة التدريب، وبيوصلك إشعار بالقرار':'تقدر تطلب إعادة الدورة',btn:pendRetake?null:'اطلب إعادة',act:'openlib',id:l.id})}
     else if(pc>=100){T.push({kind:'exam',title:`لم يبقَ إلا اختبار «${l.title}»`,sub:`أنهيت الدروس كلها، والشهادة خلف هذا الاختبار (${max-att} ${max-att===1?'محاولة متبقية':'محاولات متبقية'})`,btn:'اختبرني',act:'openlib',id:l.id,primary:true})}
-    else T.push({kind:'continue',title:`${pc>=70?'اقتربت من إتمام':'أنت في منتصف'} «${l.title}»`,sub:pc>=70?`قطعت ${pc}% — ما بقي إلا القليل، وأنت أقرب مما تظنّ`:`قطعت ${pc}%، وكل درسٍ تُنهيه يقرّبك من شهادتك`,pct:pc,btn:pc>=70?'أنهِها':'أكمِل',act:'openlib',id:l.id,primary:true});
+    else T.push({kind:'continue',title:`${pc>=70?'اقتربت من إتمام':'أنت في منتصف'} «${l.title}»`,sub:pc>=70?`قطعت ${pctT(pc)} — ما بقي إلا القليل، وأنت أقرب مما تظنّ`:`قطعت ${pctT(pc)}، وكل درسٍ تُنهيه يقرّبك من شهادتك`,pct:pc,btn:pc>=70?'أنهِها':'أكمِل',act:'openlib',id:l.id,primary:true});
   });
   // تقييم الدورات المكتملة
   DB.completions.filter(c=>c.userId===u.id&&!surveyOf(u.id,c.kind,c.refId)).slice(0,2).forEach(c=>T.push({kind:'survey',title:`رأيك في «${titleOf(c.kind,c.refId)}»`,sub:'دقيقتان منك تصنعان دورةً أفضل لمن بعدك',btn:'شارك رأيك',act:'rate',dkind:c.kind,id:c.refId}));
@@ -6340,7 +6352,7 @@ VIEWS.home=function(){
    </section>
    <aside class="emp-side">
     ${empHonors()}
-    ${rec.length&&!ehFresh(u,h,certs)?`<section class="card pad emp-rec"><h2 class="emp-h2" style="margin:0 0 8px">مقترح لك</h2>${rec.map(({c})=>`<button class="emp-rec-i" data-act="go" data-v="opportunities"><b>${esc(c.title)}</b><span>${dow(c.date)} ${fmt(c.date)} · ${esc(c.fmt||'')} · <bdi class="num">${num(c.hours)}</bdi> ${c.hours>2&&c.hours<11?'ساعات':'ساعة'}</span></button>`).join('')}<button class="linkbtn" data-act="go" data-v="opportunities">كل الدورات</button></section>`:''}
+    ${rec.length&&!ehFresh(u,h,certs)?`<section class="card pad emp-rec"><h2 class="emp-h2" style="margin:0 0 8px">مقترح لك</h2>${rec.map(({c})=>`<button class="emp-rec-i" data-act="go" data-v="opportunities"><b>${esc(c.title)}</b><span>${dow(c.date)} ${fmt(c.date)} · ${esc(c.fmt||'')} · ${arCount(c.hours,['ساعة واحدة','ساعتان','ساعات','ساعة'],v=>`<bdi class="num">${num(v)}</bdi>`)}</span></button>`).join('')}<button class="linkbtn" data-act="go" data-v="opportunities">كل الدورات</button></section>`:''}
    </aside>
   </div></div>`;
 };
@@ -6466,7 +6478,7 @@ function ehHero(u, h, p, certs, n) {
        <circle cx="60" cy="60" r="${R}" class="eh-trk"/>
        <circle cx="60" cy="60" r="${R}" class="eh-arc" style="stroke-dasharray:${C};stroke-dashoffset:${C * (1 - pc / 100)}"/>
       </svg><b class="num">${num(h)}</b></div>
-     <span>${h === 1 ? 'ساعة' : h === 2 ? 'ساعتان' : 'ساعة'} هذا العام</span>
+     <span>${h === 1 ? 'ساعة' : h === 2 ? 'ساعتان' : Number.isInteger(h) && h % 100 >= 3 && h % 100 <= 10 ? 'ساعات' : 'ساعة'} هذا العام</span>
     </div>`}
    </div>
   </header>
@@ -6522,7 +6534,7 @@ function ehStart(u) {
    <p class="small muted" style="margin-bottom:12px">مقترحةٌ على مسمّاك الوظيفي وما ينقصك.</p>
    ${r.map(({ c }) => `<button class="eh-start-i" data-act="go" data-v="opportunities">
     <span class="eh-start-ic">${ico('book')}</span>
-    <span class="eh-start-t"><b>${esc(c.title)}</b><em>${dow(c.date)} ${fmt(c.date)} · ${esc(c.fmt || '')} · <bdi class="num">${num(c.hours)}</bdi> ${c.hours > 2 && c.hours < 11 ? 'ساعات' : 'ساعة'}</em></span>
+    <span class="eh-start-t"><b>${esc(c.title)}</b><em>${dow(c.date)} ${fmt(c.date)} · ${esc(c.fmt || '')} · ${arCount(c.hours, ['ساعة واحدة', 'ساعتان', 'ساعات', 'ساعة'], v => `<bdi class="num">${num(v)}</bdi>`)}</em></span>
    </button>`).join('')}</section>`;
 }
 
@@ -6746,6 +6758,10 @@ function trEligible(u, t) {
   return (t.roles || []).some(r => (u.roles || []).includes(r));
 }
 const myTracks = uid => { const u = U(uid); return trAll().filter(t => trEligible(u, t)).sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0)) };
+/* مسار التمثّل مثبّتٌ لكل منسوبي الجمعية، فوجوده لا يعني أن مسار الموظف على مسمّاه
+   أُسند. كان «بلا مسار» يُحسب بكل المسارات فلا يقع لأحد: بطاقة «أبلغ إدارة التدريب»
+   لا تظهر، وقائمة «بلا مسار» عند إدارة التدريب فارغة دائمًا. فيُحسب بالمسار الوظيفي. */
+const myJobTracks = uid => myTracks(uid).filter(t => !t.pin);
 /* المسار المعروض: ما اختاره المستخدم، وإلا أول مسار يخصّه، وإلا البذرة */
 function trCurId() {
   if (S.track && trackById(S.track)) return S.track;
@@ -6839,9 +6855,9 @@ function trWatchUI(n) {
   const bar = document.getElementById('trw_bar'), lab = document.getElementById('trw_lab'), btn = document.getElementById('trw_btn');
   if (bar) bar.style.width = Math.round(w.pct) + '%';
   if (lab) lab.textContent = w.dur
-    ? `سمعتَ ${Math.floor(w.pct)}% من ${trMMSS(w.dur)}${w.pct < req ? ` · تُحتسب عند ${req}%` : ' · اكتملت'}`
+    ? `سمعتَ ${pctT(Math.floor(w.pct))} من ${trMMSS(w.dur)}${w.pct < req ? ` · تُحتسب عند ${pctT(req)}` : ' · اكتملت'}`
     : 'جارٍ قياس المدة…';
-  if (btn) { const ok = w.pct >= req; btn.disabled = !ok; btn.textContent = ok ? 'سجّل إتمام المحاضرة' : `تُفتح عند ${req}%`; }
+  if (btn) { const ok = w.pct >= req; btn.disabled = !ok; btn.textContent = ok ? 'سجّل إتمام المحاضرة' : `تُفتح عند ${pctT(req)}`; }
   /* بلغ الحدّ: يُسجَّل من نفسه، فلا يبقى للإقرار موضع. ولا يُعاد الرسم
      هنا — الرسم يقتل المشغّل والموظف ما زال يسمع؛ تُحدَّث العناصر وحدها. */
   /* trProg تُرجع لا شيء لمن لم يسجّل بعدُ حرفًا في المسار، فكان من يسمع
@@ -6927,7 +6943,7 @@ function trPodcast(p, key, bare, n) {
   if (loaded && p.yt && n != null) setTimeout(() => trWatchBoot(key, p.yt, n), 0);
   const meter = n == null ? '' : `<div class="trw">
     <div class="trw-bar"><i id="trw_bar" style="width:${Math.round(w.pct)}%"></i></div>
-    <span class="small muted" id="trw_lab">${w.dur ? `سمعتَ ${Math.floor(w.pct)}% من ${trMMSS(w.dur)}${w.pct < req ? ` · تُحتسب عند ${req}%` : ' · اكتملت'}` : 'شغّل المحاضرة ليبدأ العدّاد'}</span>
+    <span class="small muted" id="trw_lab">${w.dur ? `سمعتَ ${pctT(Math.floor(w.pct))} من ${trMMSS(w.dur)}${w.pct < req ? ` · تُحتسب عند ${pctT(req)}` : ' · اكتملت'}` : 'شغّل المحاضرة ليبدأ العدّاد'}</span>
    </div>`;
   return `<div class="tr-pod">${loaded
     ? (p.yt && n != null ? `<div class="tr-yt" id="trp_${key}"></div>`
@@ -6952,8 +6968,8 @@ function vTrackMap() {
   <div class="card tr-hero${TRACK.pin ? ' tr-hero-pin' : ''}"><div class="tr-hero-t"><h2>${axN(TRACK.axes.length)}، لكل محور ${steps}</h2><p>${esc(TRACK.intro)}</p>
     <div class="tr-legend">${legend}</div></div>
     <div class="tr-hero-s">${trRing(sm.done, TRACK.axes.length)}<div><b>محاور مكتملة</b>${sm.anyCourse
-      ? `<span class="num">${num(sm.hours)} ساعة معتمدة</span>${sm.pending ? `<span>${sm.pending} شهادة بانتظار الاعتماد</span>` : ''}`
-      : `<span class="num">${sm.cards} بطاقة تطبيق مرسلة</span>`}</div></div></div>
+      ? `<span>${arCount(sm.hours, ['ساعة واحدة معتمدة', 'ساعتان معتمدتان', 'ساعات معتمدة', 'ساعة معتمدة'])}</span>${sm.pending ? `<span>${arCount(sm.pending, ['شهادة واحدة بانتظار الاعتماد', 'شهادتان بانتظار الاعتماد', 'شهادات بانتظار الاعتماد', 'شهادة بانتظار الاعتماد'])}</span>` : ''}`
+      : `<span>${sm.cards ? arCount(sm.cards, ['بطاقة تطبيق واحدة مرسلة', 'بطاقتا تطبيق مرسلتان', 'بطاقات تطبيق مرسلة', 'بطاقة تطبيق مرسلة']) : 'ما أرسلتَ بطاقة تطبيق بعد'}</span>`}</div></div></div>
   ${startDone ? '' : `<div class="card pad tr-start"><h3>${ico('flag')} قبل ما تبدأ: وقفة مع واقع عملك</h3><p>${esc(TRACK.start.q)}</p>
     <div class="fgrid">${TRACK.start.f.map((l, i) => `<div class="field"><label for="trs_${i}">${l}</label><textarea class="inp" id="trs_${i}" rows="2" maxlength="400">${esc((p.start || {})[i] || '')}</textarea></div>`).join('')}</div>
     <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-act="tr-start">احفظ وابدأ المسار</button></div></div>`}
@@ -7037,8 +7053,16 @@ VIEWS.track = () => {
   const u = ME();
   if (S.role === 'linemgr' && S.trTab === 'team') return trTabs() + vTrackTeam();
   const mine = myTracks(S.me);
+  // مسارٌ اختاره مدير التدريب في «المسارات التدريبية» لا يصير مساره هو في «مساري»
+  if (S.track && !mine.some(t => t.id === S.track)) S.track = null;
   if (!mine.length) return `${pg('المسارات التدريبية', '')}<div class="card empty">${ico('flag')}<div>لم يُسنَد إليك مسار تدريبي بعد. إذا تشوف إنه يخصك، تواصل مع إدارة التدريب.</div></div>`;
-  return (S.role === 'linemgr' ? trTabs() : '') + trPicker() + (S.trackAxis ? vTrackAxis(S.trackAxis) : vTrackMap());
+  let body = S.trackAxis ? vTrackAxis(S.trackAxis) : vTrackMap();
+  // يرى «مسار التمثّل» وحده: يُقال له إن مساره الوظيفي لم يُسند، لا أن يظنّ أن هذا كل شيء
+  if (!S.trackAxis && S.role === 'employee' && u && (u.roles || []).includes('employee') && !myJobTracks(S.me).length) {
+    const asked = trAskedToday();
+    body = body.replace('<div class="card tr-hero', `<div class="note tr-nojob" style="margin-bottom:16px">مسارك الوظيفي ما أُسند لك بعد، وتُسنده إدارة التدريب على مسمّاك. <button class="linkbtn" data-act="tr-ask"${asked ? ' disabled' : ''}>${asked ? 'أُرسل الطلب اليوم' : 'أبلغ إدارة التدريب'}</button></div><div class="card tr-hero`);
+  }
+  return (S.role === 'linemgr' ? trTabs() : '') + trPicker() + body;
 };
 function trTabs() {
   const n = trTeamCards().filter(x => !x.ack).length;
@@ -7070,7 +7094,7 @@ function vTrackTeam() {
   const anyC = rows.some(r => (r.t.axes || []).some(a => !!a.c)), many = new Set(rows.map(r => r.t.id)).size > 1;
   return `${pg('بطاقات التطبيق لفريقك', 'بطاقات التطبيق اللي أرسلها المرتبطون بك في مساراتهم. اطّلع عليها واكتب ملاحظة إذا حبيت.')}
   ${rows.length ? `<div class="card tbl-wrap" style="margin-bottom:16px"><table><thead><tr><th>المتدرّب</th><th>محاور مكتملة</th><th>بطاقات مرسلة</th>${anyC ? '<th>ساعات معتمدة</th>' : ''}</tr></thead><tbody>${rows.map(({ u, t }) => { const s = trWith(t.id, () => trSummary(u.id)), N = (t.axes || []).length || 1; return `<tr><td><b>${esc(u.name)}</b>${many ? `<div class="small muted">${esc(t.title)}</div>` : ''}</td><td class="num"><bdi>${s.done} / ${N}</bdi></td><td class="num">${s.cards}</td>${anyC ? `<td class="num">${num(s.hours)}</td>` : ''}</tr>` }).join('')}</tbody></table></div>` : ''}
-  ${cards.length ? cards.map(x => trWith(x.track, () => trCardView(x, true))).join('') : `<div class="card empty">${ico('inbox')}<div>${team.length ? 'ما وصلت بطاقات للحين.' : 'ما عندك قادة مرتبطين بك في المسار.'}</div></div>`}`;
+  ${cards.length ? cards.map(x => trWith(x.track, () => trCardView(x, true))).join('') : `<div class="card empty">${ico('inbox')}<div>${team.length ? 'ما وصلت بطاقات للحين.' : 'ما عندك موظفون مرتبطون بك في المسارات.'}</div></div>`}`;
 }
 function trCardView(x, canAck) {
   const a = TR_AX(x.n);
@@ -7079,7 +7103,7 @@ function trCardView(x, canAck) {
    <b class="tr-cname">${esc(a.k.t)}</b>
    <dl class="tr-dl">${a.k.f.map((l, i) => `<dt>${esc(l)}</dt><dd>${esc((x.card.f || [])[i] || '—')}</dd>`).join('')}</dl>
    ${x.ack ? (x.ack.note ? `<div class="small muted">ملاحظتك: ${esc(x.ack.note)}</div>` : '')
-    : canAck ? `<div class="row" style="gap:8px;margin-top:8px"><input class="inp" id="tra_${x.u.id}_${esc(TRACK.id)}_${x.n}" placeholder="ملاحظة قصيرة للقائد (اختياري)" maxlength="300" style="flex:1"><button class="btn sec" data-act="tr-ack" data-u="${x.u.id}" data-t="${esc(TRACK.id)}" data-n="${x.n}">اطّلعت</button></div>` : ''}</article>`;
+    : canAck ? `<div class="row" style="gap:8px;margin-top:8px"><input class="inp" id="tra_${x.u.id}_${esc(TRACK.id)}_${x.n}" placeholder="ملاحظة قصيرة له (اختياري)" maxlength="300" style="flex:1"><button class="btn sec" data-act="tr-ack" data-u="${x.u.id}" data-t="${esc(TRACK.id)}" data-n="${x.n}">اطّلعت</button></div>` : ''}</article>`;
 }
 
 /* ---------- مدير التدريب: متابعة المسار ---------- */
@@ -7114,18 +7138,20 @@ function vTrackAdm() {
   const started = sums.filter(x => x.s.started).length, finished = sums.filter(x => x.s.done === TRACK.axes.length).length;
   const cards = sums.reduce((t, x) => t + x.s.cards, 0), pend = sums.reduce((t, x) => t + x.s.pending, 0);
   const conf = trConf();
+  /* كل نقطةٍ في خليتها: كانت النقاط تُكتب في الصف بلا <td>، فيُخرجها المتصفح من الجدول
+     صفوفًا رمادية فوق رأسه، وتنزاح الأرقام تحت المحاور الأولى. */
   const dot = s => `<span class="tr-dot ${s.done ? 'd' : s.started ? 'p' : ''}" title="${s.done ? 'مكتمل' : s.started ? 'بدأ' : 'لم يبدأ'}"></span>`;
   const others = DB.users.filter(u => inc(u) && u.active !== false && !isLeader(u) && !(u.roles || []).every(r => r === 'sysadmin' || r === 'trainer'));
   return `${pg('المسارات التدريبية', 'متابعة المشاركين: من بدأ، ووين وصل، وبطاقات التطبيق اللي أرسلوها.')}
   ${trAdmBar()}
-  <div class="grid g4" style="margin-bottom:16px">${kpiTile('users', 'var(--sky-2)', 'var(--teal)', L.length, 'قادة في المسار')}${kpiTile('play', 'var(--sky-2)', 'var(--teal)', started, 'بدؤوا')}${kpiTile('award', 'var(--sky-2)', 'var(--teal)', finished, 'أكملوا المسار')}${kpiTile('clock', 'var(--sky-2)', 'var(--teal)', pend, 'شهادات بانتظار اعتمادك')}</div>
+  <div class="grid g4" style="margin-bottom:16px">${kpiTile('users', 'var(--sky-2)', 'var(--teal)', L.length, 'في المسار')}${kpiTile('play', 'var(--sky-2)', 'var(--teal)', started, 'بدؤوا')}${kpiTile('award', 'var(--sky-2)', 'var(--teal)', finished, 'أكملوا المسار')}${kpiTile('clock', 'var(--sky-2)', 'var(--teal)', pend, 'شهادات بانتظار اعتمادك')}</div>
   ${pend ? `<div class="note" style="margin-bottom:12px">${ico('clock')} شهادات الدورات تصلك في «الطلبات والمتابعة ← الدورات الخارجية»، ومكتوب فيها رقم المحور. <button class="linkbtn" data-act="go" data-v="requests">افتح الطلبات</button></div>` : ''}
-  <div class="card tbl-wrap"><table class="tr-mx"><thead><tr><th>القائد</th>${TRACK.axes.map(a => `<th title="${esc(a.t)}" class="num">${a.n}</th>`).join('')}<th>البطاقات</th><th>الساعات</th><th></th></tr></thead>
-  <tbody>${sums.map(({ u, s }) => `<tr><td><b>${esc(u.name)}</b><div class="small muted">${esc(u.title || '')}</div></td>${s.st.map(dot).join('')}<td class="num">${s.cards}</td><td class="num">${num(s.hours)}</td><td>${s.cards ? `<button class="btn ghost sm" data-act="tr-who" data-u="${u.id}">البطاقات</button>` : ''}</td></tr>`).join('') || `<tr><td colspan="14" class="muted">لا يوجد قادة. القادة هم من لهم صفة «رئيس مباشر»، وتقدر تضيف غيرهم من تحت.</td></tr>`}</tbody></table></div>
+  <div class="card tbl-wrap"><table class="tr-mx"><thead><tr><th>المشارك</th>${TRACK.axes.map(a => `<th title="${esc(a.t)}" class="num">${a.n}</th>`).join('')}<th>البطاقات</th><th>الساعات</th><th></th></tr></thead>
+  <tbody>${sums.map(({ u, s }) => `<tr><td><b>${esc(u.name)}</b><div class="small muted">${esc(u.title || '')}</div></td>${s.st.map(x => `<td class="tr-c">${dot(x)}</td>`).join('')}<td class="num">${s.cards}</td><td class="num">${num(s.hours)}</td><td>${s.cards ? `<button class="btn ghost sm" data-act="tr-who" data-u="${u.id}">البطاقات</button>` : ''}</td></tr>`).join('') || `<tr><td colspan="${TRACK.axes.length + 4}" class="muted">لا أحد في هذا المسار بعد. أضف المشاركين من «المشاركون» تحت.</td></tr>`}</tbody></table></div>
   <div class="small muted" style="margin:6px 2px 16px"><span class="tr-dot d"></span> مكتمل (دورة معتمدة + حلقة + بطاقة) · <span class="tr-dot p"></span> بدأ · <span class="tr-dot"></span> لم يبدأ</div>
   <div class="card pad"><h3>المشاركون في «${esc(TRACK.title)}»</h3><div class="h-sub">${(TRACK.roles || []).length ? `كل من له صفة «${(TRACK.roles || []).map(r => ROLES[r] || r).join('» أو «')}» داخل المسار تلقائيًا. وأضف هنا من يخصّه المسار بدون هذه الصفة.` : 'المسار بالإضافة اليدوية: أضف هنا من يخصّه.'}</div>
    <div class="note" style="margin:10px 0">${ico('alert')} تُضاف إلى المسار المختار أعلاه: <b>${esc(TRACK.title)}</b>. تأكّد أنه مساره قبل الإضافة.</div>
-   <div class="row wrap" style="gap:8px;margin:10px 0"><select class="inp" id="tr_add" style="max-width:420px">${options(others.map(u => { const m = myTracks(u.id); return [u.id, `${u.name} — ${m.length ? 'في: ' + m.map(t => t.title).join('، ') : 'بلا مسار'}`] }), '', 'اختر موظفًا…')}</select><button class="btn sec" data-act="tr-add">أضف للمسار</button></div>
+   <div class="row wrap" style="gap:8px;margin:10px 0"><select class="inp" id="tr_add" style="max-width:420px">${options(others.map(u => { const m = myJobTracks(u.id); return [u.id, `${u.name} — ${m.length ? 'في: ' + m.map(t => t.title).join('، ') : 'بلا مسار وظيفي'}`] }), '', 'اختر موظفًا…')}</select><button class="btn sec" data-act="tr-add">أضف للمسار</button></div>
    ${(conf.extra || []).length ? `<div class="row wrap" style="gap:6px">${conf.extra.map(id => `<span class="tag">${esc((U(id) || {}).name || id)} <button class="linkbtn" data-act="tr-rm" data-u="${id}" aria-label="إزالة">✕</button></span>`).join('')}</div>` : ''}</div>
   ${trNoTrackCard(others)}`;
 }
@@ -7167,7 +7193,7 @@ Object.assign(ACT, {
     if (n === 'ai') { p.bonus.pod = nowISO() }
     else {
       const w = trWatch(S.me, TRACK.id, n);
-      if (w.pct < trReq()) return toast('ما اكتملت بعد', `سمعتَ ${Math.floor(w.pct)}% وتُحتسب عند ${trReq()}%`);
+      if (w.pct < trReq()) return toast('ما اكتملت بعد', `سمعتَ ${pctT(Math.floor(w.pct))} وتُحتسب عند ${pctT(trReq())}`);
       p.axes[n] = p.axes[n] || {}; p.axes[n].pod = nowISO();
     }
     trSave(p, 'podcast'); toast('اكتملت المحاضرة'); draw();
@@ -7221,7 +7247,7 @@ Object.assign(ACT, {
   'tr-final'() {
     const sm = trSummary(S.me); if (sm.done < TRACK.axes.length) { toast('أكمل ' + axN(TRACK.axes.length) + ' أول'); return }
     const p = trMine(); p.final = { at: nowISO(), hours: sm.hours }; trSave(p, 'final');
-    trNotifyUp(`${(ME() || {}).name} أكمل ${TRACK.title}`, `<p>أكمل ${axN(TRACK.axes.length)}: ${TRACK.axes.map(a => esc(a.t)).join('، ')}.</p><p>الساعات المعتمدة: <b>${num(sm.hours)}</b>. وبطاقات التطبيق في صفحة المسار.</p>`);
+    trNotifyUp(`${(ME() || {}).name} أكمل ${TRACK.title}`, `<p>أكمل ${axN(TRACK.axes.length)}: ${TRACK.axes.map(a => esc(a.t)).join('، ')}.</p><p>${sm.anyCourse ? `الساعات المعتمدة: <b>${num(sm.hours)}</b>. ` : ''}وبطاقات التطبيق في صفحة المسار.</p>`);
     toast('أُرسلت بطاقة الإنجاز. جزاك الله خيرًا'); draw();
   },
   // البطاقة في مسار الموظف لا في المسار المعروض للرئيس: يُكتب الاطلاع ويُرسل إشعاره من مساره
@@ -7244,8 +7270,8 @@ Object.assign(ACT, {
      المضاف ولا يسجّل إلى أين، فلا يُعرف بعدها ما جرى. */
   'tr-add'() {
     const id = fieldVal('tr_add'); if (!id) return;
-    const u = U(id) || {}, has = myTracks(id);
-    if (has.some(t => t.id === TRACK.id)) return toast('موجودٌ أصلًا', `${u.name} في «${TRACK.title}»`);
+    const u = U(id) || {}, has = myJobTracks(id);
+    if (myTracks(id).some(t => t.id === TRACK.id)) return toast('موجودٌ أصلًا', `${u.name} في «${TRACK.title}»`);
     S._trAdd = id;
     confirmBox('إضافة إلى مسار',
       `إضافة <b>${esc(u.name)}</b> إلى <b>«${esc(TRACK.title)}»</b>.` +
@@ -7300,12 +7326,15 @@ TASK_ICON.track = ['flag', '#072C49', '#9DDAE5'];
 const _empTasks = empTasks;
 empTasks = function (u) {
   const T = _empTasks(u);
-  if (isLeader(u) && !TRACK.pin) {
+  /* مهمة المسار الوظيفي في «المطلوب منك». كانت تُبنى على المسار المعروض، وهو «مسار التمثّل»
+     المثبّت أولًا ما لم يختر الموظف غيره، فلا تظهر لأحد. فتُبنى على مساره الوظيفي نفسه. */
+  const jt = u && myJobTracks(u.id)[0];
+  if (jt) trWith(jt.id, () => {
     const s = trSummary(u.id), N = (TRACK.axes || []).length || 1;
     if (!s.final && s.next) T.splice(Math.min(1, T.length), 0, { kind: 'track', title: `${TRACK.title}: ${s.next.t}`,
       sub: `المحور ${s.next.n} من ${N} · أكملتَ ${s.done} منها`, pct: Math.round(s.done * 100 / N),
-      btn: s.started ? 'واصل' : 'ابدأ الآن', primary: true, act: 'tr-axis', v: '' });
-  }
+      btn: s.started ? 'واصل' : 'ابدأ الآن', primary: true, act: 'tr-open', id: TRACK.id });
+  });
   return T;
 };
 
@@ -7343,7 +7372,7 @@ VIEWS.home = function () {
   </section>`;
   return html.indexOf('<div class="emp-cols">') < 0 ? html : html.replace('<div class="emp-cols">', band + '<div class="emp-cols">');
 };
-ACT['tr-open'] = t => { S.track = t.dataset.t; S.trackAxis = null; go('track') };
+ACT['tr-open'] = t => { S.track = t.dataset.t || t.dataset.id; S.trackAxis = null; go('track') };
 
 /* ---------- التنسيق ---------- */
 (() => { const st = document.createElement('style'); st.textContent = `
@@ -7410,13 +7439,13 @@ ACT['tr-open'] = t => { S.track = t.dataset.t; S.trackAxis = null; go('track') }
 // سؤال «مين ما عنده مسار؟» كان يُجاب بالمرور على سبع شاشات. ويُجاب هنا.
 // والمسارات كلها بالإضافة اليدوية، فالغفلة عن موظفٍ واردة.
 const trNoTrack = () => DB.users.filter(u => inc(u) && u.active !== false
-  && (u.roles || []).includes('employee') && !myTracks(u.id).length);
+  && (u.roles || []).includes('employee') && !myJobTracks(u.id).length);
 
 function trNoTrackCard() {
   const L = trNoTrack(); if (!L.length) return '';
   return `<div class="card pad" style="margin-top:16px">
-   <h3>بلا مسار تدريبي <span class="badge num">${num(L.length)}</span></h3>
-   <div class="h-sub">المسارات بالإسناد اليدوي، فمن لم يُسنَد لا يرى «مساري التدريبي» أصلًا. اختر المسار من فوق ثم أضفهم.</div>
+   <h3>بلا مسار وظيفي <span class="badge num">${num(L.length)}</span></h3>
+   <div class="h-sub">المسارات على المسمّى بالإسناد اليدوي، فمن لم يُسنَد له مسارٌ لا يرى إلا «مسار التمثّل بالقرآن». اختر المسار من فوق ثم أضفهم.</div>
    <div class="row wrap" style="gap:6px;margin-top:10px">${L.map(u => `<span class="tag">${esc(u.name)}${u.title ? ` <span class="small muted">${esc(u.title)}</span>` : ''}</span>`).join('')}</div></div>`;
 }
 
@@ -7431,8 +7460,8 @@ Object.assign(ACT, {
     const u = ME(); if (!u) return;
     const T = tmUsers();
     if (!T.length) return toast('تعذّر الإرسال', 'لا يوجد من يستقبل الطلب في إدارة التدريب.');
-    T.forEach(m => notify(m.id, `طلب مسار تدريبي: ${u.name}`, 'موظف بلا مسار تدريبي',
-      `<p><b>${esc(u.name)}</b>${u.title ? ` — ${esc(u.title)}` : ''} يفيد أنه لا يرى مسارًا تدريبيًا في حسابه.</p><p>الإسناد من «المسارات التدريبية»: اختر المسار ثم أضِفه.</p>`,
+    T.forEach(m => notify(m.id, `طلب مسار وظيفي: ${u.name}`, 'موظف بلا مسار وظيفي',
+      `<p><b>${esc(u.name)}</b>${u.title ? ` — ${esc(u.title)}` : ''} يفيد أن مساره الوظيفي لم يُسنَد له، فلا يرى في حسابه إلا «مسار التمثّل بالقرآن».</p><p>الإسناد من «المسارات التدريبية»: اختر المسار الذي على مسمّاه ثم أضِفه.</p>`,
       'افتح المسارات', 'trackadm'));
     try { localStorage.setItem(TRQ_KEY + S.me, TODAY()) } catch (e) { }
     audit('track.request', 'tracks', '', u.name);
@@ -7444,11 +7473,11 @@ Object.assign(ACT, {
 const _homeTrack = VIEWS.home;
 VIEWS.home = function () {
   const u = ME(), html = _homeTrack.apply(this, arguments);
-  if (!u || !(u.roles || []).includes('employee') || myTracks(u.id).length) return html;
+  if (!u || !(u.roles || []).includes('employee') || myJobTracks(u.id).length) return html;
   const asked = trAskedToday();
   const card = `<section class="card pad tr-none" aria-label="مسارك التدريبي">
-   <h2 class="emp-h2" style="margin:0 0 6px">${ico('flag')} ما عندك مسار تدريبي بعد</h2>
-   <p class="small muted" style="line-height:1.9;margin-bottom:10px">المسار سلسلةُ محاور على مسمّاك الوظيفي، كل محور فيه دورة وحلقة وبطاقة تطبيق. تُسنده إدارة التدريب، وإلى أن يصلك تقدر تتعلّم من المكتبة.</p>
+   <h2 class="emp-h2" style="margin:0 0 6px">${ico('flag')} ما عندك مسار وظيفي بعد</h2>
+   <p class="small muted" style="line-height:1.9;margin-bottom:10px">المسار الوظيفي سلسلةُ محاور على مسمّاك، كل محور فيه دورة وحلقة وبطاقة تطبيق. تُسنده إدارة التدريب، وإلى أن يصلك تقدر تتعلّم من «مسار التمثّل بالقرآن» والمكتبة.</p>
    <div class="row wrap" style="gap:8px">
     <button class="btn" data-act="go" data-v="library">${ico('book')} افتح المكتبة</button>
     <button class="btn sec" data-act="tr-ask"${asked ? ' disabled' : ''}>${asked ? 'أُرسل الطلب اليوم' : 'أبلغ إدارة التدريب'}</button>
@@ -9166,8 +9195,8 @@ empTabsHtml = function () {
       const box = document.getElementById('cs_self');
       if (box && S.ce) {
         const L = box.value.split('\n').map(x => x.trim()).filter(Boolean);
-        if (L.length && (L.length < SC_MIN || L.length > SC_MAX)) { toast('بطاقة التقييم', `من ${N(SC_MIN)} إلى ${N(SC_MAX)} عبارات، أو اتركها فارغة`); return }
-        if (L.some(x => x.length > SC_LEN)) { toast('بطاقة التقييم', `العبارة لا تزيد على ${N(SC_LEN)} حرفًا`); return }
+        if (L.length && (L.length < SC_MIN || L.length > SC_MAX)) { toast('بطاقة التقييم', `من ${num(SC_MIN)} إلى ${num(SC_MAX)} عبارات، أو اتركها فارغة`); return }
+        if (L.some(x => x.length > SC_LEN)) { toast('بطاقة التقييم', `العبارة لا تزيد على ${num(SC_LEN)} حرفًا`); return }
         if (new Set(L).size !== L.length) { toast('بطاقة التقييم', 'في العبارات تكرار'); return }
         if (L.length) S.ce.selfItems = L; else delete S.ce.selfItems;
       }
@@ -9340,6 +9369,26 @@ empTabsHtml = function () {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 
+/* صفّ التبويبات في الجوال يمرّر أفقيًّا، ويُرسم من جديد مع كل تبويب فيعود لأوله:
+   فإذا كان التبويب المفتوح بعد الثاني لم يُرَ أيّها المفتوح («الفرص التدريبية» مثلًا).
+   فبعد كل رسمٍ يُمرَّر الصف حتى يظهر التبويب المفتوح كاملًا، ولا يتحرك إن كان ظاهرًا. */
+{
+  const _drawTabs = draw;
+  draw = function () {
+    const r = _drawTabs.apply(this, arguments);
+    try {
+      document.querySelectorAll('#view .emp-sub[role=tablist]').forEach(row => {
+        if (row.scrollWidth <= row.clientWidth + 1) return;
+        const on = row.querySelector('.on,[aria-selected="true"]'); if (!on) return;
+        const a = row.getBoundingClientRect(), b = on.getBoundingClientRect();
+        if (b.left >= a.left - 1 && b.right <= a.right + 1) return;
+        row.scrollBy({ left: (b.left + b.width / 2) - (a.left + a.width / 2), behavior: 'instant' });
+      });
+    } catch (e) { }
+    return r;
+  };
+}
+
 /* ================= شاشة الدخول (أُعيد تشكيلها من الصفر 2026-12-10) =================
    ورقةٌ هادئة بعمودٍ واحد: الشعار وهالةُ زخرفة الهوية خلفه، ثم بطاقة الدخول،
    ثم التذييل. لا صورة ولا حركةٌ دائمة: صورة الدرج للواجهة التعريفية وحدها.
@@ -9476,7 +9525,10 @@ function dlOpen() {
         if (a) { a.scrollIntoView({ block: 'center', behavior: 'smooth' }); a.classList.add('dl-hit') }
         toast('هذي الدورة اللي وصلك رابطها', 'سجّل فيها، ثم ابدأ المشاهدة');
       }, 80);
-    } else openLib(l.id);
+    } else if (u.roles.includes('employee')) openLib(l.id);
+    // المشغّل للموظف وحده: غيره كان يصل الرابطُ به إلى الرئيسية بلا كلمة
+    else if (canView('libadmin')) go('libadmin');
+    else toast('الدورات المسجّلة تُشاهد من حساب الموظف', 'افتح الرابط من حسابٍ فيه صفة الموظف.');
   } else if (d.k === 'go') dlShortcut(d.id);
 }
 
@@ -9486,8 +9538,14 @@ function dlShortcut(v) {
   if (v === 'record' && canView('record')) return go('record');
   if (v === 'add' && canView('devp') && ACT['emp-add-go']) return ACT['emp-add-go']({ dataset: { k: 'ext' } });
   if (v === 'sanad') {
-    if (ACT['sanad-open'] && document.querySelector('.ai-fab')) return ACT['sanad-open']();
-    return toast('سَنَد غير متاح لحسابك الآن');
+    // الاختصار يفتح الصفحة من جديد، وزرّ سَنَد لا يظهر إلا بعد أن يجيب الخادم: ننتظره قليلًا
+    let n = 0;
+    const tryOpen = () => {
+      if (ACT['sanad-open'] && document.querySelector('.ai-fab')) return ACT['sanad-open']();
+      if (typeof SAN !== 'undefined' && SAN.st !== 'ready' && n++ < 40) return setTimeout(tryOpen, 150);
+      toast('سَنَد غير متاح لحسابك الآن');
+    };
+    return tryOpen();
   }
 }
 
@@ -9815,7 +9873,8 @@ Object.assign(ACT, {
 
   /* ---------- #6 إعلان دورة ---------- */
   // «Power BI» ونحوها لا تنكسر بين سطرين
-  const latinKeep = h => h.replace(/[A-Za-z][A-Za-z0-9.+#&;]*(?:\s+[A-Za-z0-9][A-Za-z0-9.+#&;]*)*/g, m => `<span class="tmp-nw">${m}</span>`);
+  // يأخذ النص خامًا ويهرّب كل قطعة: كان يعمل على النص المهرَّب فيقطع «&quot;» ويظهر في الإعلان
+  const latinKeep = s => String(s || '').split(/([A-Za-z][A-Za-z0-9.+#&]*(?:\s+[A-Za-z0-9][A-Za-z0-9.+#&]*)*)/).map((p, i) => i % 2 ? `<span class="tmp-nw">${esc(p)}</span>` : esc(p)).join('');
   function courseWhen(c) {
     if (!c.date) return '';
     return c.fmt === 'ذاتي' ? 'متاحة حتى ' + fmt(c.date) : dow(c.date) + ' ' + fmt(c.date);
@@ -9828,7 +9887,7 @@ Object.assign(ACT, {
     const rows = [['cal', courseWhen(c)], ['clock', c.time], ['pin', loc], ['user', tr]].filter(r => r[1]);
     const mid = `<div class="tmp-info"><ul class="tmp-li">${rows.map(([i, t]) => `<li>${ico(i)}<span>${esc(t)}</span></li>`).join('')}</ul>
       <div class="tmp-qr">${dpQr(url, 84)}<span>امسح وسجّل</span></div></div>`;
-    const html = st => dpPoster({ paper: st.theme === 'paper', tall: st.size === 'tall', kick: `<span class="tmp-ws">دورة تدريبية · ${esc(c.fmt || 'حضوري')} · ${hrsTxt(c.hours)}</span>`, title: `<span class="tmp-ws">${latinKeep(esc(c.title))}</span>`, mid });
+    const html = st => dpPoster({ paper: st.theme === 'paper', tall: st.size === 'tall', kick: `<span class="tmp-ws">دورة تدريبية · ${esc(c.fmt || 'حضوري')} · ${hrsTxt(c.hours)}</span>`, title: `<span class="tmp-ws">${latinKeep(c.title)}</span>`, mid });
     const past = c.date && c.date < TODAY(), closed = c.status !== 'open';
     posterModal({
       title: 'تصميم إعلان', sub: 'من بيانات الدورة', fit: 'h',
@@ -9902,7 +9961,7 @@ function bdTrackRows(uid) {
   return bdTracks(uid).sort((a, b) => b.final.at.localeCompare(a.final.at)).map(p => {
     const t = trackById(p.track), d = p.final.at.slice(0, 10);
     return `<div class="tl-i"><div><b style="color:var(--navy);font-weight:600;font-size:16px">${esc(t.title)}</b>
-     <div class="small muted">${fmt(d)} · <span class="num">${num(p.final.hours || 0)}</span> ساعات معتمدة · مسار تدريبي</div></div>
+     <div class="small muted">${fmt(d)} · ${p.final.hours ? arCount(p.final.hours, ['ساعة واحدة معتمدة', 'ساعتان معتمدتان', 'ساعات معتمدة', 'ساعة معتمدة'], num) : axN((t.axes || []).length)} · مسار تدريبي</div></div>
      <div class="cert" style="margin-top:10px"><span class="seal">${ico('flag')}</span><div style="flex:1"><b style="color:var(--navy);font-weight:600">إتمام المسار</b><div class="small muted">أرسلت بطاقة إتمامه لرئيسك وإدارة التدريب</div></div>
      <div class="bd-acts">${bdBtn(p.id, 't')}</div></div></div>`;
   }).join('');
@@ -9915,7 +9974,7 @@ function bdData(id, kind) {
   if (kind === 't') {
     const p = bdTracks(u.id).find(x => x.id === id); if (!p) return null;
     const t = trackById(p.track);
-    return { title: t.title, what: 'مسار', date: p.final.at.slice(0, 10), hours: +p.final.hours || 0, yh, year, cert: '', audit: ['trackprog', p.id, t.title] };
+    return { title: t.title, what: 'مسار', date: p.final.at.slice(0, 10), hours: +p.final.hours || 0, axes: (t.axes || []).length, yh, year, cert: '', audit: ['trackprog', p.id, t.title] };
   }
   const x = bdCerts(u.id).find(c => c.id === id); if (!x) return null;
   const title = titleOf(x.kind, x.refId);
@@ -9924,12 +9983,12 @@ function bdData(id, kind) {
 
 function bdRender(d, st) {
   const u = ME(), tall = st.shape === 'tall';
-  const nums = `<div class="bd-nums"><div><b class="dp-big num">${num(d.hours)}</b><span>${d.what === 'مسار' ? 'ساعات المسار' : 'ساعات الدورة'}</span></div><i></i><div><b class="dp-big num">${num(d.yh)}</b><span>ساعاتي في ${esc(d.year)}</span></div></div>`;
+  const nums = `<div class="bd-nums"><div>${d.what === 'مسار' && !d.hours ? `<b class="dp-big num">${d.axes}</b><span>محاور المسار</span>` : `<b class="dp-big num">${num(d.hours)}</b><span>${d.what === 'مسار' ? 'ساعات المسار' : 'ساعات الدورة'}</span>`}</div><i></i><div><b class="dp-big num">${num(d.yh)}</b><span>ساعاتي في ${esc(d.year)}</span></div></div>`;
   return dpPoster({
     paper: st.tone !== 'dark', tall,
     kick: `<span class="bd-ok">${BD_OK}</span>إنجاز جديد`,
     title: esc(d.title),
-    who: `<span class="bd-who">أتمّها <b>${esc(shortName(u.name))}</b></span><span class="bd-dot">·</span><span class="bd-d">${esc(fmt(d.date))}</span>`,
+    who: `<span class="bd-who">${d.what === 'مسار' ? 'أتمّه' : 'أتمّها'} <b>${esc(shortName(u.name))}</b></span><span class="bd-dot">·</span><span class="bd-d">${esc(fmt(d.date))}</span>`,
     mid: nums,
     foot: d.cert ? `شهادة موثّقة في منصة دال · <bdi class="num">${esc(d.cert)}</bdi>` : 'إنجاز مسجّل في منصة دال'
   }).replace('class="dp-poster', 'class="dp-poster bd-poster');
@@ -10289,16 +10348,19 @@ function sanCtx() {
     const cs = DB.completions.filter(c => c.userId === u.id && inc(c) && !c.pending).sort((a, b) => String(b.date).localeCompare(String(a.date)));
     L.push(cs.length ? `- شهاداته ${cnt(cs.length, 'شهادة واحدة', 'شهادتان', 'شهادات', 'شهادة')}${cs.length > 6 ? '، أحدثها' : ''}: ${cs.slice(0, 6).map(c => `«${clip(titleOf(c.kind, c.refId) || 'دورة', 48)}» (${fmt(c.date)})`).join('، ')}. تُفتح وتُطبع من «سجلي» ← «ساعاتي وشهاداتي».` : '- شهاداته: لا شهادة مسجّلة له بعد.');
     const mt = myTracks(u.id);
-    if (!mt.length) {
-      L.push('- المسار التدريبي: لا يوجد مسار مسند له بعد، وإسناده عند إدارة التدريب.');
-      if (!trAskedToday()) act('ask_track', 'أبلغ إدارة التدريب', 'tr-ask'); else L.push('- أبلغ إدارة التدريب اليوم أنه بلا مسار، وطلبه وصلهم.');
+    if (!myJobTracks(u.id).length) {
+      L.push('- المسار الوظيفي: لم يُسنَد له مسارٌ على مسمّاه بعد (له «مسار التمثّل بالقرآن» العام فقط)، وإسناده عند إدارة التدريب.');
+      if (!trAskedToday()) act('ask_track', 'أبلغ إدارة التدريب', 'tr-ask'); else L.push('- أبلغ إدارة التدريب اليوم أنه بلا مسار وظيفي، وطلبه وصلهم.');
     }
-    mt.slice(0, 2).forEach((t, i) => {
+    // تفاصيل المحور للمسار الذي أمامه في «مساري»، وإلا مساره الوظيفي. كانت لأول مسار دائمًا،
+    // وهو «مسار التمثّل» المثبّت، فيُرسل محتوى محوره الثالث وهو في المحور الثالث من مساره الوظيفي.
+    const cur = (S.view === 'track' && mt.find(t => t.id === TRACK.id)) || mt.find(t => !t.pin) || mt[0];
+    mt.slice(0, 3).forEach((t, i) => {
       const s = trOf(u.id, t);
-      L.push(`- المسار «${t.title}»: أكمل ${s.done} من ${s.total} محاور.${s.next ? ` المحور التالي: ${s.next.n} «${s.next.t}».` : ' أتمّ المسار.'}`);
-      act(i ? 'track2' : 'track', 'افتح «' + clip(t.title, 30) + '»', 'tr-open', { t: t.id });
+      L.push(`- المسار «${t.title}»: أكمل ${s.done} من ${axN(s.total)}.${s.next ? ` المحور التالي: ${s.next.n} «${s.next.t}».` : ' أتمّ المسار.'}`);
+      act(i ? 'track' + (i + 1) : 'track', 'افتح «' + clip(t.title, 30) + '»', 'tr-open', { t: t.id });
       // في «بطاقات فريقي» لا يُرسل محتوى بطاقته هو: كان يجرّ النموذج إلى شرح بطاقته بدل بطاقات فريقه
-      if (i === 0 && !(S.role === 'linemgr' && S.view === 'track')) {
+      if (t === cur && !(S.role === 'linemgr' && S.view === 'track')) {
         const ax = (S.view === 'track' && S.trackAxis && (t.axes || []).find(a => a.n === +S.trackAxis)) || s.next;
         if (ax) {
           const c = ax.c, k = ax.k;
@@ -10426,7 +10488,7 @@ function sanCtx() {
       L.push(`  • طلب تسجيل ${nm(e.userId)} في «${clip((courseById(e.courseId) || {}).title, 40)}» ينتظر اعتمادك (من «فريقي» ← «الطلبات»).`));
     if (typeof trTeamCards === 'function') {
       const cards = trTeamCards().filter(x => !x.ack);
-      L.push(cards.length ? `- بطاقات تطبيق من فريقك تنتظر اطّلاعك (من «بطاقات فريقي»): ${cards.slice(0, 6).map(x => `${x.u.name} في المحور ${x.n}`).join('، ')}.` : '- لا بطاقات تطبيق تنتظر اطّلاعك.');
+      L.push(cards.length ? `- بطاقات تطبيق من فريقك تنتظر اطّلاعك (من «بطاقات فريقي»): ${cards.slice(0, 6).map(x => `${x.u.name} في المحور ${x.n} من «${clip((trackById(x.track) || {}).title || '', 40)}»`).join('، ')}.` : '- لا بطاقات تطبيق تنتظر اطّلاعك.');
     }
     const ev = evalsDue().filter(x => x.state === 'due' && ids.has(x.u.id));
     L.push(ev.length ? `- تقييمات أثر مستحقة عليك (من «فريقي» ← «تقييم الأثر»): ${ev.slice(0, 6).map(x => `${x.u.name} في «${clip(titleOf(x.cp.kind, x.cp.refId), 34)}» بعد ${x.days} يومًا`).join('، ')}.` : '- لا تقييمات أثر مستحقة عليك الآن.');
@@ -10493,7 +10555,7 @@ function sanCtx() {
       const rec = DB.courses.filter(c => c.cat === mapCompToCat(r.comp.id) && courseOpen(c) && inc(c)).map(c => c.title);
       L.push(`  • «${r.comp.name}»: ${emps(r.train)} بحاجة تدريبية، ${rec.length ? 'تقابلها دورة مفتوحة: «' + clip(rec[0], 40) + '»' : 'لا تقابلها دورة مفتوحة في الكتالوج'}.`);
     });
-    if (typeof trNoTrack === 'function') { const nt = trNoTrack(); L.push(`- موظفون بلا مسار تدريبي: ${nt.length}${nt.length ? ' (' + nt.slice(0, 10).map(x => x.name).join('، ') + (nt.length > 10 ? '…' : '') + ')' : ''}.`) }
+    if (typeof trNoTrack === 'function') { const nt = trNoTrack(); L.push(`- موظفون بلا مسار وظيفي (لهم «مسار التمثّل» وحده): ${nt.length}${nt.length ? ' (' + nt.slice(0, 10).map(x => x.name).join('، ') + (nt.length > 10 ? '…' : '') + ')' : ''}.`) }
     const nm2 = x => (U(x) || {}).name || '', n1 = NX.length;
     pcp.slice(0, 3).forEach(c => { const t = clip(titleOf(c.kind, c.refId) || 'دورة', 40); step('trainmgr', 'decide', `اعتمد إتمام ${nm2(c.userId)} في «${t}» من «الطلبات والمتابعة»`, `اعتمادك لإتمام ${fn(c.userId)} في «${t}»`, [t, fn(c.userId)], 'tm_requests', 'اعتمدته') });
     pe.slice(0, 3).forEach(x => step('trainmgr', 'decide', `قرّر في دورة ${nm2(x.userId)} الخارجية «${clip(x.title, 40)}» (اعتماد أو إعادة أو رفض) من «الطلبات والمتابعة»`, `قرارك في دورة ${fn(x.userId)} الخارجية «${clip(x.title, 40)}»`, [x.title, fn(x.userId)], 'tm_requests', 'قرّرت فيها'));
@@ -10738,7 +10800,7 @@ function sanAdmCard() {
    <label class="chk"><input type="checkbox" id="sn_on" ${c.on ? 'checked' : ''}>تشغيل سند لكل المستخدمين</label>
    <div class="fgrid" style="margin-top:10px"><div class="field"><label for="sn_ud">أسئلة لكل مستخدم في اليوم</label><input class="inp" id="sn_ud" type="number" min="1" max="100" value="${+c.userDay || 15}"></div>
    <div class="field"><label for="sn_dc">حدّ الجمعية اليومي (وحدة)</label><input class="inp" id="sn_dc" type="number" min="500" max="10000" step="100" value="${+c.dayCap || 9000}"></div></div>
-   <div class="ins">إذا بلغ الاستهلاك 70% من حدّ اليوم ينتقل سند إلى نموذجٍ أخفّ، وإذا بلغ الحدّ توقّف إلى الغد. والمحادثات لا يقرؤها أحد من داخل المنصة، ولا تدخل في النسخ الاحتياطي.</div>
+   <div class="ins">إذا بلغ الاستهلاك <span class="num">70%</span> من حدّ اليوم ينتقل سند إلى نموذجٍ أخفّ، وإذا بلغ الحدّ توقّف إلى الغد. والمحادثات لا يقرؤها أحد من داخل المنصة، ولا تدخل في النسخ الاحتياطي.</div>
    <div style="margin-top:12px"><button class="btn" data-act="sanad-set-save">حفظ إعدادات سند</button></div></div></section>
   <section class="card pad"><h3>استهلاك اليوم</h3><div class="h-sub">أرقامٌ فقط: لا نص محادثة ولا أسماء.</div>
    ${u && u.err ? `<p class="small muted" style="margin-top:12px">${esc(u.err)}</p>` : !u ? '<p class="small muted" style="margin-top:12px">يُحمَّل…</p>' : `
@@ -11439,6 +11501,41 @@ html.side-off .nav-h::after{display:none}
 .app .note,.mask .note{background:rgba(157,218,229,.26);border:0;border-radius:14px;font-size:14.5px;padding:14px 16px}
 .app .note.warn,.mask .note.warn{background:rgba(222,164,112,.18);color:#7A4A18}
 .app .note.bad,.mask .note.bad{background:rgba(195,111,97,.14);color:#7A2E20}
+/* رابط الملف: الأيقونة على السطر الأول والاسم يلتفّ بجانبها. والحجم كان «num» باتجاهٍ لاتيني
+   فتنقلب «أقل من 1 ك.ب»، فصار عربيًّا والرقم وحده معزول، ولا ينكسر في آخر السطر. */
+.app .flink{display:inline-flex;align-items:flex-start;gap:6px;max-width:100%}
+.app .flink>svg{flex:none;margin-top:.2em}
+.app .flink .fsize{white-space:nowrap}
+/* عدّادٌ داخل عنوان: «.badge» شبكةٌ كتلية فيمتدّ بعرض البطاقة شريطًا أحمر. يبقى بجانب العنوان. */
+.app :is(h2,h3) .badge{display:inline-grid;vertical-align:middle;margin-inline-start:6px}
+/* رابط الزرّ سماويٌّ للبطاقات الكحلية، فيذوب في خلفية التنبيه السماوية (تباين 1.54). */
+.app .note .linkbtn,.mask .note .linkbtn{color:var(--teal)}
+/* ما لا يُكسر بين سطرين: «الحد الأدنى 3» و«مكتبة 2» في سطر الأرقام */
+/* البريد في سطر العنوان الفرعي بخطٍّ لاتيني أطول سطرًا: كان يزيد السطر 3px فيقفز صفّ التبويبات بين «سجل الإنجاز» و«التطوير المهني» */
+.app .page-h p .dl-latin{line-height:1}
+.app .nw,.mask .nw{white-space:nowrap}
+/* عنوان الحالة الفارغة ووصفها سطران: كانا يلتصقان «ما بدأت دورة مسجّلةأي درس» */
+.app .card.empty>div>b+span{display:block;margin-top:4px}
+/* الخط العريض بعد الراء يبتلع المسافة: «تقييم الأثرمن الرئيس»، «محاورمكتملة» */
+.app .kpi-c .t,.app .tr-hero-s b{word-spacing:.2em}
+/* ملاحظةٌ لها أيقونتها (تنبيه، ساعة، صح): تحلّ محلّ «i» العامة، لا تظهر بجانبها */
+.app .note:has(>svg.i:first-child)::before,.mask .note:has(>svg.i:first-child)::before{content:none}
+.app .note>svg.i:first-child,.mask .note>svg.i:first-child{position:absolute;inset-inline-start:14px;top:13px;width:20px;height:20px;margin:0}
+/* «يحتاج انتباهك»: الأيقونة والزر في أعلى الصف إذا امتدّ النص أسطرًا */
+.app .list-i.al-row{align-items:flex-start}
+/* العدد في الزر المختار (المسار في «المسارات التدريبية»): كان رماديًّا على أزرق لا يُرى */
+.app .btn:not(.ghost) .muted{color:inherit;opacity:.8}
+/* نقطة «غير مقروء» كانت تلاصق التاريخ: مكانٌ محجوز لها في كل الصفوف فلا تتغيّر المحاذاة */
+.app .mi{padding-inline-end:26px}
+.app .mi.unread:before{inset-inline-end:10px}
+/* التعليقات: الخط المنقّط بين تعليقين، لا فوق أولها */
+.app .cm-i:not(.cm-i + .cm-i){border-top:0!important}
+/* تذييل الواجهة التعريفية خارج .app: «إدارة التطويروالتدريب» ملتصقة */
+.hm-foot{word-spacing:.16em}
+@media(max-width:900px){
+  /* شريط الحفظ اللاصق («حفظ تقييمي» في «مهاراتي») كان يقف خلف الشريط السفلي فلا يُرى */
+  .app .sticky-act{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+}
 
 /* ================= التبويبات ================= */
 .app .emp-sub button{border:0;background:var(--pp);color:var(--ink-2);min-height:44px;border-radius:13px;font-size:15px}
@@ -11735,16 +11832,17 @@ html.side-off .side-foot::after{display:none}
 .app .emp-sub button.on{color:var(--navy);font-weight:700}
 .app .emp-sub>.ui-pill{background:transparent;border-radius:0;border-bottom:3px solid var(--teal)}
 /* تبويبات القسم في مكانٍ واحد بين تبويباته، فلا يقفز الصف تحت الإصبع.
-   المكتب: العنوان أولًا ثم التبويبات (وفي المكتبة بينهما شرائح «المسجّلة/المقروءة»).
+   المكتب: العنوان أولًا ثم التبويبات (وبينهما في المكتبة شرائح «المسجّلة/المقروءة»،
+   وفي «تعلّم» لمن له مساران منتقي المسار).
    الجوال: الصف أولًا تحت الترويسة كما في المكتبة، فطول العنوان ووصفه (سطرٌ أو ثلاثة)
    لا يحرّكه. كان العنوان قبله فيقفز بين 209 و269، وفي المكتبة يصعد إلى 112. */
 @media(min-width:901px){
-#view:has(> .emp-sub + .page-h),#view>div:has(> .emp-sub + .page-h),
-#view:has(> .emp-sub + .tabs + .page-h),#view>div:has(> .emp-sub + .tabs + .page-h){display:flex;flex-direction:column}
-#view:has(> .emp-sub + .page-h)>.page-h,#view>div:has(> .emp-sub + .page-h)>.page-h,
-#view:has(> .emp-sub + .tabs + .page-h)>.page-h,#view>div:has(> .emp-sub + .tabs + .page-h)>.page-h{order:-1;margin-bottom:18px}
-#view:has(> .emp-sub + .page-h)>*,#view>div:has(> .emp-sub + .page-h)>*,
-#view:has(> .emp-sub + .tabs + .page-h)>*,#view>div:has(> .emp-sub + .tabs + .page-h)>*{min-width:0;flex-shrink:0}
+#view:is(:has(> .emp-sub + .page-h),:has(> .emp-sub + .tabs + .page-h),:has(> .emp-sub + .tr-pick + .page-h)),
+#view>div:is(:has(> .emp-sub + .page-h),:has(> .emp-sub + .tabs + .page-h),:has(> .emp-sub + .tr-pick + .page-h)){display:flex;flex-direction:column}
+#view:is(:has(> .emp-sub + .page-h),:has(> .emp-sub + .tabs + .page-h),:has(> .emp-sub + .tr-pick + .page-h))>.page-h,
+#view>div:is(:has(> .emp-sub + .page-h),:has(> .emp-sub + .tabs + .page-h),:has(> .emp-sub + .tr-pick + .page-h))>.page-h{order:-1;margin-bottom:18px}
+#view:is(:has(> .emp-sub + .page-h),:has(> .emp-sub + .tabs + .page-h),:has(> .emp-sub + .tr-pick + .page-h))>*,
+#view>div:is(:has(> .emp-sub + .page-h),:has(> .emp-sub + .tabs + .page-h),:has(> .emp-sub + .tr-pick + .page-h))>*{min-width:0;flex-shrink:0}
 }
 
 /* منجم الأفكار: داخل عمود المحتوى بزوايا مستديرة، ونصّ الفراغ تحت العارضة */
@@ -11768,6 +11866,8 @@ html.side-off .side-foot::after{display:none}
   .app .row.wrap:has(> .inp){display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .app .row.wrap:has(> .inp)>*{width:100%!important;min-width:0!important;max-width:none!important;flex:none!important}
   .app .row.wrap:has(> .inp)>input.inp{grid-column:1/-1}
+  /* الشارة («معتمدة»، «تجريبي») في صفّ الفلاتر: كانت تتمدّد بعرض الخانة فتبدو حقلًا */
+  .app .row.wrap:has(> .inp)>:is(.tag,.badge){width:auto!important;justify-self:start;align-self:center}
   .content{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))!important}
   /* الفلاتر: عرضٌ كامل أو عمودان */
   .app .adm-bar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -11794,7 +11894,7 @@ html.side-off .side-foot::after{display:none}
   .app table.dl-stack td{border:0;padding:4px 0;min-width:0!important;white-space:normal;display:grid;grid-template-columns:8rem minmax(0,1fr);column-gap:12px;align-items:baseline;
     direction:rtl;text-align:right}
   .app table.dl-stack td>*{grid-column:2;min-width:0}
-  .app table.dl-stack td[data-th]:not([data-th=""])::before{content:attr(data-th);grid-column:1;grid-row:1 / span 9;font-size:13px;font-weight:500;color:var(--ink-3);word-spacing:normal}
+  .app table.dl-stack td[data-th]:not([data-th=""])::before{content:attr(data-th);grid-column:1;grid-row:1 / span 9;font-size:13px;font-weight:500;color:var(--ink-3);word-spacing:.16em}
   .app table.dl-stack td:first-child,.app table.dl-stack td[data-th=""]{display:block}
   .app table.dl-stack td .bar,.app table.dl-stack td .pbar{width:100%;min-width:120px}
   .app table.dl-stack td .tag{justify-self:start}

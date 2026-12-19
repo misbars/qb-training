@@ -51,7 +51,7 @@ function empTasks(u){
     const pendRetake=DB.retakes.some(r=>r.userId===u.id&&r.libId===l.id&&['pending','pending_tm'].includes(r.status));
     if(pc>=100&&att>=max){T.push({kind:'retake',title:`خلصت محاولات اختبار «${l.title}»`,sub:pendRetake?'طلب الإعادة عند إدارة التدريب، وبيوصلك إشعار بالقرار':'تقدر تطلب إعادة الدورة',btn:pendRetake?null:'اطلب إعادة',act:'openlib',id:l.id})}
     else if(pc>=100){T.push({kind:'exam',title:`لم يبقَ إلا اختبار «${l.title}»`,sub:`أنهيت الدروس كلها، والشهادة خلف هذا الاختبار (${max-att} ${max-att===1?'محاولة متبقية':'محاولات متبقية'})`,btn:'اختبرني',act:'openlib',id:l.id,primary:true})}
-    else T.push({kind:'continue',title:`${pc>=70?'اقتربت من إتمام':'أنت في منتصف'} «${l.title}»`,sub:pc>=70?`قطعت ${pc}% — ما بقي إلا القليل، وأنت أقرب مما تظنّ`:`قطعت ${pc}%، وكل درسٍ تُنهيه يقرّبك من شهادتك`,pct:pc,btn:pc>=70?'أنهِها':'أكمِل',act:'openlib',id:l.id,primary:true});
+    else T.push({kind:'continue',title:`${pc>=70?'اقتربت من إتمام':'أنت في منتصف'} «${l.title}»`,sub:pc>=70?`قطعت ${pctT(pc)} — ما بقي إلا القليل، وأنت أقرب مما تظنّ`:`قطعت ${pctT(pc)}، وكل درسٍ تُنهيه يقرّبك من شهادتك`,pct:pc,btn:pc>=70?'أنهِها':'أكمِل',act:'openlib',id:l.id,primary:true});
   });
   // تقييم الدورات المكتملة
   DB.completions.filter(c=>c.userId===u.id&&!surveyOf(u.id,c.kind,c.refId)).slice(0,2).forEach(c=>T.push({kind:'survey',title:`رأيك في «${titleOf(c.kind,c.refId)}»`,sub:'دقيقتان منك تصنعان دورةً أفضل لمن بعدك',btn:'شارك رأيك',act:'rate',dkind:c.kind,id:c.refId}));
@@ -100,7 +100,7 @@ VIEWS.home=function(){
    </section>
    <aside class="emp-side">
     ${empHonors()}
-    ${rec.length&&!ehFresh(u,h,certs)?`<section class="card pad emp-rec"><h2 class="emp-h2" style="margin:0 0 8px">مقترح لك</h2>${rec.map(({c})=>`<button class="emp-rec-i" data-act="go" data-v="opportunities"><b>${esc(c.title)}</b><span>${dow(c.date)} ${fmt(c.date)} · ${esc(c.fmt||'')} · <bdi class="num">${num(c.hours)}</bdi> ${c.hours>2&&c.hours<11?'ساعات':'ساعة'}</span></button>`).join('')}<button class="linkbtn" data-act="go" data-v="opportunities">كل الدورات</button></section>`:''}
+    ${rec.length&&!ehFresh(u,h,certs)?`<section class="card pad emp-rec"><h2 class="emp-h2" style="margin:0 0 8px">مقترح لك</h2>${rec.map(({c})=>`<button class="emp-rec-i" data-act="go" data-v="opportunities"><b>${esc(c.title)}</b><span>${dow(c.date)} ${fmt(c.date)} · ${esc(c.fmt||'')} · ${arCount(c.hours,['ساعة واحدة','ساعتان','ساعات','ساعة'],v=>`<bdi class="num">${num(v)}</bdi>`)}</span></button>`).join('')}<button class="linkbtn" data-act="go" data-v="opportunities">كل الدورات</button></section>`:''}
    </aside>
   </div></div>`;
 };
@@ -226,7 +226,7 @@ function ehHero(u, h, p, certs, n) {
        <circle cx="60" cy="60" r="${R}" class="eh-trk"/>
        <circle cx="60" cy="60" r="${R}" class="eh-arc" style="stroke-dasharray:${C};stroke-dashoffset:${C * (1 - pc / 100)}"/>
       </svg><b class="num">${num(h)}</b></div>
-     <span>${h === 1 ? 'ساعة' : h === 2 ? 'ساعتان' : 'ساعة'} هذا العام</span>
+     <span>${h === 1 ? 'ساعة' : h === 2 ? 'ساعتان' : Number.isInteger(h) && h % 100 >= 3 && h % 100 <= 10 ? 'ساعات' : 'ساعة'} هذا العام</span>
     </div>`}
    </div>
   </header>
@@ -282,6 +282,6 @@ function ehStart(u) {
    <p class="small muted" style="margin-bottom:12px">مقترحةٌ على مسمّاك الوظيفي وما ينقصك.</p>
    ${r.map(({ c }) => `<button class="eh-start-i" data-act="go" data-v="opportunities">
     <span class="eh-start-ic">${ico('book')}</span>
-    <span class="eh-start-t"><b>${esc(c.title)}</b><em>${dow(c.date)} ${fmt(c.date)} · ${esc(c.fmt || '')} · <bdi class="num">${num(c.hours)}</bdi> ${c.hours > 2 && c.hours < 11 ? 'ساعات' : 'ساعة'}</em></span>
+    <span class="eh-start-t"><b>${esc(c.title)}</b><em>${dow(c.date)} ${fmt(c.date)} · ${esc(c.fmt || '')} · ${arCount(c.hours, ['ساعة واحدة', 'ساعتان', 'ساعات', 'ساعة'], v => `<bdi class="num">${num(v)}</bdi>`)}</em></span>
    </button>`).join('')}</section>`;
 }

@@ -20,7 +20,7 @@ function bdTrackRows(uid) {
   return bdTracks(uid).sort((a, b) => b.final.at.localeCompare(a.final.at)).map(p => {
     const t = trackById(p.track), d = p.final.at.slice(0, 10);
     return `<div class="tl-i"><div><b style="color:var(--navy);font-weight:600;font-size:16px">${esc(t.title)}</b>
-     <div class="small muted">${fmt(d)} · <span class="num">${num(p.final.hours || 0)}</span> ساعات معتمدة · مسار تدريبي</div></div>
+     <div class="small muted">${fmt(d)} · ${p.final.hours ? arCount(p.final.hours, ['ساعة واحدة معتمدة', 'ساعتان معتمدتان', 'ساعات معتمدة', 'ساعة معتمدة'], num) : axN((t.axes || []).length)} · مسار تدريبي</div></div>
      <div class="cert" style="margin-top:10px"><span class="seal">${ico('flag')}</span><div style="flex:1"><b style="color:var(--navy);font-weight:600">إتمام المسار</b><div class="small muted">أرسلت بطاقة إتمامه لرئيسك وإدارة التدريب</div></div>
      <div class="bd-acts">${bdBtn(p.id, 't')}</div></div></div>`;
   }).join('');
@@ -33,7 +33,7 @@ function bdData(id, kind) {
   if (kind === 't') {
     const p = bdTracks(u.id).find(x => x.id === id); if (!p) return null;
     const t = trackById(p.track);
-    return { title: t.title, what: 'مسار', date: p.final.at.slice(0, 10), hours: +p.final.hours || 0, yh, year, cert: '', audit: ['trackprog', p.id, t.title] };
+    return { title: t.title, what: 'مسار', date: p.final.at.slice(0, 10), hours: +p.final.hours || 0, axes: (t.axes || []).length, yh, year, cert: '', audit: ['trackprog', p.id, t.title] };
   }
   const x = bdCerts(u.id).find(c => c.id === id); if (!x) return null;
   const title = titleOf(x.kind, x.refId);
@@ -42,12 +42,12 @@ function bdData(id, kind) {
 
 function bdRender(d, st) {
   const u = ME(), tall = st.shape === 'tall';
-  const nums = `<div class="bd-nums"><div><b class="dp-big num">${num(d.hours)}</b><span>${d.what === 'مسار' ? 'ساعات المسار' : 'ساعات الدورة'}</span></div><i></i><div><b class="dp-big num">${num(d.yh)}</b><span>ساعاتي في ${esc(d.year)}</span></div></div>`;
+  const nums = `<div class="bd-nums"><div>${d.what === 'مسار' && !d.hours ? `<b class="dp-big num">${d.axes}</b><span>محاور المسار</span>` : `<b class="dp-big num">${num(d.hours)}</b><span>${d.what === 'مسار' ? 'ساعات المسار' : 'ساعات الدورة'}</span>`}</div><i></i><div><b class="dp-big num">${num(d.yh)}</b><span>ساعاتي في ${esc(d.year)}</span></div></div>`;
   return dpPoster({
     paper: st.tone !== 'dark', tall,
     kick: `<span class="bd-ok">${BD_OK}</span>إنجاز جديد`,
     title: esc(d.title),
-    who: `<span class="bd-who">أتمّها <b>${esc(shortName(u.name))}</b></span><span class="bd-dot">·</span><span class="bd-d">${esc(fmt(d.date))}</span>`,
+    who: `<span class="bd-who">${d.what === 'مسار' ? 'أتمّه' : 'أتمّها'} <b>${esc(shortName(u.name))}</b></span><span class="bd-dot">·</span><span class="bd-d">${esc(fmt(d.date))}</span>`,
     mid: nums,
     foot: d.cert ? `شهادة موثّقة في منصة دال · <bdi class="num">${esc(d.cert)}</bdi>` : 'إنجاز مسجّل في منصة دال'
   }).replace('class="dp-poster', 'class="dp-poster bd-poster');

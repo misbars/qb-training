@@ -142,8 +142,8 @@
       const box = document.getElementById('cs_self');
       if (box && S.ce) {
         const L = box.value.split('\n').map(x => x.trim()).filter(Boolean);
-        if (L.length && (L.length < SC_MIN || L.length > SC_MAX)) { toast('بطاقة التقييم', `من ${N(SC_MIN)} إلى ${N(SC_MAX)} عبارات، أو اتركها فارغة`); return }
-        if (L.some(x => x.length > SC_LEN)) { toast('بطاقة التقييم', `العبارة لا تزيد على ${N(SC_LEN)} حرفًا`); return }
+        if (L.length && (L.length < SC_MIN || L.length > SC_MAX)) { toast('بطاقة التقييم', `من ${num(SC_MIN)} إلى ${num(SC_MAX)} عبارات، أو اتركها فارغة`); return }
+        if (L.some(x => x.length > SC_LEN)) { toast('بطاقة التقييم', `العبارة لا تزيد على ${num(SC_LEN)} حرفًا`); return }
         if (new Set(L).size !== L.length) { toast('بطاقة التقييم', 'في العبارات تكرار'); return }
         if (L.length) S.ce.selfItems = L; else delete S.ce.selfItems;
       }

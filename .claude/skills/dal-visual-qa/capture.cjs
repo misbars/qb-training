@@ -4,6 +4,7 @@
 //
 //   node .claude/skills/dal-visual-qa/capture.cjs
 //   node .claude/skills/dal-visual-qa/capture.cjs --accounts test1,test4 --widths 390 --out .shots/qa
+//   --shallow  لأول تبويبٍ في كل قسم وحده (الأصل: كل تبويبات القسم)
 //
 // يفترض خادمًا محليًّا على 8787 وحسابات dev-accounts.mjs (كلمة المرور dal-local).
 const { chromium } = require('playwright');
@@ -16,6 +17,8 @@ const ACCOUNTS = arg('accounts', 'test1,test2,test3,test4,test5,test6,test7').sp
 const WIDTHS = arg('widths', '1440,390').split(',').map(Number);
 const PASS = arg('password', 'dal-local');
 const NOSLICE = process.argv.includes('--no-slices');
+// تبويبات القسم الداخلية (صفّ .emp-sub) تُلتقط كلها، لا الأول وحده. --shallow للأول وحده
+const SHALLOW = process.argv.includes('--shallow');
 fs.mkdirSync(path.join(OUT, 'sl'), { recursive: true });
 
 // يعمل داخل الصفحة. كل بند: [النوع، العنصر، التفصيل]
@@ -106,10 +109,27 @@ const CHECK = () => {
     if (!vis(b) || (sideOff && side.contains(b))) continue; const ic = b.querySelector(':scope > svg, :scope > .i'); if (!ic || !vis(ic)) continue;
     const tn = [...b.childNodes].find(x => x.nodeType === 3 && x.textContent.trim()) || [...b.children].find(c => c !== ic && c.tagName !== 'svg' && (c.innerText || '').trim() && !c.classList.contains('badge') && getComputedStyle(c).position !== 'absolute'); if (!tn) continue;
     const rg = document.createRange(); rg.selectNodeContents(tn); const tr = rg.getBoundingClientRect(), ir = ic.getBoundingClientRect(); if (!tr.height || ir.bottom <= tr.top + 2 || ir.top >= tr.bottom - 2) continue;
-    const d = (ir.top + ir.height / 2) - (tr.top + tr.height / 2); if (Math.abs(d) > 3) out.push(['icon-misaligned', label(b), 'Δ' + d.toFixed(1) + 'px']);
+    // نصٌّ في أكثر من سطر: الأيقونة في أعلاه بقرار، فتُقاس على السطر الأول لا على وسط الكتلة
+    const ln = [...rg.getClientRects()].filter(x => x.width > 2), t1 = ln.length && new Set(ln.map(x => Math.round(x.top))).size > 1 ? ln[0] : tr;
+    const d = (ir.top + ir.height / 2) - (t1.top + t1.height / 2); if (Math.abs(d) > 3) out.push(['icon-misaligned', label(b), 'Δ' + d.toFixed(1) + 'px']);
   }
   // صورٌ مشوّهة
   for (const im of document.querySelectorAll('img')) { if (!vis(im) || !im.naturalWidth) continue; const r = im.getBoundingClientRect(), s = getComputedStyle(im); if (s.objectFit !== 'fill') continue; const a = im.naturalWidth / im.naturalHeight, b = r.width / r.height; if (Math.abs(a - b) / a > .06) out.push(['img-distorted', label(im) + ' ' + im.src.split('/').pop(), a.toFixed(2) + ' مقابل ' + b.toFixed(2)]) }
+
+  // «%57»: الرقم بعد حرفٍ عربي يُعامَل رقمًا عربيًّا فتسبقه علامة النسبة (يُصلَح بـpctT أو .num)
+  { const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n, flips = 0;
+    while ((n = tw.nextNode()) && flips < 6) { const re = /\d%/g; let m; if (!n.parentElement || !vis(n.parentElement)) continue;
+      while ((m = re.exec(n.textContent))) { const r1 = document.createRange(), r2 = document.createRange();
+        r1.setStart(n, m.index); r1.setEnd(n, m.index + 1); r2.setStart(n, m.index + 1); r2.setEnd(n, m.index + 2);
+        const d = r1.getBoundingClientRect(), q = r2.getBoundingClientRect();
+        if (d.width && q.width && Math.abs(d.top - q.top) < 4 && q.right <= d.left + 1) { flips++; out.push(['percent-flip', label(n.parentElement), '«' + n.textContent.trim().slice(0, 40) + '»']); break } } } }
+  // صفٌّ خلاياه أقلّ أو أكثر من أعمدة رأسه: عنصرٌ كُتب في <tr> بلا <td> فأخرجه المتصفح من الجدول
+  // (نقاط تقدّم المسار ظهرت صفوفًا رمادية فوق الرأس، وانزاحت الأرقام تحت المحاور الأولى)
+  for (const t of document.querySelectorAll('table')) {
+    if (!vis(t)) continue; const hr = t.tHead && t.tHead.rows[t.tHead.rows.length - 1]; if (!hr) continue;
+    const span = r => [...r.cells].reduce((n, c) => n + (c.colSpan || 1), 0), H = span(hr);
+    for (const r of t.tBodies[0] ? t.tBodies[0].rows : []) { const n = span(r); if (n && n !== H) { out.push(['table-cols', label(r.cells[0] || r), n + ' خلية تحت ' + H + ' عمودًا']); break } }
+  }
 
   const seen = new Set();
   return out.filter(x => { const k = x.join('|'); if (seen.has(k)) return false; seen.add(k); return true }).slice(0, 80);
@@ -153,6 +173,15 @@ async function shoot(p, name, vw, report, label, errs) {
         i++;
         await p.evaluate(([r, k]) => { const e = document.querySelector(`[data-act="nav"][data-r="${r}"][data-v="${k}"]`) || [...document.querySelectorAll('[data-act="nav"]')].find(x => x.dataset.v === k); e && e.click() }, [r, k]);
         await shoot(p, `${u}-${vw}-${String(i).padStart(2, '0')}-${k}`, vw, report, l, errs);
+        if (SHALLOW) continue;
+        const seenV = p._seenV || (p._seenV = new Set());
+        seenV.add(await p.evaluate(() => S.role + ':' + S.view));
+        const subs = await p.evaluate(() => [...document.querySelectorAll('#view .emp-sub[role=tablist] button[data-v]')].map(b => [b.dataset.v, b.innerText.trim().split('\n')[0]]));
+        for (const [sv, sl] of subs) {
+          const key = await p.evaluate(v => S.role + ':' + v, sv); if (seenV.has(key)) continue; seenV.add(key);
+          await p.evaluate(v => { const e = document.querySelector(`#view .emp-sub[role=tablist] button[data-v="${v}"]`); e && e.click() }, sv);
+          await shoot(p, `${u}-${vw}-${String(i).padStart(2, '0')}-${k}--${sv}`, vw, report, l + ' ← ' + sl, errs);
+        }
       }
       await c.close(); console.log(u, vw, items.length, 'شاشة');
     }

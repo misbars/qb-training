@@ -242,17 +242,17 @@ R9=[
  # بطاقات مستويات الأثر: نفس أسلوب المؤشرات
  ("${ok?`<span class=\"num\" style=\"font-size:28px;font-weight:600;color:var(--teal)\">${val}</span>`:insufficient('')}",
   "${ok?`<span class=\"kv-val\" style=\"font-size:30px;font-weight:700;font-family:var(--display);color:var(--navy)\">${val}</span>`:insufficient('')}"),
- ("num(avg(s1.map(surveyPct)),0)+'%',`${N(s1.length)} استبيانًا", "'<bdi class=\"num\">'+num(avg(s1.map(surveyPct)),0)+'%</bdi>',`${N(s1.length)} استبيانًا"),
+ ("num(avg(s1.map(surveyPct)),0)+'%',`${arCount(s1.length,", "'<bdi class=\"num\">'+num(avg(s1.map(surveyPct)),0)+'%</bdi>',`${arCount(s1.length,"),
  ("(avg(pairs.map(p=>p.gain))>=0?'+':'')+num(avg(pairs.map(p=>p.gain)),1)+' نقطة',", "'<bdi class=\"num\">'+(avg(pairs.map(p=>p.gain))>=0?'+':'')+num(avg(pairs.map(p=>p.gain)),1)+'</bdi> <small class=\"unit\">نقطة</small>',"),
  ("num(l3.avg,1)+' / 5',", "'<bdi class=\"num\">'+num(l3.avg,1)+'</bdi> <small class=\"unit\">من 5</small>',"),
- ("N(links.length)+' مؤشر',", "'<bdi class=\"num\">'+N(links.length)+'</bdi> <small class=\"unit\">مؤشر</small>',"),
+ ("links.length>=1,N(links.length),`", "links.length>=1,'<bdi class=\"num\">'+N(links.length)+'</bdi>',`"),
  # صيغة قيم المؤشرات: الوحدة خارج اتجاه الرقم
  ("const kpiFmt=k=>k.unit==='%'?num(k.v,0)+'%':k.unit==='ر.س'?num(k.v,0)+' <small>ر.س</small>':k.unit==='نقطة'?(k.v>=0?'+':'')+num(k.v,1)+' <small>نقطة</small>':num(k.v,1)+' <small>'+k.unit+'</small>';",
   "const kpiFmt=k=>k.unit==='%'?'<bdi class=\"num\">'+num(k.v,0)+'%</bdi>':k.unit==='ر.س'?'<bdi class=\"num\">'+num(k.v,0)+'</bdi> <small class=\"unit\">ر.س</small>':k.unit==='نقطة'?'<bdi class=\"num\">'+(k.v>=0?'+':'')+num(k.v,1)+'</bdi> <small class=\"unit\">نقطة</small>':'<bdi class=\"num\">'+num(k.v,1)+'</bdi> <small class=\"unit\">'+k.unit+'</small>';"),
  ("<span class=\"v num\">${kpiFmt(k)}</span>", "<span class=\"v\">${kpiFmt(k)}</span>"),
  # جدول التحسن والاختبار والحجم
  ("<td><b class=\"num\">${r.gain>=0?'+':''}${num(r.gain,1)}</b> نقطة</td>", "<td style=\"white-space:nowrap\"><bdi class=\"num\"><b>${r.gain>=0?'+':''}${num(r.gain,1)}</b></bdi> نقطة</td>"),
- ("`<b class=\"num\">${r.best}%</b> <span class=\"small muted\">(${r.att} محاولة)</span>`", "`<span style=\"white-space:nowrap\"><b class=\"num\">${r.best}%</b> <span class=\"small muted\">(${r.att} ${r.att===1?'محاولة':r.att===2?'محاولتان':'محاولات'})</span></span>`"),
+ ("`<b class=\"num\">${r.best}%</b> <span class=\"small muted\">(${r.att} محاولة)</span>`", "`<span style=\"white-space:nowrap\"><b class=\"num\">${r.best}%</b> <span class=\"small muted\">(${arCount(r.att,['محاولة واحدة','محاولتان','محاولات','محاولة'],num)})</span></span>`"),
  ("<dd class=\"num\">${num(tot/1024,1)} ك.بايت</dd>", "<dd><bdi class=\"num\">${num(tot/1024,1)}</bdi> ك.بايت</dd>"),
 ]
 for a_,b_ in R9:
